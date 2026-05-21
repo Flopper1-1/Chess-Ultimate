@@ -1930,71 +1930,6 @@
   }
   .menu-btn:hover { background: rgba(20,35,65,0.9); border-color: #38bdf8; }
 
-  /* ── Achievements ── */
-  #achievementToasts {
-    position: fixed; bottom: 24px; right: 24px;
-    z-index: 99999;
-    display: flex; flex-direction: column; gap: 10px;
-    pointer-events: none;
-  }
-  .ach-toast {
-    background: linear-gradient(135deg, rgba(10,20,45,0.97), rgba(5,15,35,0.97));
-    border: 1px solid rgba(56,189,248,0.5);
-    border-radius: 14px; padding: 12px 18px;
-    display: flex; align-items: center; gap: 12px;
-    min-width: 280px; max-width: 360px;
-    box-shadow: 0 8px 32px rgba(56,189,248,0.15), 0 0 0 1px rgba(56,189,248,0.08);
-    animation: achSlideIn 0.4s cubic-bezier(0.22,1,0.36,1) forwards;
-    pointer-events: all;
-  }
-  .ach-toast.hiding { animation: achSlideOut 0.35s ease forwards; }
-  .ach-icon { font-size: 1.8rem; flex-shrink: 0; }
-  .ach-text { flex: 1; }
-  .ach-label { font-size: 0.65rem; font-weight: 700; letter-spacing: 0.15em; text-transform: uppercase; color: #38bdf8; margin-bottom: 2px; }
-  .ach-name { font-size: 0.95rem; font-weight: 800; color: #e2f4ff; }
-  .ach-desc { font-size: 0.75rem; color: rgba(255,255,255,0.45); margin-top: 2px; }
-  @keyframes achSlideIn { from { opacity:0; transform:translateX(60px) scale(0.9); } to { opacity:1; transform:translateX(0) scale(1); } }
-  @keyframes achSlideOut { to { opacity:0; transform:translateX(60px) scale(0.9); } }
-
-  /* ── Achievement gallery button ── */
-  .ach-btn {
-    display: none !important;
-    background: rgba(15,25,50,0.85);
-    border: 1px solid rgba(56,189,248,0.4);
-    color: #38bdf8; font-size: 0.75rem; font-weight: 700;
-    padding: 5px 12px; border-radius: 20px;
-    cursor: pointer; transition: all 0.2s; white-space: nowrap; letter-spacing: 0.05em;
-  }
-  .ach-btn:hover { background: rgba(20,35,65,0.9); border-color: #38bdf8; }
-
-  /* ── Achievement modal ── */
-  #achModal {
-    display: none; position: fixed; inset: 0; z-index: 99997;
-    background: rgba(0,0,0,0.75); backdrop-filter: blur(6px);
-    align-items: center; justify-content: center;
-  }
-  #achModal.open { display: flex; }
-  .ach-modal-inner {
-    background: linear-gradient(160deg, rgba(10,20,50,0.98), rgba(5,12,30,0.98));
-    border: 1px solid rgba(56,189,248,0.3); border-radius: 20px;
-    padding: 32px; max-width: 560px; width: 90%;
-    max-height: 80vh; overflow-y: auto;
-  }
-  .ach-modal-inner h2 { color: #38bdf8; font-size: 1.4rem; margin-bottom: 20px; }
-  .ach-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-  .ach-card {
-    background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08);
-    border-radius: 12px; padding: 14px; display: flex; gap: 10px; align-items: flex-start;
-    transition: border-color 0.2s;
-  }
-  .ach-card.unlocked { border-color: rgba(56,189,248,0.4); background: rgba(56,189,248,0.06); }
-  .ach-card .ach-icon { font-size: 1.5rem; }
-  .ach-card .ach-name { font-size: 0.88rem; font-weight: 700; color: #e2f4ff; }
-  .ach-card .ach-desc { font-size: 0.72rem; color: rgba(255,255,255,0.4); margin-top: 3px; }
-  .ach-card.locked .ach-icon, .ach-card.locked .ach-name { opacity: 0.3; filter: grayscale(1); }
-  .ach-modal-close { margin-top: 20px; width: 100%; padding: 10px; background: rgba(56,189,248,0.12); border: 1px solid rgba(56,189,248,0.3); color: #38bdf8; border-radius: 10px; cursor: pointer; font-weight: 700; }
-  .ach-modal-close:hover { background: rgba(56,189,248,0.22); }
-
   /* ── CU shared modals ── */
   .cu-modal-backdrop {
     display: none; position: fixed; inset: 0; z-index: 10000;
@@ -2060,14 +1995,6 @@
 </head>
 <body>
   <div id="crossfadeOverlay"></div>
-  <div id="achievementToasts"></div>
-  <div id="achModal">
-    <div class="ach-modal-inner">
-      <h2>🏆 Achievements</h2>
-      <div class="ach-grid" id="achGrid"></div>
-      <button class="ach-modal-close" id="achModalClose">Close</button>
-    </div>
-  </div>
 
   <!-- Save name modal -->
   <div id="cuSaveModal" class="cu-modal-backdrop" role="dialog" aria-modal="true">
@@ -2141,7 +2068,6 @@
         <h1>⚔️ Chess Ultimate — Battle Edition</h1>
         <div class="music-controls">
           <button id="menuBackBtn" class="menu-btn" title="Back to menu">⬅ Menu</button>
-          <button id="achOpenBtn" class="ach-btn" title="Achievements">🏆</button>
           <button id="musicToggleBtn" class="music-btn music-waiting" title="Click to start music">♪ Music ▶</button>
           <input id="musicVolSlider" type="range" min="0" max="100" value="40" title="Music volume" class="music-vol" />
         </div>
@@ -5469,7 +5395,7 @@
             const to = capRank * 8 + capFile;
             const target = board[to];
 
-            if (target && colorOf(target) !== turn) {
+            if (target && target !== "X" && target !== "x" && colorOf(target) !== turn) {
               if (capRank === promotionRank) {
                 for (const promo of ["q", "r", "b", "n"]) {
                   moves.push({ from, to, piece, promotion: promo, captured: true });
@@ -8964,132 +8890,6 @@
     applyLauncherDefaults();
     updateVariantMenuLabel();
     startNewGame();
-
-    /* ══════════════════════════════════════════
-       ACHIEVEMENTS ENGINE
-    ══════════════════════════════════════════ */
-    const ACHIEVEMENTS = [
-      { id:"first_blood",   icon:"⚔️",  name:"First Blood",       desc:"Make your first capture." },
-      { id:"brilliant",     icon:"💡",  name:"Brilliant!",         desc:"Play a brilliant move (!!)." },
-      { id:"checkmate",     icon:"👑",  name:"Checkmate!",         desc:"Win your first game." },
-      { id:"castle_king",   icon:"🏰",  name:"Fortified",          desc:"Castle kingside." },
-      { id:"promotion",     icon:"⭐",  name:"Crowned",            desc:"Promote a pawn." },
-      { id:"check10",       icon:"🎯",  name:"Relentless",         desc:"Give check 10 times total." },
-      { id:"win5",          icon:"🏆",  name:"Veteran",            desc:"Win 5 games." },
-      { id:"blunder_lose",  icon:"💀",  name:"Lesson Learned",     desc:"Blunder and lose." },
-      { id:"long_game",     icon:"⏱️",  name:"Marathon",           desc:"Play a game with 40+ moves." },
-      { id:"sacrifice",     icon:"🔥",  name:"The Sacrifice",      desc:"Sacrifice your queen." },
-      { id:"en_passant",    icon:"👻",  name:"En Passant!",        desc:"Capture en passant." },
-      { id:"speedrun",      icon:"⚡",  name:"Speedrun",           desc:"Win in under 15 moves." },
-    ];
-
-    const ACH_STORE_KEY = "chessUltimate_battle_achievements";
-
-    function achLoad() {
-      try { return JSON.parse(localStorage.getItem(ACH_STORE_KEY) || "{}"); } catch { return {}; }
-    }
-    function achSave(data) {
-      try { localStorage.setItem(ACH_STORE_KEY, JSON.stringify(data)); } catch {}
-    }
-    function achUnlock(id) {
-      const data = achLoad();
-      if (data[id]) return; /* already unlocked */
-      data[id] = Date.now();
-      achSave(data);
-      const ach = ACHIEVEMENTS.find(a => a.id === id);
-      if (ach) showAchievementToast(ach);
-    }
-
-    function showAchievementToast(ach) {
-      const container = document.getElementById("achievementToasts");
-      if (!container) return;
-      const toast = document.createElement("div");
-      toast.className = "ach-toast";
-      toast.innerHTML = `<div class="ach-icon">${ach.icon}</div><div class="ach-text"><div class="ach-label">Achievement Unlocked</div><div class="ach-name">${ach.name}</div><div class="ach-desc">${ach.desc}</div></div>`;
-      container.appendChild(toast);
-      setTimeout(() => {
-        toast.classList.add("hiding");
-        setTimeout(() => toast.remove(), 400);
-      }, 4000);
-    }
-
-    function renderAchModal() {
-      const grid = document.getElementById("achGrid");
-      if (!grid) return;
-      const data = achLoad();
-      grid.innerHTML = ACHIEVEMENTS.map(a => {
-        const unlocked = !!data[a.id];
-        return `<div class="ach-card ${unlocked?"unlocked":"locked"}">
-          <div class="ach-icon">${a.icon}</div>
-          <div><div class="ach-name">${a.name}</div><div class="ach-desc">${a.desc}</div></div>
-        </div>`;
-      }).join("");
-    }
-
-    document.getElementById("achOpenBtn").addEventListener("click", (e) => {
-      e.stopPropagation();
-      renderAchModal();
-      document.getElementById("achModal").classList.add("open");
-    });
-    document.getElementById("achModalClose").addEventListener("click", () => {
-      document.getElementById("achModal").classList.remove("open");
-    });
-
-    /* Hook achievements into game events */
-    let _achCheckCount = 0, _achWinCount = 0;
-    const _origApplyAnnotated = typeof applyAnnotatedMove === "function" ? applyAnnotatedMove : null;
-
-    function _achOnMove(move) {
-      if (!move) return;
-      if (move.captured) achUnlock("first_blood");
-      if (move.castleKing) achUnlock("castle_king");
-      if (move.promotion) achUnlock("promotion");
-      if (move.flags && move.flags.includes("e")) achUnlock("en_passant");
-      /* queen sacrifice: captured a queen and we're doing a lower-value piece */
-      if (move.captured === "q" || move.captured === "Q") {
-        const attacker = move.piece ? move.piece.toLowerCase() : "";
-        if (["p","n","b","r"].includes(attacker)) achUnlock("sacrifice");
-      }
-    }
-    function _achOnAnnotation(symbol) {
-      if (symbol === "!!" || symbol === "brilliant") achUnlock("brilliant");
-      if (symbol === "??" || symbol === "blunder") {
-        /* blunder check — only unlock if we eventually lose */
-        window._hadBlunder = true;
-      }
-    }
-    function _achOnCheck() {
-      _achCheckCount++;
-      if (_achCheckCount >= 10) achUnlock("check10");
-    }
-    function _achOnGameOver(result, moveCount) {
-      const playerWon = (result === "1-0" && (document.getElementById("gameModeSelect")?.value !== "bot" || true));
-      if (playerWon || result === "checkmate") {
-        achUnlock("checkmate");
-        _achWinCount++;
-        if (_achWinCount >= 5) achUnlock("win5");
-        if (moveCount && moveCount <= 30) achUnlock("speedrun");
-      }
-      if (window._hadBlunder && !playerWon) achUnlock("blunder_lose");
-      if (moveCount && moveCount >= 80) achUnlock("long_game");
-    }
-
-    /* Expose hooks for the game to call */
-    window._achOnMove = _achOnMove;
-    window._achOnAnnotation = _achOnAnnotation;
-    window._achOnCheck = _achOnCheck;
-    window._achOnGameOver = _achOnGameOver;
-
-    /* Patch maybePlayGameOverSfx to also fire ach hook */
-    const _origGameOverSfx = window.maybePlayGameOverSfx;
-    window.maybePlayGameOverSfx = function() {
-      if (_origGameOverSfx) _origGameOverSfx.apply(this, arguments);
-      try {
-        const hist = (window.game && game.history) ? game.history({verbose:true}) : [];
-        const result = (window.game && game.in_checkmate && game.in_checkmate()) ? "checkmate" : "other";
-        _achOnGameOver(result, hist.length);
-      } catch(e) {}
-    };
 
     /* ══════════════════════════════════════════
        BACK TO MENU

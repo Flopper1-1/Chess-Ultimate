@@ -2372,6 +2372,41 @@
   .ach-modal-close { margin-top: 20px; width: 100%; padding: 10px; background: rgba(245,200,66,0.1); border: 1px solid rgba(245,200,66,0.3); color: #f5c842; border-radius: 10px; cursor: pointer; font-weight: 700; }
   .ach-modal-close:hover { background: rgba(245,200,66,0.2); }
 
+  /* ── Deck Stats modal ── */
+  #deckStatsModal {
+    display: none; position: fixed; inset: 0; z-index: 99998;
+    background: rgba(0,0,0,0.82); backdrop-filter: blur(6px);
+    align-items: flex-start; justify-content: center; padding-top: 5vh;
+  }
+  #deckStatsModal.open { display: flex; }
+  .deck-modal-inner {
+    background: linear-gradient(160deg, rgba(20,6,6,0.99), rgba(8,2,2,0.99));
+    border: 1px solid rgba(245,200,66,0.35); border-radius: 20px;
+    padding: 28px; max-width: 700px; width: 94%;
+    max-height: 86vh; display: flex; flex-direction: column; gap: 14px;
+  }
+  .deck-modal-inner h2 { color: #f5c842; font-size: 1.3rem; margin: 0; }
+  .deck-modal-search {
+    width: 100%; padding: 8px 12px; border-radius: 8px;
+    border: 1px solid rgba(245,200,66,0.3); background: rgba(0,0,0,0.4);
+    color: #fdf6e3; font-size: 0.9rem; font-family: inherit;
+  }
+  .deck-modal-search:focus { outline: none; border-color: #f5c842; }
+  .deck-modal-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+    gap: 10px; overflow-y: auto; flex: 1;
+    scrollbar-width: thin; scrollbar-color: rgba(245,200,66,0.3) transparent;
+  }
+  .deck-entry {
+    background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 4px;
+  }
+  .deck-entry-name { font-size: 0.88rem; font-weight: 700; color: #fdf6e3; }
+  .deck-entry-rarity { font-size: 0.65rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; }
+  .deck-entry-desc { font-size: 0.73rem; color: rgba(255,255,255,0.45); line-height: 1.4; }
+  .deck-close { padding: 9px; background: rgba(245,200,66,0.1); border: 1px solid rgba(245,200,66,0.3); color: #f5c842; border-radius: 10px; cursor: pointer; font-weight: 700; width: 100%; }
+  .deck-close:hover { background: rgba(245,200,66,0.2); }
+
   /* ── CU shared modals ── */
   .cu-modal-backdrop {
     display: none; position: fixed; inset: 0; z-index: 10000;
@@ -2447,6 +2482,16 @@
 <body>
   <div id="crossfadeOverlay"></div>
   <div id="achievementToasts"></div>
+
+  <div id="deckStatsModal">
+    <div class="deck-modal-inner">
+      <h2>🃏 Joker Deck — All Cards</h2>
+      <input class="deck-modal-search" id="deckSearch" type="text" placeholder="Search jokers…" autocomplete="off" />
+      <div class="deck-modal-grid" id="deckGrid"></div>
+      <button class="deck-close" id="deckModalClose">Close</button>
+    </div>
+  </div>
+
   <div id="achModal">
     <div class="ach-modal-inner">
       <h2>🃏 Achievements</h2>
@@ -2527,7 +2572,8 @@
         <h1>🃏 Chess Balatro — The Joker's Gambit</h1>
         <div class="music-controls">
           <button id="menuBackBtn" class="menu-btn" title="Back to menu">⬅ Menu</button>
-          <button id="achOpenBtn" class="ach-btn" title="Achievements">🃏 Achs</button>
+          <button id="deckStatsBtn" class="ach-btn" title="View all Joker cards">🃏 Deck</button>
+          <button id="achOpenBtn" class="ach-btn" title="Achievements">🏆 Achs</button>
           <button id="musicToggleBtn" class="music-btn music-waiting" title="Click to start music">♪ Music ▶</button>
           <input id="musicVolSlider" type="range" min="0" max="100" value="38" title="Music volume" class="music-vol" />
         </div>
@@ -11061,6 +11107,43 @@
     document.getElementById("achModalClose").addEventListener("click", () => {
       document.getElementById("achModal").classList.remove("open");
     });
+
+    /* ── Deck Stats modal ── */
+    (function initDeckStats() {
+      const modal = document.getElementById("deckStatsModal");
+      const grid = document.getElementById("deckGrid");
+      const searchEl = document.getElementById("deckSearch");
+      const closeBtn = document.getElementById("deckModalClose");
+      if (!modal || !grid || !searchEl || !closeBtn) return;
+
+      const RARITY_COL = { common: "#a8a8a8", uncommon: "#4ade80", rare: "#60a5fa", ultra: "#e879f9", legendary: "#f97316" };
+
+      function renderDeckGrid(filter) {
+        const q = (filter || "").toLowerCase().trim();
+        grid.innerHTML = "";
+        JOKER_DEFS.forEach(def => {
+          if (q && !def.name.toLowerCase().includes(q) && !def.desc.toLowerCase().includes(q)) return;
+          const el = document.createElement("div");
+          el.className = "deck-entry";
+          el.style.borderColor = `${RARITY_COL[def.rarity] || "#f5c842"}44`;
+          el.innerHTML = `<div class="deck-entry-name">${def.icon ? `<span style="font-size:0.75em;opacity:0.8">[${def.icon}]</span> ` : ""}${def.name}</div><div class="deck-entry-rarity" style="color:${RARITY_COL[def.rarity] || "#f5c842"}">${def.rarity}</div><div class="deck-entry-desc">${def.desc}</div>`;
+          grid.appendChild(el);
+        });
+      }
+
+      document.getElementById("deckStatsBtn").addEventListener("click", (e) => {
+        e.stopPropagation();
+        searchEl.value = "";
+        renderDeckGrid("");
+        modal.classList.add("open");
+        setTimeout(() => searchEl.focus(), 80);
+      });
+
+      searchEl.addEventListener("input", () => renderDeckGrid(searchEl.value));
+
+      closeBtn.addEventListener("click", () => modal.classList.remove("open"));
+      modal.addEventListener("click", (e) => { if (e.target === modal) modal.classList.remove("open"); });
+    })();
 
     let _achCheckCount = 0, _achWinCount = 0;
     function _achOnMove(move) {

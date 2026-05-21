@@ -3375,7 +3375,7 @@
         case "ham_bat":
         case "walking_cane":
         case "tent": return nearSM;
-        case "alchemy_engine": return nearSM;
+        case "alchemy_engine": return nearSM && Object.keys(DS_CRAFT.tents).length > 0;
         case "telelocator": return nearAE && DS_CRAFT.telelocators.length < 2;
       }
       return false;
@@ -3426,7 +3426,8 @@
         if (item) btn.disabled = !dsCanCraft(item);
       });
       const note = document.getElementById("dsCraftNote");
-      if (note) note.textContent = sm ? (ae ? "Alchemy Engine unlocked." : "Science Machine active. Stand near it to craft advanced items.") : "Build a Science Machine to unlock more recipes.";
+      const hasTent = Object.keys(DS_CRAFT.tents).length > 0;
+      if (note) note.textContent = sm ? (ae ? "Alchemy Engine unlocked." : hasTent ? "Science Machine + Tent active. Alchemy Engine available." : "Science Machine active. Craft a Tent to unlock the Alchemy Engine.") : "Build a Science Machine to unlock more recipes.";
       menu.style.display = "flex";
       menu._pendingKingSq = kingSq;
     }
@@ -3480,7 +3481,23 @@
     // Crafting costs the player's turn and spawns the item on the king's square.
     function dsCraftItem(item, kingSq) {
       if (!dsCanCraft(item) || !state.game) return;
-      const dest = kingSq;
+      // Find a collision-free square near the king (king's sq first, then adjacent)
+      const occupied = sq => DS_CRAFT.campfires[sq] || DS_CRAFT.scienceMachine === sq || DS_CRAFT.alchemyEngine === sq || DS_CRAFT.tents[sq] || DS_CRAFT.droppedItems[sq] || DS_CRAFT.telelocators.includes(sq);
+      let dest = kingSq;
+      if (occupied(dest)) {
+        const kr = Math.floor(kingSq / 8), kf = kingSq % 8;
+        outer: for (let d = 1; d <= 4; d++) {
+          for (let dr = -d; dr <= d; dr++) {
+            for (let df = -d; df <= d; df++) {
+              if (Math.abs(dr) !== d && Math.abs(df) !== d) continue;
+              const r = kr + dr, f = kf + df;
+              if (r < 0 || r > 7 || f < 0 || f > 7) continue;
+              const sq = r * 8 + f;
+              if (!occupied(sq)) { dest = sq; break outer; }
+            }
+          }
+        }
+      }
       dsPlaceCraft(item, dest);
       dsSpendCraftTurn(item, kingSq);
       dsShowToast(`Built: ${item.replace(/_/g, " ")} on ${String.fromCharCode(97 + dest % 8)}${Math.floor(dest / 8) + 1}`, "autumn");
