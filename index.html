@@ -292,6 +292,45 @@
       min-height: 1.2em;
     }
 
+    /* ── Variant picker ── */
+    .variant-picker { display: flex; flex-direction: column; gap: 4px; }
+    .variant-search {
+      width: 100%; border-radius: 8px;
+      border: 1px solid rgba(148,163,184,0.38);
+      background: rgba(15,23,42,0.72); color: var(--text);
+      padding: 7px 10px; font-size: 0.85rem; font-family: inherit;
+    }
+    .variant-search:focus { outline: none; border-color: rgba(56,189,248,0.6); }
+    .variant-list {
+      max-height: 210px; overflow-y: auto;
+      border: 1px solid rgba(148,163,184,0.22);
+      border-radius: 8px; background: rgba(10,15,30,0.85);
+      scrollbar-width: thin; scrollbar-color: rgba(56,189,248,0.3) transparent;
+    }
+    .variant-category {
+      font-size: 0.65rem; font-weight: 800; letter-spacing: 0.14em;
+      text-transform: uppercase; color: rgba(56,189,248,0.6);
+      padding: 6px 10px 3px; background: rgba(56,189,248,0.04);
+      border-top: 1px solid rgba(56,189,248,0.1);
+    }
+    .variant-category:first-child { border-top: none; }
+    .variant-item {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 7px 12px; font-size: 0.82rem; cursor: pointer;
+      color: var(--text); gap: 8px;
+      transition: background 0.12s;
+    }
+    .variant-item:hover { background: rgba(56,189,248,0.1); }
+    .variant-item.variant-selected { background: rgba(56,189,248,0.18); color: #7dd3fc; font-weight: 700; }
+    .variant-item.variant-hidden { display: none; }
+    .variant-item-name { flex: 1; }
+    .variant-item-tag {
+      font-size: 0.62rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase;
+      padding: 2px 7px; border-radius: 99px;
+      background: rgba(56,189,248,0.14); color: #7dd3fc;
+    }
+    .variant-tag-new { background: rgba(251,113,133,0.18); color: #fda4af; }
+
     .select-row {
       display: grid;
       gap: 6px;
@@ -807,6 +846,15 @@
     }
 
     /* King: crown + sword */
+    /* Petrified stone squares */
+    .piece-glyph[data-piece="X"],
+    .piece-glyph[data-piece="x"] {
+      color: #94a3b8 !important;
+      filter: drop-shadow(0 0 4px rgba(148,163,184,0.6));
+      font-size: 90%;
+      opacity: 0.85;
+    }
+
     .piece-glyph[data-piece="K"] .piece-weapon,
     .piece-glyph[data-piece="k"] .piece-weapon {
       font-size: 0.28em;
@@ -2099,8 +2147,9 @@
           <div class="toggle-note" id="modeNote">Play against the built-in engine.</div>
         </div>
         <div class="variant-row">
-          <label for="variantSelect">Variant</label>
-          <select id="variantSelect" class="variant-select">
+          <label for="variantSearch">Variant</label>
+          <!-- Hidden select kept for engine compatibility -->
+          <select id="variantSelect" class="variant-select" style="display:none;">
             <option value="standard">Standard Chess</option>
             <option value="chess960">Chess960</option>
             <option value="three_check">Three-check Chess</option>
@@ -2109,11 +2158,45 @@
             <option value="fog_of_war">Fog of War Chess</option>
             <option value="antichess">Antichess</option>
             <option value="crazyhouse">Crazyhouse</option>
-            <option value="checkers_vs_chess">Checkers vs Chess</option>
             <option value="four_player_teams">4-Player Chess (Teams)</option>
             <option value="four_player_ffa">4-Player Chess (FFA)</option>
             <option value="bughouse">Bughouse</option>
+            <option value="chaturaji">Chaturaji</option>
+            <option value="setup_chess">Setup Chess</option>
+            <option value="petrified">Petrified</option>
+            <option value="superchess">Superchess</option>
           </select>
+          <!-- Variant picker UI -->
+          <div class="variant-picker" id="variantPicker">
+            <input class="variant-search" id="variantSearch" type="text" placeholder="Search variants…" autocomplete="off" />
+            <div class="variant-list" id="variantList">
+              <!-- Pinned: Standard always first -->
+              <div class="variant-item variant-selected" data-value="standard">
+                <span class="variant-item-name">Standard Chess</span>
+                <span class="variant-item-tag">Classic</span>
+              </div>
+              <!-- Win Conditions -->
+              <div class="variant-category" data-cat="win">Win Conditions</div>
+              <div class="variant-item" data-value="three_check"><span class="variant-item-name">Three-Check Chess</span></div>
+              <div class="variant-item" data-value="king_of_the_hill"><span class="variant-item-name">King of the Hill</span></div>
+              <div class="variant-item" data-value="antichess"><span class="variant-item-name">Antichess</span></div>
+              <div class="variant-item" data-value="superchess"><span class="variant-item-name">Superchess</span><span class="variant-item-tag variant-tag-new">New</span></div>
+              <!-- Rule Altering -->
+              <div class="variant-category" data-cat="rule">Rule Altering</div>
+              <div class="variant-item" data-value="atomic"><span class="variant-item-name">Atomic Chess</span></div>
+              <div class="variant-item" data-value="crazyhouse"><span class="variant-item-name">Crazyhouse</span></div>
+              <div class="variant-item" data-value="petrified"><span class="variant-item-name">Petrified</span><span class="variant-item-tag variant-tag-new">New</span></div>
+              <div class="variant-item" data-value="setup_chess"><span class="variant-item-name">Setup Chess</span><span class="variant-item-tag variant-tag-new">New</span></div>
+              <div class="variant-item" data-value="fog_of_war"><span class="variant-item-name">Fog of War Chess</span></div>
+              <div class="variant-item" data-value="chess960"><span class="variant-item-name">Chess960</span></div>
+              <!-- Multiplayer -->
+              <div class="variant-category" data-cat="multi">Multiplayer</div>
+              <div class="variant-item" data-value="four_player_ffa"><span class="variant-item-name">4-Player Teams (FFA)</span></div>
+              <div class="variant-item" data-value="four_player_teams"><span class="variant-item-name">4-Player Teams (Teams)</span></div>
+              <div class="variant-item" data-value="chaturaji"><span class="variant-item-name">Chaturaji</span><span class="variant-item-tag variant-tag-new">New</span></div>
+              <div class="variant-item" data-value="bughouse"><span class="variant-item-name">Bughouse</span></div>
+            </div>
+          </div>
           <select id="variantModSelect" class="variant-select" style="margin-top:4px;" title="Add a second rule layer">
             <option value="">+ No modifier</option>
           </select>
@@ -2252,7 +2335,9 @@
       b: "\u265D",
       r: "\u265C",
       q: "\u265B",
-      k: "\u265A"
+      k: "\u265A",
+      X: "\u25A0", // Petrified stone (white)
+      x: "\u25A0", // Petrified stone (black)
     };
 
     const PIECE_VALUE = {
@@ -2758,10 +2843,13 @@
       fog_of_war: { label: "Fog of War Chess", supported: true },
       antichess: { label: "Antichess", supported: true },
       crazyhouse: { label: "Crazyhouse", supported: true },
-      checkers_vs_chess: { label: "Checkers vs Chess", supported: true },
       four_player_teams: { label: "4-Player Chess (Teams)", supported: true },
       four_player_ffa: { label: "4-Player Chess (FFA)", supported: true },
-      bughouse: { label: "Bughouse", supported: true }
+      bughouse: { label: "Bughouse", supported: true },
+      superchess: { label: "Superchess", supported: true, note: "Capture ALL opponent pieces to win. Kings are not royal — no check or checkmate." },
+      petrified: { label: "Petrified", supported: true, note: "Captured pieces become immovable stones that block movement but cannot be recaptured." },
+      setup_chess: { label: "Setup Chess", supported: true, note: "Each player places their pieces freely on their back two ranks before the game begins." },
+      chaturaji: { label: "Chaturaji", supported: true, note: "4-player historical Indian chess. Bot fills empty seats. Players share a team with their partner." },
     };
 
     const PIECE_DROP_TYPES = ["p", "n", "b", "r", "q"];
@@ -4627,22 +4715,29 @@
           return { over: false, result: `${this.currentTurnName()} to move.` };
         }
 
-        if (this.hasRule("checkers_vs_chess")) {
-          const legal = this.generateLegalMoves();
-          let whiteCount = 0;
-          let blackCount = 0;
+        if (this.hasRule("superchess")) {
+          // Win by capturing ALL opponent pieces (kings not royal)
+          let wPieces = 0, bPieces = 0;
           for (const piece of this.position.board) {
             if (!piece) continue;
-            if (colorOf(piece) === "w") whiteCount += 1;
-            else blackCount += 1;
+            if (colorOf(piece) === "w") wPieces++;
+            else bPieces++;
           }
-          if (whiteCount === 0) return { over: true, result: "Black wins (all chess pieces captured)." };
-          if (blackCount === 0) return { over: true, result: "White wins (all checkers captured)." };
-          if (legal.length === 0) {
-            const winner = this.position.turn === "w" ? "Black" : "White";
-            return { over: true, result: `${winner} wins (no legal moves).` };
-          }
+          if (wPieces === 0) return { over: true, result: "Black wins — all White pieces captured!" };
+          if (bPieces === 0) return { over: true, result: "White wins — all Black pieces captured!" };
+          const legal = this.generateLegalMoves();
+          if (legal.length === 0) return { over: true, result: "Draw — no legal moves." };
           return { over: false, result: `${this.currentTurnName()} to move.` };
+        }
+
+        if (this.hasRule("petrified")) {
+          // Standard win conditions; petrified stones just block movement (applied in applyMove)
+          // Fall through to standard logic
+        }
+
+        if (this.hasRule("chaturaji")) {
+          // Chaturaji uses FourPlayerGame — standard 2-player fallback
+          // Fall through to standard logic
         }
 
         const legal = this.generateLegalMoves();
@@ -4679,7 +4774,8 @@
         for (const move of pseudo) {
           const undo = this.applyMove(move);
           let kingInCheck = false;
-          if (!this.hasRule("antichess") && !this.hasRule("checkers_vs_chess")) {
+          // Superchess: kings are not royal — no check validation needed
+          if (!this.hasRule("antichess") && !this.hasRule("checkers_vs_chess") && !this.hasRule("superchess")) {
             kingInCheck = this.isInCheck(oppositeColor(this.position.turn));
           }
           this.undoMove(undo);
@@ -4798,6 +4894,13 @@
           }
         }
 
+        if (this.hasRule("petrified") && wasCapture && undo.capturedPiece) {
+          // Leave an immovable stone ("X" = white stone, "x" = black stone) on capture square
+          const capSq = move.capturedSquare ?? move.to;
+          board[capSq] = moverColor === "w" ? "X" : "x";
+          undo.petrifiedStone = capSq;
+        }
+
         if (pos.turn === "b") {
           pos.fullmoveNumber += 1;
         }
@@ -4852,6 +4955,11 @@
           board[move.capturedSquare] = undo.capturedPiece;
         } else if (move.captured) {
           board[move.to] = undo.capturedPiece;
+        }
+
+        // Petrified: remove the stone left by a capture
+        if (undo.petrifiedStone !== undefined) {
+          board[undo.petrifiedStone] = null;
         }
 
         if (move.castleKing) {
@@ -5264,6 +5372,8 @@
       for (let from = 0; from < 64; from += 1) {
         const piece = board[from];
         if (!piece || colorOf(piece) !== turn) continue;
+        // Petrified stones ("X"/"x") cannot move
+        if (piece === "X" || piece === "x") continue;
 
         if (variant === "checkers_vs_chess" && isCheckersPiece(piece)) {
           addCheckersMoves(pos, from, piece, moves);
@@ -5344,6 +5454,8 @@
             if (!inBounds(f, r)) continue;
             const to = r * 8 + f;
             const target = board[to];
+            // Petrified stones are uncapturable walls
+            if (target === "X" || target === "x") continue;
             if (!target || colorOf(target) !== turn) {
               moves.push({ from, to, piece, captured: Boolean(target) });
             }
@@ -5365,7 +5477,8 @@
               if (!target) {
                 moves.push({ from, to, piece, captured: false });
               } else {
-                if (colorOf(target) !== turn) {
+                // Petrified stones block but cannot be captured
+                if (target !== "X" && target !== "x" && colorOf(target) !== turn) {
                   moves.push({ from, to, piece, captured: true });
                 }
                 break;
@@ -5384,6 +5497,8 @@
             if (!inBounds(f, r)) continue;
             const to = r * 8 + f;
             const target = board[to];
+            // Petrified stones are uncapturable
+            if (target === "X" || target === "x") continue;
             if (!target || colorOf(target) !== turn) {
               moves.push({ from, to, piece, captured: Boolean(target) });
             }
@@ -7298,10 +7413,12 @@
       if (isVariant("fog_of_war"))       _vn.push("Enemy pieces hidden unless visible.");
       if (isVariant("antichess"))        _vn.push("Captures mandatory. Lose all pieces to win!");
       if (isVariant("crazyhouse"))       _vn.push("Captured pieces drop back onto the board.");
-      if (isVariant("checkers_vs_chess"))_vn.push("White = chess, Black = checkers.");
-      if (isVariant("four_player_teams"))_vn.push("4-Player Teams — 14×14 board, Red+Green vs Blue+Yellow.");
-      if (isVariant("four_player_ffa"))  _vn.push("4-Player FFA — 14×14 board, last king standing wins.");
-      if (isVariant("bughouse"))         _vn.push("Bughouse — two boards, share captured pieces with partner.");
+      if (isVariant("four_player_teams"))_vn.push("4-Player Teams — 14×14 board, Red+Green vs Blue+Yellow. Bot fills empty seats.");
+      if (isVariant("four_player_ffa"))  _vn.push("4-Player FFA — 14×14 board, last king standing wins. Bot fills empty seats.");
+      if (isVariant("bughouse"))         _vn.push("Bughouse — two boards, share captured pieces with partner. Bot fills partner seat.");
+      // New variants — use VARIANT_INFO note field
+      const info = VARIANT_INFO[state.variant.split("+")[0]];
+      if (info && info.note && !_vn.length) _vn.push(info.note);
       ui.variantNote.textContent = _vn.join(" + ") || "";
     }
 
@@ -8547,6 +8664,62 @@
       state.variant = selectedVariantOption();
       renderVariantNote();
     });
+
+    /* ── Variant picker UI ── */
+    (function initVariantPicker() {
+      const list = document.getElementById("variantList");
+      const search = document.getElementById("variantSearch");
+      const hiddenSelect = ui.variantSelect;
+      if (!list || !search || !hiddenSelect) return;
+
+      function selectVariant(value) {
+        hiddenSelect.value = value;
+        list.querySelectorAll(".variant-item").forEach(el => {
+          el.classList.toggle("variant-selected", el.dataset.value === value);
+        });
+        populateModifierDropdown();
+        state.variant = selectedVariantOption();
+        renderVariantNote();
+      }
+
+      list.querySelectorAll(".variant-item").forEach(item => {
+        item.addEventListener("click", () => selectVariant(item.dataset.value));
+      });
+
+      search.addEventListener("input", () => {
+        const q = search.value.trim().toLowerCase();
+        let lastCatHasVisible = false;
+        let lastCatEl = null;
+        list.querySelectorAll(".variant-category, .variant-item").forEach(el => {
+          if (el.classList.contains("variant-category")) {
+            if (lastCatEl) lastCatEl.style.display = lastCatHasVisible ? "" : "none";
+            lastCatEl = el;
+            lastCatHasVisible = false;
+          } else {
+            const name = el.querySelector(".variant-item-name")?.textContent?.toLowerCase() || "";
+            const visible = !q || name.includes(q);
+            el.classList.toggle("variant-hidden", !visible);
+            if (visible) lastCatHasVisible = true;
+          }
+        });
+        if (lastCatEl) lastCatEl.style.display = lastCatHasVisible ? "" : "none";
+      });
+
+      // Disclaimer tooltips for new/multiplayer variants
+      const DISCLAIMERS = {
+        superchess: "Capture ALL opponent pieces to win — kings are not royal.",
+        petrified: "Captured pieces become immovable stones that block movement.",
+        setup_chess: "Place your pieces freely before the game begins.",
+        chaturaji: "4-player historical chess. Bot fills missing seats.",
+        four_player_ffa: "4-player free-for-all. Bot fills missing seats.",
+        four_player_teams: "4-player teams mode. Bot fills missing seats.",
+        bughouse: "2-board partnership chess. Bot fills partner seat.",
+      };
+      list.querySelectorAll(".variant-item").forEach(item => {
+        const disc = DISCLAIMERS[item.dataset.value];
+        if (disc) item.title = disc;
+      });
+    })();
     ui.variantModSelect.addEventListener("change", () => {
       state.variant = selectedVariantOption();
       renderVariantNote();

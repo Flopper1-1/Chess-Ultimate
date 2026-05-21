@@ -2214,17 +2214,9 @@
         <div class="slider-row">
           <div class="slider-label">
             <span>Bot Elo</span>
-            <output id="eloValue">1200</output>
+            <output id="eloValue">200</output>
           </div>
-          <input id="eloSlider" type="range" min="200" max="3000" step="50" value="1200" />
-        </div>
-        <div>
-          <div style="font-weight: 600; margin-bottom: 6px;">Play as</div>
-          <div class="side-picker">
-            <label><input type="radio" name="side" value="white" /> White</label>
-            <label><input type="radio" name="side" value="black" /> Black</label>
-            <label><input type="radio" name="side" value="random" checked /> Random</label>
-          </div>
+          <input id="eloSlider" type="range" min="200" max="3000" step="50" value="200" />
         </div>
         <div class="select-row">
           <label for="gameModeSelect">Game Mode</label>
@@ -2233,25 +2225,29 @@
             <option value="local_multiplayer">Local Multiplayer</option>
             <option value="p2p_multiplayer">Online (P2P / No Server)</option>
           </select>
-          <div class="toggle-note" id="modeNote">Play against the built-in engine.</div>
+          <div class="toggle-note" id="modeNote">Play against the built-in engine. You always start as White on a new game.</div>
         </div>
-        <div class="variant-row">
-          <label for="variantSelect">Variant</label>
-          <select id="variantSelect" class="variant-select">
-            <option value="standard">Standard Chess</option>
-            <option value="chess960">Chess960</option>
-            <option value="three_check">Three-check Chess</option>
-            <option value="atomic">Atomic Chess</option>
-            <option value="king_of_the_hill">King of the Hill</option>
-            <option value="fog_of_war">Fog of War Chess</option>
-            <option value="antichess">Antichess</option>
-            <option value="crazyhouse">Crazyhouse</option>
-            <option value="checkers_vs_chess">Checkers vs Chess</option>
-            <option value="four_player_teams">4-Player Chess (Teams)</option>
-            <option value="four_player_ffa">4-Player Chess (FFA)</option>
-            <option value="bughouse">Bughouse</option>
-          </select>
-          <div class="variant-note" id="variantNote"></div>
+        <!-- variant select kept hidden for engine compatibility -->
+        <select id="variantSelect" class="variant-select" style="display:none;">
+          <option value="standard">Standard Chess</option>
+          <option value="chess960">Chess960</option>
+          <option value="three_check">Three-check Chess</option>
+          <option value="atomic">Atomic Chess</option>
+          <option value="king_of_the_hill">King of the Hill</option>
+          <option value="fog_of_war">Fog of War Chess</option>
+          <option value="antichess">Antichess</option>
+          <option value="crazyhouse">Crazyhouse</option>
+          <option value="four_player_teams">4-Player Chess (Teams)</option>
+          <option value="four_player_ffa">4-Player Chess (FFA)</option>
+          <option value="bughouse">Bughouse</option>
+        </select>
+        <!-- hidden side picker kept for engine compatibility -->
+        <div style="display:none;">
+          <div class="side-picker">
+            <label><input type="radio" name="side" value="white" checked /> White</label>
+            <label><input type="radio" name="side" value="black" /> Black</label>
+            <label><input type="radio" name="side" value="random" /> Random</label>
+          </div>
         </div>
         <div class="control-toggles">
           <label class="toggle-chip">
@@ -3164,7 +3160,7 @@
         lives: 3,
         silver: 0,
         botSilver: 18,
-        botElo: 250,
+        botElo: 200,
         wins: 0,
         defeatedBosses: [],
         shopOpen: false,
@@ -3582,10 +3578,10 @@
       run.shopOpen = false;
       run.resolvedLevel = false;
       run.boss = trCurrentBoss();
-      run.botElo = Math.min(3000, 250 + (run.level - 1) * 125);
+      run.botElo = Math.min(3000, 200 + (run.level - 1) * 125);
       ui.eloSlider.value = String(run.botElo);
       ui.eloValue.textContent = ui.eloSlider.value;
-      setPlayersFromSelection("random");
+      setPlayersFromSelection("white");
 
       /* Apply boss rule mutation */
       const mutation = trBossMutation(run.boss);

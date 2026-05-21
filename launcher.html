@@ -85,7 +85,7 @@
     letter-spacing: 0.22em; text-transform: uppercase; margin-top: 8px;
   }
 
-  /* Cards grid — 2×2 + 1 centered for five editions */
+  /* Cards grid */
   .cards {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -96,11 +96,55 @@
     min-height: auto;
     align-items: stretch;
   }
-  .card.ksp {
-    grid-column: auto;
-    max-width: none;
-    margin: 0;
+  .primary-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    max-width: 700px;
+  }
+
+  .open-beta {
     width: 100%;
+    max-width: 940px;
+    display: grid;
+    gap: clamp(8px, 1.2vh, 12px);
+  }
+  .section-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 0 2px;
+  }
+  .section-head h2 {
+    font-size: clamp(0.78rem, 1.2vw, 0.96rem);
+    font-weight: 900;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.74);
+  }
+  .section-head p {
+    font-size: clamp(0.62rem, 0.85vw, 0.72rem);
+    color: rgba(255,255,255,0.34);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    text-align: right;
+  }
+  .beta-cards .card {
+    min-height: 172px;
+  }
+  .beta-cards .card::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+      repeating-linear-gradient(
+        -45deg,
+        rgba(255,255,255,0.035) 0,
+        rgba(255,255,255,0.035) 1px,
+        transparent 1px,
+        transparent 11px
+      );
+    opacity: 0.24;
+    pointer-events: none;
   }
 
   .card {
@@ -200,6 +244,10 @@
   .card.dontstarve .card-tag { background: rgba(200,149,42,0.15); color: #e8d8a8; }
   .card.terraria  .card-tag { background: rgba(74,157,60,0.15);   color: #8fbc5a; }
   .card.ksp       .card-tag { background: rgba(74,155,212,0.15); color: #7ec8f0; }
+  .card .card-tag.beta-tag {
+    background: rgba(251,113,133,0.14);
+    color: #fda4af;
+  }
 
   .card-btn {
     margin-top: auto;
@@ -282,9 +330,39 @@
   }
   .settings-action.primary { background: #38bdf8; color: #04111c; }
 
+  /* Early Access unlock button */
+  .ea-unlock-btn {
+    width: 100%; max-width: 940px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 4px; padding: 16px 24px; border-radius: 12px; cursor: pointer;
+    background: linear-gradient(160deg, rgba(15,10,30,0.92), rgba(8,5,20,0.97));
+    border: 1px dashed rgba(251,113,133,0.38);
+    color: rgba(255,255,255,0.65); font-family: inherit;
+    font-size: 0.92rem; font-weight: 800; letter-spacing: 0.09em; text-transform: uppercase;
+    transition: border-color 0.2s, background 0.2s, color 0.2s;
+  }
+  .ea-unlock-btn:hover {
+    border-color: rgba(251,113,133,0.7);
+    background: linear-gradient(160deg, rgba(25,12,38,0.95), rgba(15,7,28,0.99));
+    color: #fda4af;
+  }
+  .ea-lock-icon { font-size: 1.1rem; }
+  /* Early Access modal cards */
+  .ea-panel { max-width: 800px; }
+  .ea-cards {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px;
+  }
+  .ea-card { min-height: 180px; }
+  @media (max-width: 640px) {
+    .ea-cards { grid-template-columns: 1fr; }
+  }
+
   @media (max-width: 780px) {
     .cards {
       grid-template-columns: repeat(2, minmax(0, 1fr));
+      max-width: 620px;
+    }
+    .primary-cards {
       max-width: 620px;
     }
   }
@@ -295,6 +373,14 @@
       max-width: 360px;
     }
     .card { min-height: 170px; }
+    .section-head {
+      align-items: flex-start;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .section-head p {
+      text-align: left;
+    }
   }
 
   @media (max-height: 650px) and (min-width: 780px) {
@@ -313,6 +399,7 @@
     .card-title { font-size: 0.94rem; }
     .card-desc { font-size: 0.66rem; line-height: 1.32; }
     .card-tag { padding: 2px 8px; }
+    .beta-cards .card { min-height: 150px; }
     .version { line-height: 1.4; }
   }
 </style>
@@ -333,7 +420,7 @@
     <p>Choose your edition</p>
   </div>
 
-  <div class="cards">
+  <div class="cards primary-cards">
     <div class="card battle">
       <div class="card-icon">⚔️</div>
       <div class="card-title">Battle Edition</div>
@@ -349,35 +436,57 @@
       <div class="card-desc">Piece cards gate movement. Joker powers bend the rules. Jazz soundtrack, poker-style flair.</div>
       <button class="card-btn" id="btnBalatro">Play</button>
     </div>
-
-    <div class="card dontstarve">
-      <div class="card-icon">🕯️</div>
-      <div class="card-title">Wilderness</div>
-      <div class="card-tag">Survival</div>
-      <div class="card-desc">Sanity drains in the dark. Pieces grow monstrous at low sanity. Don't let Charlie find your king.</div>
-      <button class="card-btn" id="btnDontStarve">Play</button>
-    </div>
-
-    <div class="card terraria">
-      <div class="card-icon">⛏️</div>
-      <div class="card-title">Terraria Chess</div>
-      <div class="card-tag">Roguelike</div>
-      <div class="card-desc">Mine XP from captures. Level up your king through Spawn → Guide → Hardmode → Moon Lord.</div>
-      <button class="card-btn" id="btnTerraria">Play</button>
-    </div>
-
-    <div class="card ksp">
-      <div class="card-icon">🚀</div>
-      <div class="card-title">Kerbal Space Chess</div>
-      <div class="card-tag">Space</div>
-      <div class="card-desc">Two-layer board: Surface and Orbit. Launch pieces into space, earn science, unlock upgrades, and race to 20 Science Points.</div>
-      <button class="card-btn" id="btnKSP">Play</button>
-    </div>
   </div>
+
+  <section class="open-beta" aria-label="Early access modes">
+    <div class="section-head">
+      <h2>Early Access</h2>
+      <p>Experimental builds — expect rough edges</p>
+    </div>
+    <button class="ea-unlock-btn" id="btnEarlyAccess">
+      <span class="ea-lock-icon">🔒</span>
+      <span>Open Early Access</span>
+      <span style="font-size:0.68rem;color:rgba(255,255,255,0.38);display:block;margin-top:3px;">Wilderness · Terraria · Kerbal Space</span>
+    </button>
+  </section>
 
   <div class="version">
     <div>Chess Ultimate v<span id="appVersion">1.5.20</span></div>
     <div class="credit">Made by TheHollyCow and Masternazz</div>
+  </div>
+</div>
+
+<!-- Early Access Modal -->
+<div class="settings-modal" id="earlyAccessModal" aria-hidden="true">
+  <div class="settings-panel ea-panel">
+    <div class="settings-head">
+      <h2>Early Access</h2>
+      <button class="titlebar-btn titlebar-close" id="btnEAClose" title="Close">✕</button>
+    </div>
+    <p style="font-size:0.76rem;color:rgba(255,255,255,0.42);margin-bottom:14px;line-height:1.55;">These modes are experimental and actively being developed. Expect bugs, incomplete features, and balance issues. Feedback welcome.</p>
+    <div class="ea-cards">
+      <div class="card dontstarve ea-card">
+        <div class="card-icon">🕯️</div>
+        <div class="card-title">Don't Starve Chess</div>
+        <div class="card-tag beta-tag">Early Access</div>
+        <div class="card-desc">Seasons, sanity, campfires, crafting. Survive the wilderness or lose your mind.</div>
+        <button class="card-btn" id="btnDontStarve">Play</button>
+      </div>
+      <div class="card terraria ea-card">
+        <div class="card-icon">⛏️</div>
+        <div class="card-title">Terraria Chess</div>
+        <div class="card-tag beta-tag">Early Access</div>
+        <div class="card-desc">Mine XP from captures. Level up your king through Spawn → Guide → Hardmode → Moon Lord.</div>
+        <button class="card-btn" id="btnTerraria">Play</button>
+      </div>
+      <div class="card ksp ea-card">
+        <div class="card-icon">🚀</div>
+        <div class="card-title">Kerbal Space Chess</div>
+        <div class="card-tag beta-tag">Early Access</div>
+        <div class="card-desc">Two boards: Surface and Orbit. Launch into space, earn science, race to 20 Science Points.</div>
+        <button class="card-btn" id="btnKSP">Play</button>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -488,6 +597,18 @@
   function launchGame(file) {
     if (window.electronAPI) window.electronAPI.openGame(file);
   }
+
+  function openEarlyAccess() {
+    const modal = document.getElementById("earlyAccessModal");
+    modal.classList.add("open");
+    modal.setAttribute("aria-hidden", "false");
+  }
+  function closeEarlyAccess() {
+    const modal = document.getElementById("earlyAccessModal");
+    modal.classList.remove("open");
+    modal.setAttribute("aria-hidden", "true");
+  }
+
   document.getElementById("btnSettings").addEventListener("click", openSettings);
   document.getElementById("btnSettingsClose").addEventListener("click", closeSettings);
   document.getElementById("btnSettingsCancel").addEventListener("click", closeSettings);
@@ -495,11 +616,16 @@
   document.getElementById("settingsModal").addEventListener("click", (event) => {
     if (event.target.id === "settingsModal") closeSettings();
   });
+  document.getElementById("btnEarlyAccess").addEventListener("click", openEarlyAccess);
+  document.getElementById("btnEAClose").addEventListener("click", closeEarlyAccess);
+  document.getElementById("earlyAccessModal").addEventListener("click", (event) => {
+    if (event.target.id === "earlyAccessModal") closeEarlyAccess();
+  });
   document.getElementById("btnBattle").addEventListener("click", () => launchGame("index.html"));
   document.getElementById("btnBalatro").addEventListener("click", () => launchGame("index2.html"));
-  document.getElementById("btnDontStarve").addEventListener("click", () => launchGame("index3.html"));
-  document.getElementById("btnTerraria").addEventListener("click", () => launchGame("index4.html"));
-  document.getElementById("btnKSP").addEventListener("click", () => launchGame("index5.html"));
+  document.getElementById("btnDontStarve").addEventListener("click", () => { closeEarlyAccess(); launchGame("index3.html"); });
+  document.getElementById("btnTerraria").addEventListener("click", () => { closeEarlyAccess(); launchGame("index4.html"); });
+  document.getElementById("btnKSP").addEventListener("click", () => { closeEarlyAccess(); launchGame("index5.html"); });
   document.getElementById("btnClose").addEventListener("click", () => {
     if (window.electronAPI) window.electronAPI.closeApp();
   });

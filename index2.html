@@ -6702,7 +6702,12 @@
       statusAfterMove = applyWx78TurnSteal(moverColor, statusAfterMove);
 
       if (!statusAfterMove.over) {
-        drawForTurn(state.game.position.turn);
+        // Draw cards only after BOTH players have moved (end of full turn).
+        // After black moves, position.turn flips to "w" — that marks end of round.
+        if (state.game.position.turn === "w") {
+          drawForTurn("w");
+          drawForTurn("b");
+        }
       }
       return statusAfterMove;
     }

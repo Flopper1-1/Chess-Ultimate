@@ -829,7 +829,88 @@
       animation: charliePulse 1.2s ease-in-out infinite;
     }
 
-    /* Nightmare filter on pieces at critical sanity */
+    /* ── Season notification toast ── */
+    .ds-season-toast {
+      position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
+      background: rgba(13,11,8,0.96); border: 1px solid rgba(200,149,42,0.55);
+      color: #e8d8a8; padding: 10px 22px; border-radius: 20px;
+      font-size: 0.88rem; font-weight: 700; letter-spacing: 0.05em;
+      z-index: 9000; pointer-events: none; white-space: nowrap;
+      opacity: 0; transition: opacity 0.4s ease;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.6);
+    }
+    .ds-season-toast.ds-toast-show { opacity: 1; }
+    .ds-season-toast.ds-toast-danger { border-color: rgba(139,26,26,0.8); color: #f87171; }
+    .ds-season-toast.ds-toast-critical { border-color: rgba(107,47,160,0.9); color: #c084fc; }
+    .ds-season-toast.ds-toast-winter { border-color: rgba(147,197,253,0.7); color: #bae6fd; }
+    .ds-season-toast.ds-toast-summer { border-color: rgba(251,146,60,0.7); color: #fed7aa; }
+    .ds-season-toast.ds-toast-spring { border-color: rgba(74,222,128,0.7); color: #86efac; }
+    .ds-season-toast.ds-toast-autumn { border-color: rgba(200,149,42,0.7); color: #fde68a; }
+
+    /* ── King crafting menu ── */
+    .ds-craft-menu, .ds-pawn-menu {
+      position: fixed; z-index: 8000;
+      background: rgba(13,11,8,0.98); border: 1px solid rgba(200,149,42,0.55);
+      border-radius: 12px; padding: 12px 14px; min-width: 240px;
+      box-shadow: 0 8px 40px rgba(0,0,0,0.7);
+      display: flex; flex-direction: column; gap: 6px;
+    }
+    .ds-craft-title {
+      font-size: 0.85rem; font-weight: 800; letter-spacing: 0.08em;
+      color: #c8952a; text-transform: uppercase; margin-bottom: 4px;
+      border-bottom: 1px solid rgba(200,149,42,0.25); padding-bottom: 5px;
+    }
+    .ds-craft-btn {
+      background: rgba(200,149,42,0.1); border: 1px solid rgba(200,149,42,0.3);
+      color: #e8d8a8; border-radius: 8px; padding: 7px 11px;
+      font-size: 0.8rem; font-weight: 600; cursor: pointer; text-align: left;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .ds-craft-btn:hover:not(:disabled) { background: rgba(200,149,42,0.22); border-color: rgba(200,149,42,0.7); }
+    .ds-craft-btn:disabled { opacity: 0.38; cursor: default; }
+    .ds-craft-close {
+      background: transparent; border: 1px solid rgba(200,149,42,0.2);
+      color: var(--muted); border-radius: 6px; padding: 4px 8px;
+      font-size: 0.72rem; cursor: pointer; align-self: flex-end; margin-top: 3px;
+    }
+    .ds-craft-note {
+      font-size: 0.72rem; color: var(--muted); line-height: 1.4;
+    }
+
+    /* ── Campfire square overlay ── */
+    .square.ds-campfire-sq::before {
+      content: "🔥"; position: absolute; bottom: 1px; right: 1px;
+      font-size: 0.6em; z-index: 6; pointer-events: none;
+      filter: drop-shadow(0 0 4px rgba(255,140,0,0.8));
+    }
+    .square.ds-endo-campfire-sq::before {
+      content: "❄️"; position: absolute; bottom: 1px; right: 1px;
+      font-size: 0.6em; z-index: 6; pointer-events: none;
+    }
+    .square.ds-science-sq::before {
+      content: "⚙️"; position: absolute; bottom: 1px; right: 1px;
+      font-size: 0.6em; z-index: 6; pointer-events: none;
+    }
+    .square.ds-alchemy-sq::before {
+      content: "🧪"; position: absolute; bottom: 1px; right: 1px;
+      font-size: 0.6em; z-index: 6; pointer-events: none;
+    }
+    .square.ds-telelocator-sq::before {
+      content: "🔮"; position: absolute; bottom: 1px; right: 1px;
+      font-size: 0.6em; z-index: 6; pointer-events: none;
+    }
+    .square.ds-item-sq::before {
+      content: attr(data-item-icon); position: absolute; bottom: 1px; left: 1px;
+      font-size: 0.6em; z-index: 6; pointer-events: none;
+    }
+
+    /* ── Night fog of war ── */
+    body.ds-night-fog .board::after {
+      content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 7;
+      background: radial-gradient(ellipse at var(--fog-cx, 50%) var(--fog-cy, 50%), transparent 0%, rgba(5,3,1,0.82) 38%);
+      border-radius: inherit;
+    }
+    /* Nightmare flicker now at ≤40 sanity */
     body.nightmare-w .square .white-piece {
       filter: drop-shadow(0 2px 6px rgba(0,0,0,0.9))
               drop-shadow(0 0 14px rgba(107,47,160,0.9))
@@ -843,6 +924,32 @@
               drop-shadow(0 0 28px rgba(107,47,160,0.5))
               hue-rotate(80deg) saturate(1.8) brightness(0.85);
       animation: nightmareFlicker 1.8s ease-in-out infinite;
+    }
+    /* Pawn item indicator */
+    .square.ds-pawn-has-item .piece-glyph::after {
+      content: attr(data-item-badge); position: absolute;
+      bottom: -2px; left: 50%; transform: translateX(-50%);
+      font-size: 0.45em; background: rgba(13,11,8,0.85);
+      border-radius: 4px; padding: 0 2px; z-index: 8;
+    }
+    /* Snowflake particles */
+    @keyframes dsSnowfall {
+      0% { transform: translateY(-20px) rotate(0deg); opacity: 0.9; }
+      100% { transform: translateY(110vh) rotate(360deg); opacity: 0.2; }
+    }
+    .ds-snowflake {
+      position: fixed; top: -20px; color: #bae6fd; pointer-events: none; z-index: 9990;
+      animation: dsSnowfall linear infinite;
+      font-size: 14px;
+    }
+    @keyframes dsRaindrop {
+      0% { transform: translateY(-10px); opacity: 0.8; }
+      100% { transform: translateY(110vh); opacity: 0.1; }
+    }
+    .ds-raindrop {
+      position: fixed; top: -10px; width: 1px; background: rgba(134,239,172,0.55);
+      pointer-events: none; z-index: 9990;
+      animation: dsRaindrop linear infinite;
     }
     @keyframes nightmareFlicker {
       0%,100% { opacity: 1; }
@@ -2204,16 +2311,8 @@
           <select id="variantSelect" class="variant-select">
             <option value="standard">Standard Chess</option>
             <option value="chess960">Chess960</option>
-            <option value="three_check">Three-check Chess</option>
-            <option value="atomic">Atomic Chess</option>
-            <option value="king_of_the_hill">King of the Hill</option>
-            <option value="fog_of_war">Fog of War Chess</option>
             <option value="antichess">Antichess</option>
-            <option value="crazyhouse">Crazyhouse</option>
-            <option value="checkers_vs_chess">Checkers vs Chess</option>
-            <option value="four_player_teams">4-Player Chess (Teams)</option>
-            <option value="four_player_ffa">4-Player Chess (FFA)</option>
-            <option value="bughouse">Bughouse</option>
+            <option value="king_of_the_hill">King of the Hill</option>
           </select>
           <div class="variant-note" id="variantNote"></div>
         </div>
@@ -2261,6 +2360,25 @@
           <div class="sanity-pips" id="sanityPipsW"></div>
           <span style="font-size:0.72rem;color:var(--muted);margin-left:8px;">Black:</span>
           <div class="sanity-pips" id="sanityPipsB"></div>
+        </div>
+        <div class="ds-season-toast" id="dsSeasonToast" aria-live="polite"></div>
+        <div class="ds-craft-menu" id="dsCraftMenu" style="display:none;">
+          <div class="ds-craft-title">🔨 King's Workshop</div>
+          <button class="ds-craft-btn" data-item="campfire">🔥 Campfire (uses 1 turn)</button>
+          <button class="ds-craft-btn" data-item="endo_campfire">❄️ Endothermic Campfire (uses 1 turn)</button>
+          <button class="ds-craft-btn" data-item="science_machine">⚙️ Science Machine (uses 1 turn)</button>
+          <button class="ds-craft-btn ds-craft-advanced" data-item="ham_bat" style="display:none;">🍖 Ham Bat — drop on board for pawn to pick up</button>
+          <button class="ds-craft-btn ds-craft-advanced" data-item="walking_cane" style="display:none;">🦯 Walking Cane — drop on board for pawn to pick up</button>
+          <button class="ds-craft-btn ds-craft-ultra" data-item="alchemy_engine" style="display:none;">🧪 Alchemy Engine (requires Science Machine)</button>
+          <button class="ds-craft-btn ds-craft-ultra" data-item="telelocator" style="display:none;">🔮 Telelocator (requires Alchemy Engine, max 2)</button>
+          <div class="ds-craft-note" id="dsCraftNote"></div>
+          <button class="ds-craft-close" id="dsCraftClose">✕ Close</button>
+        </div>
+        <div class="ds-pawn-menu" id="dsPawnMenu" style="display:none;">
+          <div class="ds-craft-title">🎒 Pawn Inventory</div>
+          <div class="ds-craft-note" id="dsPawnInfo"></div>
+          <button class="ds-craft-btn" id="dsPawnDropBtn">🗑️ Drop Item (destroy it)</button>
+          <button class="ds-craft-close" id="dsPawnMenuClose">✕ Close</button>
         </div>
         <div class="board-stage">
           <aside class="accuracy-meter" aria-label="Accuracy meter">
@@ -2924,12 +3042,20 @@
     const CHECK_PULSE_MS = 900;
 
     /* ══════════════════════════════════════════════════════════
-       DON'T STARVE SANITY ENGINE
-       Sanity 0–100. Drains on bad events, recovers on good ones.
-       At ≤40 ("Night Falls"): board darkens.
-       At 0 ("Charlie"): darkness wins — instant loss.
-    ══════════════════════════════════════════════════════════ */
+       DON'T STARVE: SEASONS + SANITY ENGINE  v2
+       ══════════════════════════════════════════════════════════ */
     const DS_SEASONS = ["autumn", "winter", "spring", "summer"];
+
+    // Crafting state — structures placed on board
+    const DS_CRAFT = {
+      campfires: {},        // { squareIndex: { type: "campfire"|"endo_campfire" } }
+      scienceMachine: null, // squareIndex or null
+      alchemyEngine: null,  // squareIndex or null
+      telelocators: [],     // array of squareIndex (max 2)
+      droppedItems: {},     // { squareIndex: "ham_bat"|"walking_cane" }
+      pawnItems: {},        // { squareIndex: "ham_bat"|"walking_cane" } — item held by pawn on that sq
+      yearsPassed: 0,       // increments each time all 4 seasons complete (every 80 turns)
+    };
 
     function dsFullTurn() {
       return state.game && Array.isArray(state.game.history) ? Math.floor(state.game.history.length / 2) : 0;
@@ -2937,80 +3063,109 @@
 
     function dsSeasonInfo() {
       const turn = dsFullTurn();
-      const season = DS_SEASONS[Math.floor(turn / 20) % DS_SEASONS.length];
+      const seasonIdx = Math.floor(turn / 20) % DS_SEASONS.length;
+      const season = DS_SEASONS[seasonIdx];
       const phase = Math.floor(turn / 4) % 2 === 0 ? "day" : "night";
-      return { turn, season, phase };
+      // Track year completion
+      DS_CRAFT.yearsPassed = Math.floor(turn / 80);
+      return { turn, season, phase, seasonIdx };
     }
+
+    function dsIsNight() { return dsSeasonInfo().phase === "night"; }
 
     function dsSanityCap() {
       return dsSeasonInfo().season === "spring" ? 50 : 100;
     }
 
-    function dsSeasonTitle(info = dsSeasonInfo()) {
+    function dsSeasonTitle(info) {
+      if (!info) info = dsSeasonInfo();
       return `${info.season[0].toUpperCase()}${info.season.slice(1)} ${info.phase[0].toUpperCase()}${info.phase.slice(1)}`;
+    }
+
+    function dsNearCampfire(squareIdx, type) {
+      // type = "campfire" protects from winter, "endo_campfire" protects from summer
+      // radius = 3 tiles (Chebyshev)
+      const r = Math.floor(squareIdx / 8), f = squareIdx % 8;
+      for (const [sq, cf] of Object.entries(DS_CRAFT.campfires)) {
+        if (type && cf.type !== type) continue;
+        const cr = Math.floor(sq / 8), cf2 = sq % 8;
+        if (Math.max(Math.abs(cr - r), Math.abs(cf2 - f)) <= 3) return true;
+      }
+      return false;
+    }
+
+    function dsHasAdjacentPiece(board, index) {
+      const rank = Math.floor(index / 8);
+      const file = index % 8;
+      for (let dr = -1; dr <= 1; dr++) {
+        for (let df = -1; df <= 1; df++) {
+          if (dr === 0 && df === 0) continue;
+          const r = rank + dr, f = file + df;
+          if (r < 0 || r > 7 || f < 0 || f > 7) continue;
+          if (board[r * 8 + f]) return true;
+        }
+      }
+      return false;
+    }
+
+    function dsShowToast(msg, color) {
+      const el = document.getElementById("dsSeasonToast");
+      if (!el) return;
+      el.textContent = msg;
+      el.className = "ds-season-toast ds-toast-show" + (color ? ` ds-toast-${color}` : "");
+      clearTimeout(el._toastTimer);
+      el._toastTimer = setTimeout(() => el.classList.remove("ds-toast-show"), 3500);
     }
 
     function dsRefreshSeasonVisuals() {
       const info = dsSeasonInfo();
       const label = document.getElementById("seasonLabel");
-      if (label) label.textContent = `${dsSeasonTitle(info)} T${info.turn}`;
+      if (label) label.textContent = `${dsSeasonTitle(info)} · Year ${DS_CRAFT.yearsPassed + 1} · T${info.turn}`;
       for (const season of DS_SEASONS) document.body.classList.toggle(`ds-season-${season}`, season === info.season);
       document.body.classList.toggle("ds-phase-day", info.phase === "day");
       document.body.classList.toggle("ds-phase-night", info.phase === "night");
-
+      // Cap sanity to spring limit
       const cap = dsSanityCap();
       state.sanity.w = Math.min(state.sanity.w, cap);
       state.sanity.b = Math.min(state.sanity.b, cap);
+      // Fog of war during night
+      document.body.classList.toggle("ds-night-fog", info.phase === "night");
     }
 
     function dsChangeSanity(color, delta) {
       if (!state.game || state.game.getGameStatus().over) return;
       const s = state.sanity;
+      const prevSanity = s[color];
       s[color] = Math.max(0, Math.min(dsSanityCap(), s[color] + delta));
       dsUpdateSanityVisuals();
+      // Sanity warnings
+      if (prevSanity > 40 && s[color] <= 40) {
+        dsShowToast(`⚠️ ${color === "w" ? "White" : "Black"}'s sanity is failing — nightmares begin!`, "danger");
+      } else if (prevSanity > 15 && s[color] <= 15) {
+        dsShowToast(`💀 ${color === "w" ? "White" : "Black"} is nearly insane — opponent can puppet your pieces!`, "critical");
+      }
       if (s[color] === 0 && !state.charlieActive[color]) {
         state.charlieActive[color] = true;
         dsCharlieTrigger(color);
       }
     }
 
-    function dsUpdateSanityVisuals() {
-      dsRefreshSeasonVisuals();
-      const s = state.sanity;
-      const bar = document.getElementById("sanityBar");
-      if (bar) {
-        const gameRunning = state.game && !state.game.getGameStatus().over;
-        bar.style.display = gameRunning ? "flex" : "none";
-      }
-      _dsFillPips("sanityPipsW", s.w);
-      _dsFillPips("sanityPipsB", s.b);
-
-      /* Board darkness class */
-      const board = document.querySelector(".board");
-      if (board) {
-        const playerSanity = s[state.playerColor] || 100;
-        board.classList.toggle("night-low",      playerSanity <= 40 && playerSanity > 15);
-        board.classList.toggle("night-critical", playerSanity <= 15);
-      }
-
-      /* Nightmare piece filter when any side is critical */
-      document.body.classList.toggle("nightmare-w", s.w <= 15);
-      document.body.classList.toggle("nightmare-b", s.b <= 15);
-    }
-
-    function dsHasAdjacentPiece(board, index) {
-      const rank = Math.floor(index / 8);
-      const file = index % 8;
-      for (let dr = -1; dr <= 1; dr += 1) {
-        for (let df = -1; df <= 1; df += 1) {
-          if (dr === 0 && df === 0) continue;
-          const r = rank + dr;
-          const f = file + df;
-          if (r < 0 || r > 7 || f < 0 || f > 7) continue;
-          if (board[r * 8 + f]) return true;
+    // Called once per FULL TURN (after black moves), applies passive night drain
+    function dsApplyNightDrain() {
+      const info = dsSeasonInfo();
+      if (info.phase !== "night") return;
+      for (const color of ["w", "b"]) {
+        // Check if king is near a campfire
+        const board = state.game && state.game.position && state.game.position.board;
+        if (!board) continue;
+        const kingPiece = color === "w" ? "K" : "k";
+        let kingSq = -1;
+        for (let i = 0; i < 64; i++) { if (board[i] === kingPiece) { kingSq = i; break; } }
+        const nearFire = kingSq >= 0 && dsNearCampfire(kingSq, null);
+        if (!nearFire) {
+          dsChangeSanity(color, -5);
         }
       }
-      return false;
     }
 
     function dsApplySeasonHazards() {
@@ -3019,26 +3174,49 @@
       if (info.turn <= 0 || state.wildernessCycle.lastHazardTurn === info.turn) return "";
       state.wildernessCycle.lastHazardTurn = info.turn;
 
-      const winterActive = info.season === "winter" && info.phase === "night";
-      const summerActive = info.season === "summer" && info.phase === "day";
-      if (!winterActive && !summerActive) return "";
-
       const board = state.game.position.board;
       const removed = [];
-      for (let i = 0; i < board.length; i += 1) {
-        const piece = board[i];
-        if (!piece || pieceType(piece) === "k") continue;
-        const adjacent = dsHasAdjacentPiece(board, i);
-        if ((winterActive && !adjacent) || (summerActive && adjacent)) {
-          removed.push({ square: i, piece });
+
+      // After year 1, day/night no longer exempts — only campfires protect
+      const postYear1 = DS_CRAFT.yearsPassed >= 1;
+
+      if (info.season === "winter") {
+        // Day exempts winter until year 1; campfires always protect in 3-tile radius
+        const dayExempts = !postYear1 && info.phase === "day";
+        if (!dayExempts) {
+          for (let i = 0; i < board.length; i++) {
+            const piece = board[i];
+            if (!piece || pieceType(piece) === "k") continue;
+            // Skip campfire/structure squares
+            if (DS_CRAFT.campfires[i] || i === DS_CRAFT.scienceMachine || i === DS_CRAFT.alchemyEngine || DS_CRAFT.telelocators.includes(i)) continue;
+            const adjacent = dsHasAdjacentPiece(board, i);
+            const nearFire = dsNearCampfire(i, "campfire");
+            if (!adjacent && !nearFire) removed.push({ square: i, piece });
+          }
+        }
+      } else if (info.season === "summer") {
+        // Night exempts summer until year 1; endothermic campfires always protect
+        const nightExempts = !postYear1 && info.phase === "night";
+        if (!nightExempts) {
+          for (let i = 0; i < board.length; i++) {
+            const piece = board[i];
+            if (!piece || pieceType(piece) === "k") continue;
+            if (DS_CRAFT.campfires[i] || i === DS_CRAFT.scienceMachine || i === DS_CRAFT.alchemyEngine || DS_CRAFT.telelocators.includes(i)) continue;
+            const adjacent = dsHasAdjacentPiece(board, i);
+            const nearEndoFire = dsNearCampfire(i, "endo_campfire");
+            if (adjacent && !nearEndoFire) removed.push({ square: i, piece });
+          }
         }
       }
+
       for (const entry of removed) board[entry.square] = null;
       if (removed.length === 0) return "";
-      const event = winterActive
-        ? `Winter night froze ${removed.length} isolated piece${removed.length === 1 ? "" : "s"}.`
-        : `Summer day overheated ${removed.length} crowded piece${removed.length === 1 ? "" : "s"}.`;
+
+      const event = info.season === "winter"
+        ? `❄️ Winter froze ${removed.length} isolated piece${removed.length === 1 ? "" : "s"}!`
+        : `🔥 Summer overheated ${removed.length} crowded piece${removed.length === 1 ? "" : "s"}!`;
       state.wildernessCycle.lastEvent = event;
+      dsShowToast(event, info.season === "winter" ? "winter" : "summer");
       return event;
     }
 
@@ -3055,8 +3233,33 @@
       }
     }
 
+    function dsUpdateSanityVisuals() {
+      dsRefreshSeasonVisuals();
+      const s = state.sanity;
+      const bar = document.getElementById("sanityBar");
+      if (bar) {
+        const gameRunning = state.game && !state.game.getGameStatus().over;
+        bar.style.display = gameRunning ? "flex" : "none";
+      }
+      _dsFillPips("sanityPipsW", s.w);
+      _dsFillPips("sanityPipsB", s.b);
+
+      const board = document.querySelector(".board");
+      if (board) {
+        const playerSanity = s[state.playerColor] || 100;
+        board.classList.toggle("night-low",      playerSanity <= 40 && playerSanity > 15);
+        board.classList.toggle("night-critical", playerSanity <= 15);
+      }
+
+      // Nightmare flicker at ≤40 (not just ≤15 like before)
+      document.body.classList.toggle("nightmare-w", s.w <= 40);
+      document.body.classList.toggle("nightmare-b", s.b <= 40);
+      // Critical: opponent-control class at ≤15
+      document.body.classList.toggle("nightmare-w-critical", s.w <= 15);
+      document.body.classList.toggle("nightmare-b-critical", s.b <= 15);
+    }
+
     function dsCharlieTrigger(color) {
-      /* Show Charlie overlay briefly, then treat as loss for that side */
       const warning = document.getElementById("charlieWarning");
       if (warning) {
         warning.querySelector(".charlie-sub").textContent =
@@ -3067,19 +3270,308 @@
       synthCharlie();
       setTimeout(() => {
         if (warning) warning.classList.remove("visible");
-        /* Force a game-over result display */
         if (state.game && !state.game.getGameStatus().over) {
           const statusText = document.getElementById("statusText");
           if (statusText) {
             statusText.textContent = `${color === "w" ? "Black" : "White"} wins — Charlie took ${color === "w" ? "White" : "Black"} into the dark!`;
             statusText.classList.add("danger");
           }
-          /* Stop bot thinking */
           state.moveInFlight = true;
           musicOnGameOver(false);
         }
       }, 2800);
     }
+
+    /* ── Opponent-control at critical sanity (≤15) ── */
+    function dsIsPuppeted(color) {
+      // When a player's sanity ≤15, opponent can move their pieces
+      return state.sanity[color] <= 15 && state.game && !state.game.getGameStatus().over;
+    }
+
+    /* ── Night drain hook — call once per full turn (after black moves) ── */
+    let _dsLastNightDrainTurn = -1;
+    function dsMaybeApplyNightDrain() {
+      const t = dsFullTurn();
+      if (t === _dsLastNightDrainTurn) return;
+      _dsLastNightDrainTurn = t;
+      dsApplyNightDrain();
+    }
+
+    /* ── Season transition toasts ── */
+    let _dsLastSeasonSeen = "";
+    function dsMaybeAnnounceSeasonChange() {
+      const info = dsSeasonInfo();
+      const key = `${info.season}-${info.phase}-${DS_CRAFT.yearsPassed}`;
+      if (key === _dsLastSeasonSeen) return;
+      _dsLastSeasonSeen = key;
+      const msgs = {
+        autumn: "🍂 Autumn — the wilderness is calm.",
+        winter: "❄️ Winter arrives — isolated pieces will freeze!",
+        spring: "🌿 Spring — sanity is capped at 50.",
+        summer: "🔥 Summer — crowded pieces will overheat!",
+      };
+      dsShowToast(msgs[info.season] || `Season: ${info.season}`, info.season);
+      if (info.turn > 0 && info.seasonIdx === 0) {
+        dsShowToast(`🌀 A new year begins! Campfires are now the only protection.`, "critical");
+      }
+    }
+
+    /* ══════════════════════════════════════════════════════════
+       KING CRAFTING SYSTEM
+       ══════════════════════════════════════════════════════════ */
+
+    function dsCanCraft(item) {
+      if (!state.game || state.game.getGameStatus().over) return false;
+      const board = state.game.position.board;
+      const kingPiece = state.playerColor === "w" ? "K" : "k";
+      let kingSq = -1;
+      for (let i = 0; i < 64; i++) { if (board[i] === kingPiece) { kingSq = i; break; } }
+      if (kingSq < 0) return false;
+      const sm = DS_CRAFT.scienceMachine;
+      const ae = DS_CRAFT.alchemyEngine;
+      const nearSM = sm !== null && Math.max(Math.abs(Math.floor(kingSq/8) - Math.floor(sm/8)), Math.abs(kingSq%8 - sm%8)) <= 1;
+      const nearAE = ae !== null && Math.max(Math.abs(Math.floor(kingSq/8) - Math.floor(ae/8)), Math.abs(kingSq%8 - ae%8)) <= 1;
+      switch (item) {
+        case "campfire":
+        case "endo_campfire":
+        case "science_machine": return true; // always available
+        case "ham_bat":
+        case "walking_cane": return nearSM;
+        case "alchemy_engine": return nearSM;
+        case "telelocator": return nearAE && DS_CRAFT.telelocators.length < 2;
+      }
+      return false;
+    }
+
+    function dsPlaceCraft(item, squareIdx) {
+      if (!state.game) return;
+      const board = state.game.position.board;
+      switch (item) {
+        case "campfire":
+        case "endo_campfire":
+          DS_CRAFT.campfires[squareIdx] = { type: item };
+          board[squareIdx] = null; // campfire occupies square
+          break;
+        case "science_machine":
+          if (DS_CRAFT.scienceMachine !== null) board[DS_CRAFT.scienceMachine] = null;
+          DS_CRAFT.scienceMachine = squareIdx;
+          board[squareIdx] = null;
+          break;
+        case "ham_bat":
+        case "walking_cane":
+          DS_CRAFT.droppedItems[squareIdx] = item;
+          break;
+        case "alchemy_engine":
+          if (DS_CRAFT.alchemyEngine !== null) board[DS_CRAFT.alchemyEngine] = null;
+          DS_CRAFT.alchemyEngine = squareIdx;
+          board[squareIdx] = null;
+          break;
+        case "telelocator":
+          DS_CRAFT.telelocators.push(squareIdx);
+          board[squareIdx] = null;
+          break;
+      }
+      renderAll();
+      dsUpdateSanityVisuals();
+    }
+
+    function dsShowCraftMenu(kingSquareEl, kingSq) {
+      const menu = document.getElementById("dsCraftMenu");
+      if (!menu) return;
+      const rect = kingSquareEl.getBoundingClientRect();
+      menu.style.left = `${rect.right + 8}px`;
+      menu.style.top = `${Math.max(10, rect.top - 20)}px`;
+      // Show/hide advanced buttons
+      const sm = DS_CRAFT.scienceMachine !== null;
+      const ae = DS_CRAFT.alchemyEngine !== null;
+      menu.querySelectorAll(".ds-craft-advanced").forEach(b => b.style.display = sm ? "" : "none");
+      menu.querySelectorAll(".ds-craft-ultra").forEach(b => b.style.display = ae ? "" : "none");
+      // Disable unavailable
+      menu.querySelectorAll(".ds-craft-btn").forEach(btn => {
+        const item = btn.dataset.item;
+        if (item) btn.disabled = !dsCanCraft(item);
+      });
+      const note = document.getElementById("dsCraftNote");
+      if (note) note.textContent = sm ? (ae ? "Alchemy Engine unlocked." : "Science Machine active. Stand near it to craft advanced items.") : "Build a Science Machine to unlock more recipes.";
+      menu.style.display = "flex";
+      menu._pendingKingSq = kingSq;
+    }
+
+    function dsHideCraftMenu() {
+      const menu = document.getElementById("dsCraftMenu");
+      if (menu) menu.style.display = "none";
+    }
+
+    // Crafting a building costs the player's turn
+    function dsCraftItem(item, kingSq) {
+      if (!dsCanCraft(item)) return;
+      const board = state.game.position.board;
+      const kr = Math.floor(kingSq / 8), kf = kingSq % 8;
+      let dest = -1;
+      const candidates = [];
+      for (let dr = -1; dr <= 1; dr++) {
+        for (let df = -1; df <= 1; df++) {
+          if (dr === 0 && df === 0) continue;
+          const r = kr + dr, f = kf + df;
+          if (r < 0 || r > 7 || f < 0 || f > 7) continue;
+          const s = r * 8 + f;
+          if (!board[s] && !DS_CRAFT.campfires[s] && s !== DS_CRAFT.scienceMachine && s !== DS_CRAFT.alchemyEngine && !DS_CRAFT.telelocators.includes(s)) candidates.push(s);
+        }
+      }
+      if (candidates.length === 0) { dsShowToast("No adjacent empty square to place!", "danger"); return; }
+      dest = candidates[0];
+      dsPlaceCraft(item, dest);
+      dsHideCraftMenu();
+      dsShowToast(`Built: ${item.replace("_", " ")} at ${String.fromCharCode(97 + dest % 8)}${Math.floor(dest / 8) + 1}`, "autumn");
+      if (ui.statusText) ui.statusText.textContent += ` [Crafted ${item}]`;
+    }
+
+    /* ── Telelocator transport ── */
+    function dsMaybeTeleport(squareIdx) {
+      if (!DS_CRAFT.telelocators.includes(squareIdx)) return false;
+      const other = DS_CRAFT.telelocators.find(s => s !== squareIdx);
+      if (other === undefined || other === squareIdx) return false;
+      const board = state.game.position.board;
+      const piece = board[squareIdx];
+      if (!piece) return false;
+      if (board[other]) return false; // blocked
+      board[other] = piece;
+      board[squareIdx] = null;
+      dsShowToast("🔮 Teleported!", "autumn");
+      renderAll();
+      return true;
+    }
+
+    /* ── Pawn item pickup ── */
+    function dsMaybePawnPickup(pawnSq) {
+      const item = DS_CRAFT.droppedItems[pawnSq];
+      if (!item) return;
+      if (DS_CRAFT.pawnItems[pawnSq]) return; // already has item
+      DS_CRAFT.pawnItems[pawnSq] = item;
+      delete DS_CRAFT.droppedItems[pawnSq];
+      dsShowToast(`Pawn picked up ${item.replace("_", " ")}!`, "autumn");
+      renderAll();
+    }
+
+    // After a pawn moves, transfer item to new square
+    function dsMaybeMoveItem(from, to) {
+      if (DS_CRAFT.pawnItems[from]) {
+        DS_CRAFT.pawnItems[to] = DS_CRAFT.pawnItems[from];
+        delete DS_CRAFT.pawnItems[from];
+      }
+    }
+
+    function dsShowPawnMenu(pawnEl, pawnSq) {
+      const menu = document.getElementById("dsPawnMenu");
+      if (!menu) return;
+      const item = DS_CRAFT.pawnItems[pawnSq];
+      if (!item) return;
+      const rect = pawnEl.getBoundingClientRect();
+      menu.style.left = `${rect.right + 8}px`;
+      menu.style.top = `${Math.max(10, rect.top - 20)}px`;
+      const info = document.getElementById("dsPawnInfo");
+      if (info) info.textContent = `Holding: ${item.replace("_", " ")} — ${item === "ham_bat" ? "Attacks forward like a soldier." : "Moves diagonally + forward, cannot capture."}`;
+      menu.style.display = "flex";
+      menu._pendingPawnSq = pawnSq;
+    }
+
+    function dsPawnDropItem(pawnSq) {
+      delete DS_CRAFT.pawnItems[pawnSq];
+      const menu = document.getElementById("dsPawnMenu");
+      if (menu) menu.style.display = "none";
+      renderAll();
+    }
+
+    /* ── Fog of war rendering ── */
+    function dsUpdateFogOfWar() {
+      const board = document.querySelector(".board");
+      if (!board) return;
+      if (!dsIsNight()) { board.style.removeProperty("--fog-cx"); board.style.removeProperty("--fog-cy"); return; }
+      const gb = state.game && state.game.position && state.game.position.board;
+      if (!gb) return;
+      const kingPiece = (state.playerColor || "w") === "w" ? "K" : "k";
+      let kingSq = -1;
+      for (let i = 0; i < 64; i++) { if (gb[i] === kingPiece) { kingSq = i; break; } }
+      if (kingSq < 0) return;
+      const file = kingSq % 8, rank = Math.floor(kingSq / 8);
+      const cx = ((file + 0.5) / 8) * 100;
+      const cy = ((7 - rank + 0.5) / 8) * 100;
+      board.style.setProperty("--fog-cx", `${cx.toFixed(1)}%`);
+      board.style.setProperty("--fog-cy", `${cy.toFixed(1)}%`);
+    }
+
+    /* ── Weather particle spawner ── */
+    let _dsWeatherInterval = null;
+    function dsRefreshWeatherParticles() {
+      const info = dsSeasonInfo();
+      // Remove old particles
+      document.querySelectorAll(".ds-snowflake, .ds-raindrop").forEach(e => e.remove());
+      clearInterval(_dsWeatherInterval);
+      if (info.season === "winter") {
+        _dsWeatherInterval = setInterval(() => {
+          const el = document.createElement("div");
+          el.className = "ds-snowflake";
+          el.textContent = "❄";
+          el.style.left = `${Math.random() * 100}vw`;
+          el.style.animationDuration = `${4 + Math.random() * 5}s`;
+          el.style.animationDelay = `${Math.random() * 2}s`;
+          el.style.fontSize = `${8 + Math.random() * 12}px`;
+          el.style.opacity = `${0.4 + Math.random() * 0.5}`;
+          document.body.appendChild(el);
+          setTimeout(() => el.remove(), 9000);
+        }, 400);
+      } else if (info.season === "spring") {
+        _dsWeatherInterval = setInterval(() => {
+          const el = document.createElement("div");
+          el.className = "ds-raindrop";
+          el.style.left = `${Math.random() * 100}vw`;
+          el.style.height = `${8 + Math.random() * 14}px`;
+          el.style.animationDuration = `${0.5 + Math.random() * 0.7}s`;
+          el.style.animationDelay = `${Math.random() * 0.3}s`;
+          document.body.appendChild(el);
+          setTimeout(() => el.remove(), 1500);
+        }, 80);
+      }
+    }
+
+    /* ── Wire up crafting menu events ── */
+    let _dsCraftUIInited = false;
+    function dsInitCraftingUI() {
+      if (_dsCraftUIInited) return;
+      _dsCraftUIInited = true;
+      const menu = document.getElementById("dsCraftMenu");
+      const pawnMenu = document.getElementById("dsPawnMenu");
+      if (menu) {
+        menu.querySelectorAll(".ds-craft-btn").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const kingSq = menu._pendingKingSq;
+            if (kingSq !== undefined) doCraftItem(btn.dataset.item, kingSq);
+            dsHideCraftMenu();
+          });
+        });
+        const closeBtn = document.getElementById("dsCraftClose");
+        if (closeBtn) closeBtn.addEventListener("click", dsHideCraftMenu);
+      }
+      if (pawnMenu) {
+        const dropBtn = document.getElementById("dsPawnDropBtn");
+        if (dropBtn) dropBtn.addEventListener("click", () => {
+          const sq = pawnMenu._pendingPawnSq;
+          if (sq !== undefined) dsPawnDropItem(sq);
+          pawnMenu.style.display = "none";
+        });
+        const pawnClose = document.getElementById("dsPawnMenuClose");
+        if (pawnClose) pawnClose.addEventListener("click", () => {
+          pawnMenu.style.display = "none";
+        });
+      }
+      // Close menus on board click
+      document.addEventListener("click", (e) => {
+        if (menu && !menu.contains(e.target)) dsHideCraftMenu();
+        if (pawnMenu && !pawnMenu.contains(e.target)) pawnMenu.style.display = "none";
+      }, true);
+    }
+
+    function doCraftItem(item, kingSq) { dsCraftItem(item, kingSq); }
 
     /* ══════════════════════════════════════════════════════════
        WEB AUDIO ENGINE — Don't Starve Edition
@@ -7236,9 +7728,40 @@
             square.appendChild(coord);
           }
 
+          // DS_CRAFT structure overlays
+          if (DS_CRAFT.campfires[index]) {
+            square.classList.add(DS_CRAFT.campfires[index].type === "endo_campfire" ? "ds-endo-campfire-sq" : "ds-campfire-sq");
+          }
+          if (DS_CRAFT.scienceMachine === index) square.classList.add("ds-science-sq");
+          if (DS_CRAFT.alchemyEngine === index) square.classList.add("ds-alchemy-sq");
+          if (DS_CRAFT.telelocators.includes(index)) square.classList.add("ds-telelocator-sq");
+          if (DS_CRAFT.droppedItems[index]) {
+            square.classList.add("ds-item-sq");
+            square.dataset.itemIcon = DS_CRAFT.droppedItems[index] === "ham_bat" ? "🍖" : "🦯";
+          }
+          if (DS_CRAFT.pawnItems[index]) {
+            square.classList.add("ds-pawn-has-item");
+            const pg = square.querySelector(".piece-glyph");
+            if (pg) pg.dataset.itemBadge = DS_CRAFT.pawnItems[index] === "ham_bat" ? "🍖" : "🦯";
+          }
+
           if (!reviewing) {
             square.addEventListener("click", onSquareClick);
             square.addEventListener("pointerdown", onSquarePointerDown);
+            // DS right-click: king = craft menu, pawn with item = pawn menu
+            square.addEventListener("contextmenu", (e) => {
+              if (!state.game || state.game.getGameStatus().over) return;
+              const sqPiece = board[index];
+              const playerKing = state.playerColor === "w" ? "K" : "k";
+              const playerPawn = state.playerColor === "w" ? "P" : "p";
+              if (sqPiece === playerKing) {
+                e.preventDefault();
+                dsShowCraftMenu(square, index);
+              } else if (sqPiece === playerPawn && DS_CRAFT.pawnItems[index]) {
+                e.preventDefault();
+                dsShowPawnMenu(square, index);
+              }
+            });
           }
           ui.board.appendChild(square);
         }
@@ -7427,6 +7950,7 @@
         ui.statusText.classList.remove("danger");
       }
       dsUpdateSanityVisuals();
+      dsUpdateFogOfWar();
     }
 
     function renderLiveFeed() {
@@ -7986,7 +8510,20 @@
       state.sanity = { w: 100, b: 100 };
       state.charlieActive = { w: false, b: false };
       state.wildernessCycle = { lastHazardTurn: -1, lastEvent: "" };
+      // Reset DS_CRAFT state on new game
+      DS_CRAFT.campfires = {};
+      DS_CRAFT.scienceMachine = null;
+      DS_CRAFT.alchemyEngine = null;
+      DS_CRAFT.telelocators = [];
+      DS_CRAFT.droppedItems = {};
+      DS_CRAFT.pawnItems = {};
+      DS_CRAFT.yearsPassed = 0;
+      _dsLastNightDrainTurn = -1;
+      _dsLastSeasonSeen = "";
       dsUpdateSanityVisuals();
+      dsInitCraftingUI();
+      dsRefreshWeatherParticles();
+      dsUpdateFogOfWar();
       setPlayersFromSelection(selectedSideOption());
       if (isLocalMultiplayerMode()) {
         state.playerColor = state.orientation;
@@ -8498,6 +9035,13 @@
           && !["antichess", "checkers_vs_chess"].includes(game.variant)
           && game.isInCheck(defender);
         const seasonEvent = dsApplySeasonHazards();
+        dsMaybeMoveItem(move.from, move.to);
+        dsMaybePawnPickup(move.to);
+        dsMaybeTeleport(move.to);
+        dsMaybeApplyNightDrain();
+        dsMaybeAnnounceSeasonChange();
+        dsRefreshWeatherParticles();
+        dsUpdateFogOfWar();
         if (seasonEvent) statusAfterMove = game.getGameStatus();
         if (checkNow && window._achOnCheck) window._achOnCheck();
         if (window.ChessUltimateProgress) {
