@@ -1115,7 +1115,7 @@ function minimax(game,depth,alpha,beta,maximizing){
 }
 
 let depthBonus = 0;
-function eloToSearchDepth(elo){ const base=elo<900?1:elo<1700?2:3;return Math.min(5,base+depthBonus); }
+function eloToSearchDepth(elo){ const base=elo<900?1:elo<1700?2:3;return Math.min(4,base+depthBonus); }
 function eloNoise(elo){ const t=Math.max(0,Math.min(1,(elo-200)/2800));return Math.round(320*(1-t)+12*t); }
 function randomGaussian(){ let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v); }
 
@@ -1138,13 +1138,16 @@ function chooseBotMove(game,elo){
 }
 
 let _searchYieldNodes = 0;
+let _searchDeadline = 0;
 async function maybeYieldSearch(){
   _searchYieldNodes++;
-  if((_searchYieldNodes&127)===0) await nextFrame();
+  if((_searchYieldNodes&511)===0) await nextFrame();
 }
+function searchTimedOut(){ return _searchDeadline && performance.now() > _searchDeadline; }
 
 async function minimaxAsync(game,depth,alpha,beta,maximizing){
   await maybeYieldSearch();
+  if(searchTimedOut()) return evaluatePosition(game);
   const status=game.getGameStatus();
   if(depth===0||status.over){
     if(status.over){if(status.result.startsWith("White wins"))return 100000;if(status.result.startsWith("Black wins"))return-100000;return 0;}
@@ -1154,6 +1157,7 @@ async function minimaxAsync(game,depth,alpha,beta,maximizing){
   if(maximizing){
     let v=-Infinity;
     for(const m of ordered){
+      if(searchTimedOut()) break;
       const u=game.applyMove(m);
       const s=await minimaxAsync(game,depth-1,alpha,beta,false);
       game.undoMove(u);
@@ -1163,6 +1167,7 @@ async function minimaxAsync(game,depth,alpha,beta,maximizing){
   }
   let v=Infinity;
   for(const m of ordered){
+    if(searchTimedOut()) break;
     const u=game.applyMove(m);
     const s=await minimaxAsync(game,depth-1,alpha,beta,true);
     game.undoMove(u);
@@ -1176,7 +1181,10 @@ async function chooseBotMoveAsync(game,elo){
   if(!legal.length) return null;
   const color=game.position.turn,depth=eloToSearchDepth(elo),scored=[];
   _searchYieldNodes=0;
-  if(depth<=1) return chooseBotMove(game,elo);
+  // Budget: 800ms at speed 4 (Blitz), 1500ms otherwise — keeps UI responsive
+  const budget = IDLE_STATE.speed>=4 ? 800 : 1500;
+  _searchDeadline = performance.now() + budget;
+  if(depth<=1){ _searchDeadline=0; return chooseBotMove(game,elo); }
   for(const m of orderMoves(game,legal)){
     const u=game.applyMove(m);
     const s=await minimaxAsync(game,depth-1,-Infinity,Infinity,game.position.turn==="w");
@@ -1184,6 +1192,8 @@ async function chooseBotMoveAsync(game,elo){
     scored.push({m,s});
     await maybeYieldSearch();
   }
+  _searchDeadline=0;
+  if(!scored.length) return chooseBotMove(game,elo);
   const sorted=scored.sort((a,b)=>color==="w"?b.s-a.s:a.s-b.s);
   const noise=eloNoise(elo); let best=sorted[0],bestAdj=-Infinity;
   for(const e of sorted){
