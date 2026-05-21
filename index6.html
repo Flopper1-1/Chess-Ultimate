@@ -88,7 +88,7 @@
 
   /* ── Header ── */
   .header {
-    width: 100%; max-width: 1080px;
+    width: 100%; max-width: 1360px;
     display: flex; align-items: center; justify-content: space-between;
     flex-wrap: wrap; gap: 8px;
     background: rgba(26,13,6,0.82);
@@ -120,6 +120,10 @@
     font-size: clamp(0.72rem, 1.4vw, 0.95rem); font-weight: 700;
     color: var(--text-bright); letter-spacing: 0.04em;
   }
+  .stat-value.gold-value {
+    color: var(--gold-bright);
+    text-shadow: 0 0 12px rgba(201,168,76,0.38);
+  }
   .header-btns {
     display: flex; gap: 7px; align-items: center; flex-shrink: 0;
   }
@@ -138,9 +142,9 @@
 
   /* ── Main grid ── */
   .main-grid {
-    width: 100%; max-width: 1080px;
+    width: 100%; max-width: 1360px;
     display: grid;
-    grid-template-columns: auto 1fr;
+    grid-template-columns: auto 1fr 260px;
     gap: 10px;
     align-items: start;
     flex: 1;
@@ -158,13 +162,15 @@
     box-shadow:
       0 0 40px rgba(201,168,76,0.1),
       inset 0 0 20px rgba(0,0,0,0.6);
-    overflow: hidden;
+    overflow: visible;
   }
   #board {
+    position: relative;
     display: grid;
     grid-template-columns: repeat(8, var(--tile));
     grid-template-rows: repeat(8, var(--tile));
     user-select: none;
+    overflow: visible;
   }
   .sq {
     width: var(--tile); height: var(--tile);
@@ -193,6 +199,44 @@
   }
   .piece.white { color: #e8c87a; text-shadow: 0 0 6px rgba(201,168,76,0.5); }
   .piece.black { color: #5a3a22; text-shadow: 0 0 6px rgba(0,0,0,0.9); }
+
+  .gold-popup {
+    position: absolute;
+    left: 0; top: 0;
+    z-index: 8;
+    pointer-events: none;
+    color: var(--gold-bright);
+    font-size: 0.82rem;
+    font-weight: 900;
+    letter-spacing: 0.04em;
+    text-shadow: 0 0 8px rgba(245,200,66,0.9), 0 2px 4px rgba(0,0,0,0.8);
+    transform: translate(-50%, -50%);
+    animation: goldFloat 1s ease-out forwards;
+  }
+  @keyframes goldFloat {
+    from { opacity: 1; transform: translate(-50%, -50%) translateY(0); }
+    to   { opacity: 0; transform: translate(-50%, -50%) translateY(-60px); }
+  }
+
+  .particle {
+    position: absolute;
+    left: 0; top: 0;
+    z-index: 7;
+    width: 5px; height: 5px;
+    border-radius: 50%;
+    pointer-events: none;
+    background: var(--gold-bright);
+    box-shadow: 0 0 7px rgba(245,200,66,0.9);
+    transform: translate(-50%, -50%);
+    animation: particleBurst 0.5s ease-out forwards;
+  }
+  @keyframes particleBurst {
+    from { opacity: 1; transform: translate(-50%, -50%) translate(0, 0) scale(1); }
+    to {
+      opacity: 0;
+      transform: translate(-50%, -50%) translate(calc(var(--dx) * 40px), calc(var(--dy) * 40px)) scale(0.35);
+    }
+  }
 
   .board-info {
     display: flex; flex-direction: column; align-items: center; gap: 4px;
@@ -258,6 +302,10 @@
     display: flex; flex-direction: column; gap: 8px;
   }
 
+  .shop-panel {
+    display: flex; flex-direction: column; gap: 8px;
+  }
+
   .stone-panel {
     background: linear-gradient(160deg, rgba(42,36,32,0.92), rgba(26,22,18,0.96));
     border: 1px solid rgba(201,168,76,0.22);
@@ -308,6 +356,78 @@
   .milestone { font-size: 0.62rem; color: var(--text-dim); letter-spacing: 0.04em; }
   .milestone span { color: var(--gold); }
 
+  .shop-gold {
+    display: flex; align-items: center; justify-content: center;
+    margin-bottom: 10px; padding: 7px 9px;
+    border: 1px solid rgba(201,168,76,0.22);
+    border-radius: 7px;
+    background: rgba(26,13,6,0.55);
+    color: var(--gold-bright);
+    font-size: 0.78rem; font-weight: 900;
+    letter-spacing: 0.05em;
+    text-shadow: 0 0 10px rgba(201,168,76,0.35);
+  }
+  .upgrade-list { display: flex; flex-direction: column; gap: 8px; }
+  .upgrade-card {
+    padding: 9px;
+    border: 1px solid rgba(201,168,76,0.16);
+    border-radius: 8px;
+    background: rgba(12,8,8,0.42);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.03);
+  }
+  .upgrade-top {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    margin-bottom: 4px;
+  }
+  .upgrade-name {
+    font-size: 0.68rem; color: var(--text-bright);
+    font-weight: 800; letter-spacing: 0.05em;
+  }
+  .upgrade-level {
+    font-size: 0.58rem; color: var(--gold);
+    font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .upgrade-desc {
+    min-height: 2.5em;
+    color: var(--text-dim);
+    font-size: 0.58rem;
+    line-height: 1.35;
+    letter-spacing: 0.03em;
+  }
+  .buy-btn {
+    width: 100%;
+    margin-top: 8px;
+    padding: 6px 8px;
+    border-radius: 7px;
+    border: 1px solid rgba(201,168,76,0.52);
+    background: rgba(26,13,6,0.9);
+    color: var(--gold);
+    font-family: inherit;
+    font-size: 0.62rem;
+    font-weight: 900;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: border-color 0.2s, color 0.2s, box-shadow 0.2s, background 0.2s, opacity 0.2s;
+  }
+  .buy-btn.affordable {
+    color: #86efac;
+    border-color: rgba(134,239,172,0.7);
+    box-shadow: 0 0 12px rgba(34,197,94,0.18);
+  }
+  .buy-btn:hover:not(:disabled) {
+    background: rgba(44,24,10,0.96);
+    border-color: var(--gold-bright);
+  }
+  .buy-btn:disabled {
+    cursor: default;
+    color: rgba(122,96,64,0.8);
+    border-color: rgba(122,96,64,0.28);
+    background: rgba(18,13,12,0.75);
+    opacity: 0.78;
+  }
+
   /* ── Game over banner ── */
   #resultBanner {
     position: absolute; inset: 0;
@@ -336,9 +456,9 @@
   ::-webkit-scrollbar-thumb { background: rgba(201,168,76,0.25); border-radius: 3px; }
 
   /* ── Responsive ── */
-  @media (max-width: 680px) {
+  @media (max-width: 900px) {
     .main-grid { grid-template-columns: 1fr; }
-    .ledger-panel { order: -1; }
+    .ledger-panel, .shop-panel { order: initial; }
   }
   @media (max-height: 600px) {
     .content { gap: 5px; padding: 6px 10px; }
@@ -375,6 +495,10 @@
       <div class="stat-item">
         <div class="stat-label">Captures</div>
         <div class="stat-value" id="statCaptures">0</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-label">Gold</div>
+        <div class="stat-value gold-value" id="statGold">✦ 0</div>
       </div>
       <div class="stat-item">
         <div class="stat-label">White ELO</div>
@@ -461,6 +585,15 @@
         </div>
       </div>
 
+    </div>
+
+    <!-- Shop column -->
+    <div class="shop-panel">
+      <div class="stone-panel">
+        <div class="panel-title">⚗ The Armoury</div>
+        <div class="shop-gold" id="shopGold">✦ 0 gold</div>
+        <div class="upgrade-list" id="upgradeList"></div>
+      </div>
     </div>
   </div>
 
@@ -722,7 +855,8 @@ function minimax(game,depth,alpha,beta,maximizing){
   let v=Infinity;for(const m of ordered){const u=game.applyMove(m);const s=minimax(game,depth-1,alpha,beta,true);game.undoMove(u);if(s<v)v=s;if(v<beta)beta=v;if(beta<=alpha)break;}return v;
 }
 
-function eloToSearchDepth(elo){ if(elo<900)return 1;if(elo<1700)return 2;return 3; }
+let depthBonus = 0;
+function eloToSearchDepth(elo){ const base=elo<900?1:elo<1700?2:3;return Math.min(5,base+depthBonus); }
 function eloNoise(elo){ const t=Math.max(0,Math.min(1,(elo-200)/2800));return Math.round(320*(1-t)+12*t); }
 function randomGaussian(){ let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v); }
 
@@ -754,6 +888,21 @@ const PIECE_NAMES={ p:"Pawn",n:"Knight",b:"Bishop",r:"Rook",q:"Queen",k:"King" }
 const PIECE_ICONS={ p:"♟",n:"♞",b:"♝",r:"♜",q:"♛",k:"♚" };
 const BAR_CLASSES={ p:"bar-p",n:"bar-n",b:"bar-b",r:"bar-r",q:"bar-q",k:"bar-k" };
 
+let gold = 0;
+let goldMultiplier = 1.0;
+let prestigeCount = 0;
+
+const UPGRADES = { goldMult:0, tactics:0, pawnBonus:0, queenBonus:0, depth:0, prestige:0 };
+const CAPTURE_GOLD = { p:5,n:15,b:15,r:25,q:45,k:100 };
+const SHOP_UPGRADES = [
+  {id:"goldMult",name:"Armory",desc:"Gold from captures is multiplied by 1.5 per level.",base:80,scale:2.5},
+  {id:"tactics",name:"Tactics Training",desc:"Both courts gain +50 effective ELO per level.",base:120,scale:2.2},
+  {id:"pawnBonus",name:"Veteran Guard",desc:"Pawn captures are worth twice as much per level.",base:60,scale:2},
+  {id:"queenBonus",name:"Iron Throne",desc:"Queen captures are worth three times as much per level.",base:150,scale:3},
+  {id:"depth",name:"Ancient Tome",desc:"Both bots search one move deeper per level, up to +2.",base:300,scale:4,max:2},
+  {id:"prestige",name:"Prestige",desc:"Begin the treasury anew for a permanent +20% gold multiplier.",base:1000,scale:5}
+];
+
 const IDLE_STATE = {
   speed:2, gameCount:0, moveCount:0,
   whiteElo:800, blackElo:800,
@@ -768,11 +917,47 @@ const LEDGER = {
   totalCaptures:0
 };
 
+function upgradeLevel(id){ return id==="prestige"?prestigeCount:(UPGRADES[id]||0); }
+function upgradeCost(def){ return Math.floor(def.base*Math.pow(def.scale,upgradeLevel(def.id))); }
+
+function applyUpgradeEffects(){
+  for(const id of Object.keys(UPGRADES)) UPGRADES[id]=Math.max(0,Math.floor(Number(UPGRADES[id])||0));
+  prestigeCount=Math.max(0,Math.floor(Number(prestigeCount)||0));
+  if(UPGRADES.prestige>prestigeCount) prestigeCount=UPGRADES.prestige;
+  UPGRADES.prestige=prestigeCount;
+  UPGRADES.depth=Math.min(2,UPGRADES.depth);
+  depthBonus=Math.min(2,UPGRADES.depth);
+  goldMultiplier=(1+prestigeCount*0.2)*Math.pow(1.5,UPGRADES.goldMult);
+}
+
+function effectiveElo(color){
+  const base=color==="w"?IDLE_STATE.whiteElo:IDLE_STATE.blackElo;
+  return Math.min(3200,base+(UPGRADES.tactics||0)*50);
+}
+
+function captureGoldValue(pt){
+  let value=CAPTURE_GOLD[pt]||0;
+  if(pt==="p") value*=Math.pow(2,UPGRADES.pawnBonus||0);
+  if(pt==="q") value*=Math.pow(3,UPGRADES.queenBonus||0);
+  return Math.max(1,Math.floor(value*goldMultiplier));
+}
+
+function setGold(value){
+  gold=Math.max(0,Math.floor(Number(value)||0));
+  updateGoldDisplays();
+}
+
+function addGold(amount){
+  if(!amount) return;
+  setGold(gold+amount);
+  saveLedger();
+}
+
 // ── Persistence ──
 function saveLedger(){
   try{
     localStorage.setItem("idle_chess_ledger",JSON.stringify(LEDGER));
-    localStorage.setItem("idle_chess_state",JSON.stringify({speed:IDLE_STATE.speed,whiteElo:IDLE_STATE.whiteElo,blackElo:IDLE_STATE.blackElo,gameCount:IDLE_STATE.gameCount,moveCount:IDLE_STATE.moveCount}));
+    localStorage.setItem("idle_chess_state",JSON.stringify({speed:IDLE_STATE.speed,whiteElo:IDLE_STATE.whiteElo,blackElo:IDLE_STATE.blackElo,gameCount:IDLE_STATE.gameCount,moveCount:IDLE_STATE.moveCount,gold,upgrades:{...UPGRADES},prestigeCount}));
   }catch(_){}
 }
 
@@ -781,38 +966,65 @@ function loadLedger(){
     const l=JSON.parse(localStorage.getItem("idle_chess_ledger")||"null");
     if(l){Object.assign(LEDGER,l);if(LEDGER.shortestGame===null)LEDGER.shortestGame=Infinity;}
     const s=JSON.parse(localStorage.getItem("idle_chess_state")||"null");
-    if(s){IDLE_STATE.speed=s.speed||2;IDLE_STATE.whiteElo=s.whiteElo||800;IDLE_STATE.blackElo=s.blackElo||800;IDLE_STATE.gameCount=s.gameCount||0;IDLE_STATE.moveCount=s.moveCount||0;}
+    if(s){
+      IDLE_STATE.speed=s.speed||2;IDLE_STATE.whiteElo=s.whiteElo||800;IDLE_STATE.blackElo=s.blackElo||800;IDLE_STATE.gameCount=s.gameCount||0;IDLE_STATE.moveCount=s.moveCount||0;
+      gold=Number(s.gold)||0;
+      if(s.upgrades&&typeof s.upgrades==="object") for(const id of Object.keys(UPGRADES)) UPGRADES[id]=Number(s.upgrades[id])||0;
+      prestigeCount=Number(s.prestigeCount??UPGRADES.prestige)||0;
+    }
   }catch(_){}
+  applyUpgradeEffects();
 }
 
 // ── Audio ──
-let _audioCtx=null,_droneGain=null,_musicOn=true;
+let _audioCtx=null,_choirGain=null,_musicOn=true;
 
 function getAudio(){
   if(!_audioCtx){
     _audioCtx=new(window.AudioContext||window.webkitAudioContext)();
-    _droneGain=_audioCtx.createGain();
-    _droneGain.gain.value=0;
-    _droneGain.connect(_audioCtx.destination);
+    _choirGain=_audioCtx.createGain();
+    _choirGain.gain.value=0;
+    _choirGain.connect(_audioCtx.destination);
 
-    // Low sawtooth drone through heavy lowpass → cathedral feel
-    const osc=_audioCtx.createOscillator();
-    osc.type="sawtooth"; osc.frequency.value=55;
-    const lp=_audioCtx.createBiquadFilter();
-    lp.type="lowpass"; lp.frequency.value=120; lp.Q.value=4;
-    const lp2=_audioCtx.createBiquadFilter();
-    lp2.type="lowpass"; lp2.frequency.value=320;
-    osc.connect(lp); lp.connect(lp2); lp2.connect(_droneGain);
-    osc.start();
+    const choirBus=_audioCtx.createGain();
+    choirBus.gain.value=1;
+    choirBus.connect(_choirGain);
 
-    // Subtle upper harmonic for body
-    const osc2=_audioCtx.createOscillator();
-    osc2.type="sine"; osc2.frequency.value=110;
-    const g2=_audioCtx.createGain(); g2.gain.value=0.3;
-    osc2.connect(g2); g2.connect(_droneGain);
-    osc2.start();
+    const delayNode=_audioCtx.createDelay(1.2);
+    delayNode.delayTime.value=0.38;
+    const feedback=_audioCtx.createGain();
+    feedback.gain.value=0.38;
+    choirBus.connect(delayNode);
+    delayNode.connect(feedback);
+    feedback.connect(delayNode);
+    delayNode.connect(_choirGain);
 
-    if(_musicOn) _droneGain.gain.setTargetAtTime(0.045,_audioCtx.currentTime,1.5);
+    [130,196,260,327].forEach(freq=>{
+      const osc=_audioCtx.createOscillator();
+      osc.type="sine";
+      osc.frequency.value=freq;
+      osc.detune.value=Math.random()*16-8;
+
+      const voiceGain=_audioCtx.createGain();
+      const min=0.3+Math.random()*0.08;
+      const max=0.52+Math.random()*0.08;
+      voiceGain.gain.value=(min+max)/2;
+
+      const lfo=_audioCtx.createOscillator();
+      lfo.type="sine";
+      lfo.frequency.value=0.15+Math.random()*0.1;
+      const lfoDepth=_audioCtx.createGain();
+      lfoDepth.gain.value=(max-min)/2;
+      lfo.connect(lfoDepth);
+      lfoDepth.connect(voiceGain.gain);
+
+      osc.connect(voiceGain);
+      voiceGain.connect(choirBus);
+      osc.start();
+      lfo.start();
+    });
+
+    if(_musicOn) _choirGain.gain.setTargetAtTime(0.055,_audioCtx.currentTime,1.5);
   }
   return _audioCtx;
 }
@@ -886,10 +1098,48 @@ function renderBoard(game){
 
 function flashSquare(sq,cls){
   const el=_squares[sq];
+  if(!el) return;
   el.classList.remove(cls);
   void el.offsetWidth;
   el.classList.add(cls);
   setTimeout(()=>el.classList.remove(cls),500);
+}
+
+function squareCenter(sq){
+  if(!_boardEl||!_squares[sq]) return null;
+  const boardRect=_boardEl.getBoundingClientRect();
+  const sqRect=_squares[sq].getBoundingClientRect();
+  return {x:sqRect.left-boardRect.left+sqRect.width/2,y:sqRect.top-boardRect.top+sqRect.height/2};
+}
+
+function spawnGoldPopup(sq,amount){
+  const center=squareCenter(sq);
+  if(!center) return;
+  const popup=document.createElement("div");
+  popup.className="gold-popup";
+  popup.textContent=`+${fmtNum(amount)} ✦`;
+  popup.style.left=center.x+"px";
+  popup.style.top=center.y+"px";
+  _boardEl.appendChild(popup);
+  setTimeout(()=>popup.remove(),1050);
+}
+
+function spawnCaptureParticles(sq){
+  const center=squareCenter(sq);
+  if(!center) return;
+  const count=6+Math.floor(Math.random()*3);
+  for(let i=0;i<count;i++){
+    const particle=document.createElement("div");
+    const angle=Math.random()*Math.PI*2;
+    const force=0.55+Math.random()*0.65;
+    particle.className="particle";
+    particle.style.left=center.x+"px";
+    particle.style.top=center.y+"px";
+    particle.style.setProperty("--dx",(Math.cos(angle)*force).toFixed(3));
+    particle.style.setProperty("--dy",(Math.sin(angle)*force).toFixed(3));
+    _boardEl.appendChild(particle);
+    setTimeout(()=>particle.remove(),560);
+  }
 }
 
 // ── UI updates ──
@@ -899,10 +1149,11 @@ function updateHeader(){
   document.getElementById("statGames").textContent=fmtNum(IDLE_STATE.gameCount);
   document.getElementById("statMoves").textContent=fmtNum(IDLE_STATE.moveCount);
   document.getElementById("statCaptures").textContent=fmtNum(LEDGER.totalCaptures);
-  document.getElementById("statWhiteElo").textContent=IDLE_STATE.whiteElo;
-  document.getElementById("statBlackElo").textContent=IDLE_STATE.blackElo;
-  document.getElementById("whiteEloLabel").textContent="ELO "+IDLE_STATE.whiteElo;
-  document.getElementById("blackEloLabel").textContent="ELO "+IDLE_STATE.blackElo;
+  document.getElementById("statGold").textContent="✦ "+fmtNum(gold);
+  document.getElementById("statWhiteElo").textContent=effectiveElo("w");
+  document.getElementById("statBlackElo").textContent=effectiveElo("b");
+  document.getElementById("whiteEloLabel").textContent="ELO "+effectiveElo("w");
+  document.getElementById("blackEloLabel").textContent="ELO "+effectiveElo("b");
 }
 
 const LEDGER_PIECES=["q","r","n","b","p","k"]; // display order
@@ -958,6 +1209,75 @@ function updateSpeed(){
   document.getElementById("speedSlider").style.background=`linear-gradient(90deg,var(--gold) ${pct}%,rgba(42,36,32,0.8) ${pct}%)`;
 }
 
+let _upgradeEls={};
+
+function initShop(){
+  const container=document.getElementById("upgradeList");
+  container.innerHTML="";
+  _upgradeEls={};
+  for(const def of SHOP_UPGRADES){
+    const card=document.createElement("div");
+    card.className="upgrade-card";
+    card.innerHTML=`
+      <div class="upgrade-top">
+        <div class="upgrade-name">${def.name}</div>
+        <div class="upgrade-level" id="upgradeLevel_${def.id}">Level 0</div>
+      </div>
+      <div class="upgrade-desc">${def.desc}</div>
+      <button class="buy-btn" id="buy_${def.id}" type="button">Buy</button>`;
+    container.appendChild(card);
+    _upgradeEls[def.id]={level:document.getElementById("upgradeLevel_"+def.id),button:document.getElementById("buy_"+def.id)};
+    _upgradeEls[def.id].button.addEventListener("click",()=>buyUpgrade(def.id));
+  }
+  updateShop();
+}
+
+function updateGoldDisplays(){
+  const headerGold=document.getElementById("statGold");
+  if(headerGold) headerGold.textContent="✦ "+fmtNum(gold);
+  const shopGold=document.getElementById("shopGold");
+  if(shopGold) shopGold.textContent="✦ "+fmtNum(gold)+" gold";
+  updateShop();
+}
+
+function updateShop(){
+  if(!_upgradeEls||!Object.keys(_upgradeEls).length) return;
+  for(const def of SHOP_UPGRADES){
+    const els=_upgradeEls[def.id];
+    if(!els) continue;
+    const level=upgradeLevel(def.id);
+    const cost=upgradeCost(def);
+    const maxed=def.max!==undefined&&level>=def.max;
+    els.level.textContent=def.id==="prestige"?"Rank "+level:"Level "+level;
+    els.button.disabled=maxed||gold<cost;
+    els.button.classList.toggle("affordable",!maxed&&gold>=cost);
+    els.button.textContent=maxed?"Maxed":"Buy ✦ "+fmtNum(cost);
+  }
+}
+
+function buyUpgrade(id){
+  const def=SHOP_UPGRADES.find(u=>u.id===id);
+  if(!def) return;
+  const cost=upgradeCost(def);
+  if((def.max!==undefined&&upgradeLevel(id)>=def.max)||gold<cost){ updateShop(); return; }
+
+  if(id==="prestige"){
+    if(!confirm("Prestige will reset gold and all Armoury upgrades for a permanent +20% gold multiplier. Continue?")) return;
+    gold=0;
+    for(const key of Object.keys(UPGRADES)) UPGRADES[key]=0;
+    prestigeCount++;
+    UPGRADES.prestige=prestigeCount;
+  } else {
+    gold-=cost;
+    UPGRADES[id]++;
+  }
+
+  applyUpgradeEffects();
+  setGold(gold);
+  updateHeader();
+  saveLedger();
+}
+
 function showBanner(text){
   const banner=document.getElementById("resultBanner");
   document.getElementById("bannerText").textContent=text;
@@ -987,19 +1307,25 @@ async function runIdleGame(){
     if(status.over) break;
 
     const color=game.position.turn;
-    const elo=color==="w"?IDLE_STATE.whiteElo:IDLE_STATE.blackElo;
+    const elo=effectiveElo(color);
     const move=chooseBotMove(game,elo);
     if(!move) break;
 
     // Record capture in ledger
+    let captureSquare=-1;
     if(move.captured){
       const capSq=move.enPassant?move.capturedSquare:move.to;
+      captureSquare=capSq;
       const capPiece=game.position.board[capSq];
       if(capPiece){
         const pt=pieceType(capPiece);
         LEDGER[pt]=(LEDGER[pt]||0)+1;
         LEDGER.totalCaptures++;
         if(!LEDGER.firstCapture) LEDGER.firstCapture=pt;
+        const earned=captureGoldValue(pt);
+        addGold(earned);
+        spawnGoldPopup(capSq,earned);
+        spawnCaptureParticles(capSq);
         sfxCapture(pt);
       }
     }
@@ -1007,12 +1333,13 @@ async function runIdleGame(){
     game.applyMove(move);
     IDLE_STATE.currentPly++;
     IDLE_STATE.moveCount++;
+    if(IDLE_STATE.moveCount%3===0) addGold(1);
 
     // Render and flash
     const ms=SPEED_DELAYS[IDLE_STATE.speed];
     if(ms>80){
       renderBoard(game);
-      flashSquare(move.to,move.captured?"flash-capture":"flash-move");
+      flashSquare(captureSquare>=0?captureSquare:move.to,move.captured?"flash-capture":"flash-move");
     } else if(IDLE_STATE.currentPly%6===0){
       renderBoard(game);
     }
@@ -1086,10 +1413,10 @@ document.getElementById("btnMusic").addEventListener("click",()=>{
   const btn=document.getElementById("btnMusic");
   if(_musicOn){
     btn.textContent="♫ Music"; btn.classList.remove("muted");
-    if(_droneGain) _droneGain.gain.setTargetAtTime(0.045,_audioCtx.currentTime,0.8);
+    if(_choirGain) _choirGain.gain.setTargetAtTime(0.055,_audioCtx.currentTime,0.8);
   } else {
     btn.textContent="♫ Muted"; btn.classList.add("muted");
-    if(_droneGain) _droneGain.gain.setTargetAtTime(0,_audioCtx.currentTime,0.5);
+    if(_choirGain) _choirGain.gain.setTargetAtTime(0,_audioCtx.currentTime,0.5);
   }
 });
 
@@ -1098,7 +1425,11 @@ document.getElementById("btnReset").addEventListener("click",()=>{
   Object.assign(LEDGER,{p:0,n:0,b:0,r:0,q:0,k:0,totalGames:0,whiteWins:0,blackWins:0,draws:0,longestGame:0,shortestGame:Infinity,firstCapture:null,totalCaptures:0});
   IDLE_STATE.whiteElo=800; IDLE_STATE.blackElo=800;
   IDLE_STATE.gameCount=0; IDLE_STATE.moveCount=0;
-  saveLedger(); updateHeader(); updateLedger(); updateResults();
+  gold=0; prestigeCount=0;
+  for(const key of Object.keys(UPGRADES)) UPGRADES[key]=0;
+  applyUpgradeEffects();
+  setGold(0);
+  saveLedger(); updateHeader(); updateLedger(); updateResults(); updateShop();
 });
 
 document.getElementById("btnLauncher").addEventListener("click",()=>{
@@ -1118,7 +1449,9 @@ document.getElementById("speedSlider").addEventListener("input",e=>{
 loadLedger();
 initBoard();
 initLedger();
+initShop();
 updateHeader();
+updateGoldDisplays();
 updateLedger();
 updateResults();
 updateSpeed();
