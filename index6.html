@@ -2078,6 +2078,19 @@ async function waitForResume(){
   return new Promise(resolve=>{ IDLE_STATE._resumeResolve=resolve; });
 }
 
+function stopAndLeave(nav){
+  // Signal the game loop to exit at its next checkpoint
+  _stopRequested=true;
+  IDLE_STATE.running=false;
+  // Unblock waitForResume if the loop is parked on it
+  if(IDLE_STATE._resumeResolve){ IDLE_STATE._resumeResolve(); IDLE_STATE._resumeResolve=null; }
+  // Also cancel any in-flight search immediately
+  _searchDeadline=1;
+  saveLedger();
+  // Give the loop one frame to notice _stopRequested, then navigate
+  requestAnimationFrame(()=>{ if(window.electronAPI) nav(); });
+}
+
 async function runIdleGame(){
   if(_stopRequested) return;
   IDLE_STATE.currentPly=0;
@@ -2220,11 +2233,11 @@ document.getElementById("btnReset").addEventListener("click",()=>{
 });
 
 document.getElementById("btnLauncher").addEventListener("click",()=>{
-  if(window.electronAPI) window.electronAPI.backToMenu();
+  stopAndLeave(()=>window.electronAPI.backToMenu());
 });
 
 document.getElementById("btnClose").addEventListener("click",()=>{
-  if(window.electronAPI) window.electronAPI.closeApp();
+  stopAndLeave(()=>window.electronAPI.closeApp());
 });
 
 document.getElementById("speedSlider").addEventListener("input",e=>{
