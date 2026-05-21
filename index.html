@@ -312,36 +312,46 @@
     }
     .variant-menu-trigger::after { content: "▾"; color: #7dd3fc; font-size: 0.8rem; }
     .variant-picker.open .variant-menu-trigger::after { content: "▴"; }
-    .variant-search {
-      display: none;
-      width: 100%; border-radius: 8px;
-      border: 1px solid rgba(148,163,184,0.38);
-      background: rgba(15,23,42,0.72); color: var(--text);
-      padding: 7px 10px; font-size: 0.85rem; font-family: inherit;
-    }
-    .variant-search:focus { outline: none; border-color: rgba(56,189,248,0.6); }
-    .variant-picker.open .variant-search { display: block; }
-    .variant-list {
+    .variant-panel {
       display: none;
       position: absolute;
-      left: 0;
-      right: 0;
+      left: 0; right: 0;
       top: calc(100% + 6px);
       z-index: 80;
-      max-height: 310px; overflow-y: auto;
-      border: 1px solid rgba(148,163,184,0.22);
-      border-radius: 8px; background: rgba(6,10,22,0.98);
-      box-shadow: 0 18px 48px rgba(0,0,0,0.55);
+      border: 1px solid rgba(56,189,248,0.22);
+      border-radius: 10px;
+      background: rgba(6,10,22,0.98);
+      box-shadow: 0 18px 48px rgba(0,0,0,0.65);
+    }
+    .variant-picker.open .variant-panel { display: block; }
+    .variant-panel-search {
+      padding: 8px 10px 0;
+    }
+    .variant-search {
+      width: 100%; border-radius: 7px;
+      border: 1px solid rgba(148,163,184,0.38);
+      background: rgba(15,23,42,0.72); color: var(--text);
+      padding: 6px 10px; font-size: 0.82rem; font-family: inherit;
+    }
+    .variant-search:focus { outline: none; border-color: rgba(56,189,248,0.6); }
+    .variant-tabs {
+      display: flex; gap: 0; padding: 6px 10px 0;
+      border-bottom: 1px solid rgba(56,189,248,0.1);
+    }
+    .variant-tab {
+      flex: 1; padding: 5px 4px; font-size: 0.62rem; font-weight: 800;
+      letter-spacing: 0.08em; text-transform: uppercase;
+      color: rgba(148,163,184,0.7); background: none; border: none;
+      border-bottom: 2px solid transparent; margin-bottom: -1px;
+      cursor: pointer; font-family: inherit; transition: color 0.12s;
+    }
+    .variant-tab.active { color: #7dd3fc; border-bottom-color: #7dd3fc; }
+    .variant-tab:hover { color: #e2e8f0; }
+    .variant-list {
+      max-height: 220px; overflow-y: auto;
       scrollbar-width: thin; scrollbar-color: rgba(56,189,248,0.3) transparent;
     }
-    .variant-picker.open .variant-list { display: block; }
-    .variant-category {
-      font-size: 0.65rem; font-weight: 800; letter-spacing: 0.14em;
-      text-transform: uppercase; color: rgba(56,189,248,0.6);
-      padding: 6px 10px 3px; background: rgba(56,189,248,0.04);
-      border-top: 1px solid rgba(56,189,248,0.1);
-    }
-    .variant-category:first-child { border-top: none; }
+    .variant-category { display: none; }
     .variant-item {
       display: flex; align-items: center; justify-content: space-between;
       padding: 7px 12px; font-size: 0.82rem; cursor: pointer;
@@ -358,6 +368,22 @@
       background: rgba(56,189,248,0.14); color: #7dd3fc;
     }
     .variant-tag-new { background: rgba(251,113,133,0.18); color: #fda4af; }
+    .variant-merge-row {
+      display: none; padding: 6px 10px 8px;
+      border-top: 1px solid rgba(56,189,248,0.1);
+      gap: 5px; flex-wrap: wrap;
+    }
+    .variant-picker.has-mods .variant-merge-row { display: flex; }
+    .variant-merge-label {
+      font-size: 0.6rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase;
+      color: rgba(56,189,248,0.6); width: 100%; margin-bottom: 3px;
+    }
+    .variant-merge-chip {
+      font-size: 0.72rem; padding: 3px 9px; border-radius: 99px; cursor: pointer;
+      border: 1px solid rgba(56,189,248,0.3); background: rgba(15,23,42,0.7);
+      color: rgba(148,163,184,0.8); font-family: inherit; transition: all 0.12s;
+    }
+    .variant-merge-chip.active { background: rgba(56,189,248,0.22); color: #7dd3fc; border-color: #7dd3fc; font-weight: 700; }
 
     .select-row {
       display: grid;
@@ -2124,36 +2150,42 @@
           <!-- Variant picker UI -->
           <div class="variant-picker" id="variantPicker">
             <button class="variant-menu-trigger" id="variantMenuTrigger" type="button">Standard Chess</button>
-            <input class="variant-search" id="variantSearch" type="text" placeholder="Search variants…" autocomplete="off" />
-            <div class="variant-list" id="variantList">
-              <!-- Pinned: Standard always first -->
-              <div class="variant-item variant-selected" data-value="standard">
-                <span class="variant-item-name">Standard Chess</span>
-                <span class="variant-item-tag">Classic</span>
+            <div class="variant-panel" id="variantPanel">
+              <div class="variant-panel-search">
+                <input class="variant-search" id="variantSearch" type="text" placeholder="Search variants…" autocomplete="off" />
               </div>
-              <!-- Win Conditions -->
-              <div class="variant-category" data-cat="win">Win Conditions</div>
-              <div class="variant-item" data-value="three_check"><span class="variant-item-name">Three-Check Chess</span></div>
-              <div class="variant-item" data-value="king_of_the_hill"><span class="variant-item-name">King of the Hill</span></div>
-              <div class="variant-item" data-value="antichess"><span class="variant-item-name">Antichess</span></div>
-              <div class="variant-item" data-value="superchess"><span class="variant-item-name">Superchess</span><span class="variant-item-tag variant-tag-new">New</span></div>
-              <!-- Rule Altering -->
-              <div class="variant-category" data-cat="rule">Rule Altering</div>
-              <div class="variant-item" data-value="atomic"><span class="variant-item-name">Atomic Chess</span></div>
-              <div class="variant-item" data-value="crazyhouse"><span class="variant-item-name">Crazyhouse</span></div>
-              <div class="variant-item" data-value="petrified"><span class="variant-item-name">Petrified</span><span class="variant-item-tag variant-tag-new">New</span></div>
-              <div class="variant-item" data-value="setup_chess"><span class="variant-item-name">Setup Chess</span><span class="variant-item-tag variant-tag-new">New</span></div>
-              <div class="variant-item" data-value="fog_of_war"><span class="variant-item-name">Fog of War Chess</span></div>
-              <div class="variant-item" data-value="chess960"><span class="variant-item-name">Chess960</span></div>
-              <!-- Multiplayer -->
-              <div class="variant-category" data-cat="multi">Multiplayer</div>
-              <div class="variant-item" data-value="four_player_ffa"><span class="variant-item-name">4-Player Chess (FFA)</span></div>
-              <div class="variant-item" data-value="four_player_teams"><span class="variant-item-name">4-Player Chess (Teams)</span></div>
-              <div class="variant-item" data-value="chaturaji"><span class="variant-item-name">Chaturaji</span><span class="variant-item-tag variant-tag-new">New</span></div>
-              <div class="variant-item" data-value="bughouse"><span class="variant-item-name">Bughouse</span></div>
+              <div class="variant-tabs" id="variantTabs">
+                <button class="variant-tab active" data-cat="all" type="button">All</button>
+                <button class="variant-tab" data-cat="win" type="button">Win</button>
+                <button class="variant-tab" data-cat="rule" type="button">Rules</button>
+                <button class="variant-tab" data-cat="multi" type="button">Multi</button>
+              </div>
+              <div class="variant-list" id="variantList">
+                <div class="variant-item variant-selected" data-value="standard" data-cat="all">
+                  <span class="variant-item-name">Standard Chess</span>
+                  <span class="variant-item-tag">Classic</span>
+                </div>
+                <div class="variant-item" data-value="three_check" data-cat="win"><span class="variant-item-name">Three-Check Chess</span></div>
+                <div class="variant-item" data-value="king_of_the_hill" data-cat="win"><span class="variant-item-name">King of the Hill</span></div>
+                <div class="variant-item" data-value="antichess" data-cat="win"><span class="variant-item-name">Antichess</span></div>
+                <div class="variant-item" data-value="superchess" data-cat="win"><span class="variant-item-name">Superchess</span><span class="variant-item-tag variant-tag-new">New</span></div>
+                <div class="variant-item" data-value="atomic" data-cat="rule"><span class="variant-item-name">Atomic Chess</span></div>
+                <div class="variant-item" data-value="crazyhouse" data-cat="rule"><span class="variant-item-name">Crazyhouse</span></div>
+                <div class="variant-item" data-value="petrified" data-cat="rule"><span class="variant-item-name">Petrified</span><span class="variant-item-tag variant-tag-new">New</span></div>
+                <div class="variant-item" data-value="setup_chess" data-cat="rule"><span class="variant-item-name">Setup Chess</span><span class="variant-item-tag variant-tag-new">New</span></div>
+                <div class="variant-item" data-value="fog_of_war" data-cat="rule"><span class="variant-item-name">Fog of War Chess</span></div>
+                <div class="variant-item" data-value="chess960" data-cat="rule"><span class="variant-item-name">Chess960</span></div>
+                <div class="variant-item" data-value="four_player_ffa" data-cat="multi"><span class="variant-item-name">4-Player Chess (FFA)</span></div>
+                <div class="variant-item" data-value="four_player_teams" data-cat="multi"><span class="variant-item-name">4-Player Chess (Teams)</span></div>
+                <div class="variant-item" data-value="chaturaji" data-cat="multi"><span class="variant-item-name">Chaturaji</span><span class="variant-item-tag variant-tag-new">New</span></div>
+                <div class="variant-item" data-value="bughouse" data-cat="multi"><span class="variant-item-name">Bughouse</span></div>
+              </div>
+              <div class="variant-merge-row" id="variantMergeRow">
+                <span class="variant-merge-label">⚡ Merge with</span>
+              </div>
             </div>
           </div>
-          <select id="variantModSelect" class="variant-select" style="margin-top:4px;" title="Add a second rule layer">
+          <select id="variantModSelect" class="variant-select" style="display:none;">
             <option value="">+ No modifier</option>
           </select>
           <div class="variant-note" id="variantNote"></div><button id="variantHelpBtn" title="How to play this variant" style="display:none;">?</button>
@@ -2425,7 +2457,7 @@
        Void corners: rows 0-2 × cols 0-2 and 11-13, same for rows 11-13
        ═══════════════════════════════════════════════════════════ */
     const FP_SIZE   = 14;
-    const FP_COLORS = ["b", "g", "r", "y"];
+    const FP_COLORS = ["b", "g", "r", "y"]; // clockwise: Blue → Green → Red → Yellow
     const FP_NAMES  = { r: "Red", b: "Blue", y: "Yellow", g: "Green" };
 
     function fp4idx(row, col) { return row * FP_SIZE + col; }
@@ -4497,16 +4529,9 @@
         backWhite = backBlack.map((piece) => piece.toUpperCase());
       } else if (variant === "checkers_vs_chess") {
         checkersSetup(board);
-      } else {
-        for (let f = 0; f < 8; f += 1) {
-          board[f] = backBlack[f];
-          board[8 + f] = "p";
-          board[48 + f] = "P";
-          board[56 + f] = backWhite[f];
-        }
       }
 
-      if (variant === "chess960" || variant === "setup_chess") {
+      if (variant !== "checkers_vs_chess") {
         for (let f = 0; f < 8; f += 1) {
           board[f] = backBlack[f];
           board[8 + f] = "p";
@@ -4871,12 +4896,10 @@
         }
 
         if (this.hasRule("petrified") && wasCapture && undo.capturedPiece) {
-          // Leave an immovable stone on the attacker's old square so the capturer survives the move.
-          const stoneSq = Number.isInteger(move.from) ? move.from : (move.capturedSquare ?? move.to);
-          if (!board[stoneSq]) {
-            board[stoneSq] = moverColor === "w" ? "X" : "x";
-            undo.petrifiedStone = stoneSq;
-          }
+          // The capturing piece turns to stone on the square where it made the capture.
+          const stoneSq = move.enPassant ? move.capturedSquare : move.to;
+          board[stoneSq] = moverColor === "w" ? "X" : "x";
+          undo.petrifiedStone = stoneSq;
         }
 
         if (pos.turn === "b") {
@@ -7010,14 +7033,18 @@
         .sort((a, b) => b.score - a.score)[0].move;
     }
 
+    function isFourPlayerBotActive() {
+      return (isBotMode() || isLocalMultiplayerMode()) && isFourPlayerVariant();
+    }
+
     async function queueFourPlayerBotMove() {
-      if (!isBotMode() || !isFourPlayerVariant() || state.botThinking || state.moveInFlight) return;
+      if (!isFourPlayerBotActive() || state.botThinking || state.moveInFlight) return;
       const game = state.game;
       if (!game || game.isGameOver() || game.turn === state.playerColor) return;
       state.botThinking = true;
       ui.statusText.textContent = `${FP_NAMES[game.turn]} bot is thinking...`;
       await delay(BOT_THINK_MS);
-      if (!isBotMode() || !isFourPlayerVariant() || state.game !== game || game.isGameOver() || game.turn === state.playerColor) {
+      if (!isFourPlayerBotActive() || state.game !== game || game.isGameOver() || game.turn === state.playerColor) {
         state.botThinking = false;
         renderAll();
         return;
@@ -7065,7 +7092,7 @@
       } finally {
         state.moveInFlight = false;
       }
-      if (!fromBot && isBotMode() && isFourPlayerVariant()) {
+      if (!fromBot && isFourPlayerBotActive()) {
         await delay(MOVE_GAP_MS);
         queueFourPlayerBotMove();
       }
@@ -7996,7 +8023,7 @@
       renderAll();
       updateModeNote();
 
-      if (state.game && isFourPlayerVariant() && isBotMode() && state.game.turn !== state.playerColor) {
+      if (state.game && isFourPlayerVariant() && (isBotMode() || isLocalMultiplayerMode()) && state.game.turn !== state.playerColor) {
         queueFourPlayerBotMove();
       } else if (state.game && !isFourPlayerVariant() && !isBughouseVariant()
           && isBotMode() && state.game.position.turn === state.botColor) {
@@ -8313,7 +8340,7 @@
       // Four-player routing
       if (isFourPlayerVariant()) {
         const color = game.turn;
-        if (isBotMode() && color !== state.playerColor) return;
+        if (isFourPlayerBotActive() && color !== state.playerColor) return;
         const piece = game.board[targetIndex];
         const isOwn = piece && fp4color(piece) === color;
 
@@ -8707,17 +8734,59 @@
     (function initVariantPicker() {
       const list = document.getElementById("variantList");
       const search = document.getElementById("variantSearch");
+      const mergeRow = document.getElementById("variantMergeRow");
       const hiddenSelect = ui.variantSelect;
       const picker = ui.variantPicker;
       const trigger = ui.variantMenuTrigger;
       if (!list || !search || !hiddenSelect) return;
 
+      let activeTab = "all";
+
+      function applyTabFilter() {
+        list.querySelectorAll(".variant-item").forEach(el => {
+          const cat = el.dataset.cat || "all";
+          const q = search.value.trim().toLowerCase();
+          const nameMatch = !q || (el.querySelector(".variant-item-name")?.textContent?.toLowerCase() || "").includes(q);
+          const catMatch = activeTab === "all" || cat === activeTab || cat === "all";
+          el.classList.toggle("variant-hidden", !nameMatch || !catMatch);
+        });
+      }
+
+      function rebuildMergeChips() {
+        const base = hiddenSelect.value || "standard";
+        const mods = VARIANT_COMBOS[base] || [];
+        // remove old chips (keep label)
+        mergeRow.querySelectorAll(".variant-merge-chip").forEach(c => c.remove());
+        picker.classList.toggle("has-mods", mods.length > 0);
+        const currentMod = ui.variantModSelect ? ui.variantModSelect.value : "";
+        for (const mod of mods) {
+          const chip = document.createElement("button");
+          chip.type = "button";
+          chip.className = "variant-merge-chip" + (mod === currentMod ? " active" : "");
+          chip.textContent = VARIANT_MOD_LABELS[mod] || mod;
+          chip.dataset.mod = mod;
+          chip.addEventListener("click", () => {
+            const wasActive = chip.classList.contains("active");
+            mergeRow.querySelectorAll(".variant-merge-chip").forEach(c => c.classList.remove("active"));
+            if (!wasActive) chip.classList.add("active");
+            if (ui.variantModSelect) ui.variantModSelect.value = wasActive ? "" : mod;
+            state.variant = selectedVariantOption();
+            renderVariantNote();
+            updateVariantMenuLabel();
+          });
+          mergeRow.appendChild(chip);
+        }
+        // sync hidden select options
+        populateModifierDropdown();
+      }
+
       function selectVariant(value) {
         hiddenSelect.value = value;
+        if (ui.variantModSelect) ui.variantModSelect.value = "";
         list.querySelectorAll(".variant-item").forEach(el => {
           el.classList.toggle("variant-selected", el.dataset.value === value);
         });
-        populateModifierDropdown();
+        rebuildMergeChips();
         state.variant = selectedVariantOption();
         renderVariantNote();
         updateVariantMenuLabel();
@@ -8730,7 +8799,7 @@
           picker.classList.toggle("open");
           if (picker.classList.contains("open")) {
             search.value = "";
-            search.dispatchEvent(new Event("input"));
+            applyTabFilter();
             search.focus();
           }
         });
@@ -8739,34 +8808,26 @@
         });
       }
 
+      // Tab buttons
+      document.getElementById("variantTabs")?.querySelectorAll(".variant-tab").forEach(tab => {
+        tab.addEventListener("click", () => {
+          activeTab = tab.dataset.cat;
+          document.getElementById("variantTabs").querySelectorAll(".variant-tab").forEach(t => t.classList.toggle("active", t === tab));
+          applyTabFilter();
+        });
+      });
+
       list.querySelectorAll(".variant-item").forEach(item => {
         item.addEventListener("click", () => selectVariant(item.dataset.value));
       });
 
-      search.addEventListener("input", () => {
-        const q = search.value.trim().toLowerCase();
-        let lastCatHasVisible = false;
-        let lastCatEl = null;
-        list.querySelectorAll(".variant-category, .variant-item").forEach(el => {
-          if (el.classList.contains("variant-category")) {
-            if (lastCatEl) lastCatEl.style.display = lastCatHasVisible ? "" : "none";
-            lastCatEl = el;
-            lastCatHasVisible = false;
-          } else {
-            const name = el.querySelector(".variant-item-name")?.textContent?.toLowerCase() || "";
-            const visible = !q || name.includes(q);
-            el.classList.toggle("variant-hidden", !visible);
-            if (visible) lastCatHasVisible = true;
-          }
-        });
-        if (lastCatEl) lastCatEl.style.display = lastCatHasVisible ? "" : "none";
-      });
+      search.addEventListener("input", applyTabFilter);
 
-      // Disclaimer tooltips for new/multiplayer variants
+      // Disclaimer tooltips
       const DISCLAIMERS = {
         superchess: "Capture ALL opponent pieces to win — kings are not royal.",
-        petrified: "Captured pieces become immovable stones that block movement.",
-        setup_chess: "Starts from a randomized legal back-rank setup with castling disabled.",
+        petrified: "Capturing piece turns to stone on that square.",
+        setup_chess: "Randomized legal back-rank setup, castling disabled.",
         chaturaji: "4-player historical chess. Bot fills missing seats.",
         four_player_ffa: "4-player free-for-all. Bot fills missing seats.",
         four_player_teams: "4-player teams mode. Bot fills missing seats.",
@@ -8776,6 +8837,8 @@
         const disc = DISCLAIMERS[item.dataset.value];
         if (disc) item.title = disc;
       });
+
+      rebuildMergeChips();
       updateVariantMenuLabel();
     })();
     ui.variantModSelect.addEventListener("change", () => {

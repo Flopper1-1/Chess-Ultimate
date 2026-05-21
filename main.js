@@ -154,7 +154,11 @@ app.whenReady().then(() => {
     });
     if (launcherWin && !launcherWin.isDestroyed()) {
       launcherWin.setFullScreen(false);
-      launcherWin.setBounds({ width: 980, height: 720 });
+      // Re-center the launcher window — setBounds needs x/y or it may stay oversized
+      const { screen } = require("electron");
+      const { width: sw, height: sh } = screen.getPrimaryDisplay().workAreaSize;
+      const w = 980, h = 720;
+      launcherWin.setBounds({ x: Math.round((sw - w) / 2), y: Math.round((sh - h) / 2), width: w, height: h });
       launcherWin.show();
       launcherWin.focus();
       launcherWin.webContents.reload();

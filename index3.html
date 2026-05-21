@@ -2379,7 +2379,7 @@
           <div class="sanity-pips" id="sanityPipsB"></div>
         </div>
         <div class="ds-season-toast" id="dsSeasonToast" aria-live="polite"></div>
-        <div class="ds-craft-menu" id="dsCraftMenu" style="display:none;">
+        <div class="ds-craft-menu" id="dsCraftMenu">
           <div class="ds-craft-title">🔨 King's Workshop</div>
           <button class="ds-craft-btn" data-item="campfire">🔥 Campfire (uses 1 turn)</button>
           <button class="ds-craft-btn" data-item="endo_campfire">❄️ Endothermic Campfire (uses 1 turn)</button>
@@ -3433,8 +3433,7 @@
     }
 
     function dsHideCraftMenu() {
-      const menu = document.getElementById("dsCraftMenu");
-      if (menu) menu.style.display = state.game && !state.game.getGameStatus().over ? "flex" : "none";
+      dsRefreshCraftMenu();
     }
 
     function dsRefreshCraftMenu() {

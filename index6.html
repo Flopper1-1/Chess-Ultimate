@@ -2079,15 +2079,15 @@ async function waitForResume(){
 }
 
 function stopAndLeave(nav){
-  // Signal the game loop to exit at its next checkpoint
   _stopRequested=true;
   IDLE_STATE.running=false;
-  // Unblock waitForResume if the loop is parked on it
   if(IDLE_STATE._resumeResolve){ IDLE_STATE._resumeResolve(); IDLE_STATE._resumeResolve=null; }
-  // Also cancel any in-flight search immediately
   _searchDeadline=1;
   saveLedger();
-  // Give the loop one frame to notice _stopRequested, then navigate
+  // Kill audio so it doesn't bleed into the launcher
+  if(_choirGain && _audioCtx) _choirGain.gain.setTargetAtTime(0, _audioCtx.currentTime, 0.05);
+  if(_audioCtx) _audioCtx.close().catch(()=>{});
+  _audioCtx=null; _choirGain=null;
   requestAnimationFrame(()=>{ if(window.electronAPI) nav(); });
 }
 

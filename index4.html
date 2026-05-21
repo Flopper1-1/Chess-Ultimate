@@ -3522,11 +3522,12 @@
       }
 
       if (boss === "Wall of Flesh") {
-        moves = moves.filter(mv => {
+        const filtered = moves.filter(mv => {
           const fromFile = fileOf(mv.from);
           const toFile = fileOf(mv.to);
           return fromFile >= 2 && fromFile <= 5 && toFile >= 2 && toFile <= 5;
         });
+        if (filtered.length > 0) moves = filtered;
       }
 
       if (boss === "Empress of Light") {
@@ -3541,22 +3542,24 @@
           });
           const hasCapture = moves.some(mv => mv.captured);
           if (hasCheck || hasCapture) {
-            moves = moves.filter(mv => {
+            const filtered = moves.filter(mv => {
               if (mv.captured) return true;
               const undo = game.applyMove(mv);
               const inChk = game.isInCheck(state.botColor);
               game.undoMove(undo);
               return inChk;
             });
-          } else {
-            moves = [];
+            /* Only apply filter if it leaves at least one move */
+            if (filtered.length > 0) moves = filtered;
           }
+          /* Daytime: no checks/captures available — player may move freely (no stall) */
         }
       }
 
       if (boss === "Plantera" && be.thornedSquares && be.thornedSquares.length > 0) {
         const thornSet = new Set(be.thornedSquares.map(t => t.sq));
-        moves = moves.filter(mv => !thornSet.has(mv.to));
+        const filtered = moves.filter(mv => !thornSet.has(mv.to));
+        if (filtered.length > 0) moves = filtered;
       }
 
       return moves;
@@ -6740,7 +6743,8 @@
     }
 
     function chooseBotMove(game, elo) {
-      let legalMoves = game.generateLegalMoves();
+      const allLegalMoves = game.generateLegalMoves();
+      let legalMoves = allLegalMoves;
       const botColor = game.position.turn;
       if (trIsRunMode()) {
         const run = state_tr.run;
@@ -6753,17 +6757,23 @@
           legalMoves = legalMoves.concat(railGunMoves);
         }
         if (boss === "Wall of Flesh") {
-          legalMoves = legalMoves.filter(mv => {
+          const filtered = legalMoves.filter(mv => {
             const ff = fileOf(mv.from);
             const tf = fileOf(mv.to);
             return ff >= 2 && ff <= 5 && tf >= 2 && tf <= 5;
           });
+          if (filtered.length > 0) legalMoves = filtered;
         }
         if (boss === "Plantera") {
           const thornSet = new Set((state_tr.bossEffects.thornedSquares || []).map(t => t.sq));
-          if (thornSet.size > 0) legalMoves = legalMoves.filter(mv => !thornSet.has(mv.to));
+          if (thornSet.size > 0) {
+            const filtered = legalMoves.filter(mv => !thornSet.has(mv.to));
+            if (filtered.length > 0) legalMoves = filtered;
+          }
         }
       }
+      /* Fall back to all legal moves if boss filtering wiped everything */
+      if (legalMoves.length === 0) legalMoves = allLegalMoves;
       if (legalMoves.length === 0) {
         return null;
       }
