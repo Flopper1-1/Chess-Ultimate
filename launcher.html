@@ -446,7 +446,7 @@
     <button class="ea-unlock-btn" id="btnEarlyAccess">
       <span class="ea-lock-icon">🔒</span>
       <span>Open Early Access</span>
-      <span style="font-size:0.68rem;color:rgba(255,255,255,0.38);display:block;margin-top:3px;">Wilderness · Terraria · Kerbal Space</span>
+      <span style="font-size:0.68rem;color:rgba(255,255,255,0.38);display:block;margin-top:3px;">Wilderness · Terraria · Kerbal Space · Idle Chess</span>
     </button>
   </section>
 
@@ -485,6 +485,13 @@
         <div class="card-tag beta-tag">Early Access</div>
         <div class="card-desc">Two boards: Surface and Orbit. Launch into space, earn science, race to 20 Science Points.</div>
         <button class="card-btn" id="btnKSP">Play</button>
+      </div>
+      <div class="card ea-card" style="background:linear-gradient(160deg,rgba(20,8,30,0.96),rgba(10,4,18,0.99));border-color:rgba(107,33,168,0.28);box-shadow:0 8px 36px rgba(107,33,168,0.08);">
+        <div class="card-icon" style="color:#c084fc;">♟</div>
+        <div class="card-title" style="color:#e8d0ff;">Idle Chess</div>
+        <div class="card-tag" style="background:rgba(107,33,168,0.18);color:#c084fc;">Eternal</div>
+        <div class="card-desc">The Eternal Court wages endless war. Watch the ledger fill as two bots battle forever.</div>
+        <button class="card-btn" id="btnIdleChess" style="background:#6b21a8;color:#f0e0ff;">Enter Court</button>
       </div>
     </div>
   </div>
@@ -626,6 +633,7 @@
   document.getElementById("btnDontStarve").addEventListener("click", () => { closeEarlyAccess(); launchGame("index3.html"); });
   document.getElementById("btnTerraria").addEventListener("click", () => { closeEarlyAccess(); launchGame("index4.html"); });
   document.getElementById("btnKSP").addEventListener("click", () => { closeEarlyAccess(); launchGame("index5.html"); });
+  document.getElementById("btnIdleChess").addEventListener("click", () => { closeEarlyAccess(); launchGame("index6.html"); });
   document.getElementById("btnClose").addEventListener("click", () => {
     if (window.electronAPI) window.electronAPI.closeApp();
   });
