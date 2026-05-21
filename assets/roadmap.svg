@@ -1,6 +1,6 @@
 <svg width="1720" height="760" viewBox="0 0 1720 760" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title desc">
   <title id="title">Chess Ultimate Major Update Roadmap</title>
-  <desc id="desc">A colorful roadmap showing completed v1 foundation, completed Terraria Chess mode, an upcoming bugfix and graphics polish pass, and a Kerbal Space Program inspired update.</desc>
+  <desc id="desc">A colorful roadmap showing completed v1 foundation, completed Terraria Chess in v1.5, the v1.6 Early Access and reworks update, and a Kerbal Space Program inspired major update ahead.</desc>
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#07111f"/>
@@ -60,7 +60,7 @@
   <text x="80" y="94" class="title">CHESS ULTIMATE ROADMAP</text>
   <text x="84" y="136" class="subtitle">MAJOR UPDATES, POLISH PASSES, AND THE CHAOS STILL TO COME</text>
   <rect x="1362" y="26" width="292" height="48" rx="15" fill="#020617" fill-opacity="0.72" stroke="#4a9d3c" stroke-opacity="0.6"/>
-  <text x="1386" y="57" class="pill" fill="#86efac">LIVE: VERSION 1.5</text>
+  <text x="1386" y="57" class="pill" fill="#86efac">LIVE: VERSION 1.6</text>
 
   <!-- Card 1: Completed foundation -->
   <g filter="url(#softShadow)">
@@ -99,26 +99,31 @@
     <text x="504" y="643" class="pill" fill="#86efac">✓  UPDATE 1 COMPLETE</text>
   </g>
 
-  <!-- Card 3: Polish Pass -->
+  <!-- Card 3: v1.6 — SHIPPED -->
   <g filter="url(#softShadow)">
-    <rect x="860" y="188" width="405" height="502" rx="24" fill="#1b0b0b" fill-opacity="0.9" stroke="#fb7185" stroke-opacity="0.5" stroke-width="2"/>
-    <circle cx="902" cy="230" r="17" fill="#fb7185"/>
-    <text x="932" y="239" class="smallCaps" fill="#fda4af">Next up</text>
-    <text x="888" y="298" class="cardTitle">Bugfixes + Polish</text>
-    <text x="888" y="344" class="bodyDim">Board readability pass</text>
-    <text x="888" y="380" class="bodyDim">Cleaner animations and timing</text>
-    <text x="888" y="416" class="bodyDim">Sharper card and piece art</text>
-    <text x="888" y="452" class="bodyDim">Performance and save cleanup</text>
-    <text x="888" y="488" class="bodyDim">Accessibility and settings polish</text>
-    <rect x="996" y="576" width="80" height="54" rx="9" fill="#fb7185" fill-opacity="0.12" stroke="#fda4af" stroke-width="3"/>
-    <path d="M1012 602 h48 M1036 578 v50" stroke="#fda4af" stroke-width="5" stroke-linecap="round"/>
+    <rect x="860" y="188" width="405" height="502" rx="24" fill="#080f04" fill-opacity="0.92" stroke="#4a9d3c" stroke-opacity="0.72" stroke-width="2.5"/>
+    <!-- checkmark badge top-right -->
+    <rect x="1217" y="196" width="40" height="40" rx="10" fill="#4a9d3c" fill-opacity="0.28"/>
+    <path d="M1225 216 l8 8 l14 -16" fill="none" stroke="#86efac" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="902" cy="230" r="17" fill="#4a9d3c" filter="url(#glowGreen)"/>
+    <text x="932" y="239" class="smallCaps" fill="#86efac">Shipped in v1.6</text>
+    <text x="888" y="298" class="cardTitle">Early Access + Reworks</text>
+    <text x="888" y="340" class="doneBright">Seasons + day/night (Wilderness)</text>
+    <text x="888" y="374" class="doneBright">Crafting menu: campfire, telelocator</text>
+    <text x="888" y="408" class="doneBright">Fog of war + Charlie night hazard</text>
+    <text x="888" y="442" class="doneBright">Variant picker (Battle Edition)</text>
+    <text x="888" y="476" class="doneBright">Superchess, Petrified, Setup Chess</text>
+    <text x="888" y="510" class="doneBright">Early Access launcher modal</text>
+    <text x="888" y="544" class="doneBright">Terraria ELO + flow fixes</text>
+    <rect x="893" y="618" width="355" height="38" rx="19" fill="#4a9d3c" fill-opacity="0.30"/>
+    <text x="914" y="643" class="pill" fill="#86efac">✓  UPDATE 2 COMPLETE</text>
   </g>
 
   <!-- Card 4: Kerbal -->
   <g filter="url(#softShadow)">
     <rect x="1290" y="188" width="400" height="502" rx="24" fill="#070914" fill-opacity="0.92" stroke="#f5c842" stroke-opacity="0.55" stroke-width="2"/>
     <circle cx="1332" cy="230" r="17" fill="#f5c842" filter="url(#glowGold)"/>
-    <text x="1362" y="239" class="smallCaps" fill="#fde68a">Major Update 2</text>
+    <text x="1362" y="239" class="smallCaps" fill="#fde68a">Next up</text>
     <text x="1318" y="298" class="cardTitle">Kerbal Space Program</text>
     <text x="1318" y="344" class="bodyDim">Rocket-part upgrade trees</text>
     <text x="1318" y="380" class="bodyDim">Orbital mission campaign map</text>
