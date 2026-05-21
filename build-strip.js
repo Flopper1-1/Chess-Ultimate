@@ -41,7 +41,7 @@ if (fs.existsSync(zip)) fs.rmSync(zip);
 // Zip using 7z — fall back to PowerShell Compress-Archive
 console.log(`Zipping → dist-pkg/ChessUltimate-v${v}-win64.zip …`);
 try {
-  execSync(`7z a -tzip "${zip}" "${buildDir}\\*" -mx=3`, { stdio: "inherit" });
+  execSync(`7z a -tzip "${zip}" "${buildDir}\\*" -mx=9`, { stdio: "inherit" });
 } catch (_) {
   execSync(
     `powershell -NoProfile -Command "Compress-Archive -Path '${buildDir}\\*' -DestinationPath '${zip}'"`,

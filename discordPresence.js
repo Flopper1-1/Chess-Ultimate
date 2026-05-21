@@ -86,6 +86,7 @@ class DiscordPresence {
     this.lastActivity = null;
     this.lastActivityAt = null;
     this.logPath = "";
+    this.shuttingDown = false;
   }
 
   setLogPath(file) {
@@ -105,7 +106,7 @@ class DiscordPresence {
   }
 
   init() {
-    if (!this.enabled || this.client) return;
+    if (this.shuttingDown || !this.enabled || this.client) return;
 
     this.log(`Starting Discord RPC with client ID ${this.clientId}`);
     DiscordRPC.register(this.clientId);
@@ -139,7 +140,7 @@ class DiscordPresence {
   }
 
   scheduleReconnect() {
-    if (!this.enabled || this.loginTimer) return;
+    if (this.shuttingDown || !this.enabled || this.loginTimer) return;
     this.loginTimer = setTimeout(() => {
       this.loginTimer = null;
       this.client = null;
@@ -181,7 +182,7 @@ class DiscordPresence {
   }
 
   setActivity(activity) {
-    if (!this.enabled) return;
+    if (this.shuttingDown || !this.enabled) return;
     this.queuedActivity = {
       details: cleanText(activity.details, "Chess Ultimate"),
       state: cleanText(activity.state, "Playing"),
@@ -195,7 +196,7 @@ class DiscordPresence {
   }
 
   flush() {
-    if (!this.enabled || !this.ready || !this.client || !this.queuedActivity) return;
+    if (this.shuttingDown || !this.enabled || !this.ready || !this.client || !this.queuedActivity) return;
     const key = JSON.stringify(this.queuedActivity);
     if (key === this.lastActivityKey) return;
     this.client.setActivity(this.queuedActivity).then(() => {
@@ -237,6 +238,9 @@ class DiscordPresence {
   }
 
   shutdown() {
+    this.shuttingDown = true;
+    this.enabled = false;
+    this.queuedActivity = null;
     if (this.loginTimer) {
       clearTimeout(this.loginTimer);
       this.loginTimer = null;

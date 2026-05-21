@@ -4,6 +4,7 @@ const discordPresence = require("./discordPresence");
 
 let launcherWin = null;
 let powerSaveBlockerId = null;
+let isQuitting = false;
 const APP_ICON = path.join(__dirname, "icon.png");
 const gotSingleInstanceLock = app.requestSingleInstanceLock();
 
@@ -13,6 +14,37 @@ if (!gotSingleInstanceLock) {
 
 if (process.platform === "win32") {
   app.setAppUserModelId("com.flopper.chessultimate");
+}
+
+function stopPowerSaveBlocker() {
+  if (powerSaveBlocker && powerSaveBlockerId != null && powerSaveBlocker.isStarted(powerSaveBlockerId)) {
+    powerSaveBlocker.stop(powerSaveBlockerId);
+  }
+  powerSaveBlockerId = null;
+}
+
+function cleanupBeforeExit() {
+  stopPowerSaveBlocker();
+  discordPresence.shutdown();
+}
+
+function quitCleanly() {
+  if (isQuitting) return;
+  isQuitting = true;
+  cleanupBeforeExit();
+
+  BrowserWindow.getAllWindows().forEach((win) => {
+    try {
+      if (!win.isDestroyed()) win.destroy();
+    } catch (_) {}
+  });
+
+  setTimeout(() => {
+    cleanupBeforeExit();
+    app.exit(0);
+  }, 600).unref?.();
+
+  app.quit();
 }
 
 function createGameWindow(htmlFile) {
@@ -40,6 +72,7 @@ function createGameWindow(htmlFile) {
   win.loadFile(htmlFile);
   win.once("ready-to-show", () => win.show());
   win.on("closed", () => {
+    if (isQuitting) return;
     const gameStillOpen = BrowserWindow.getAllWindows().some(w => w !== launcherWin && !w.isDestroyed());
     if (!gameStillOpen) discordPresence.setLauncher(app.getVersion());
   });
@@ -108,8 +141,7 @@ app.whenReady().then(() => {
   });
 
   ipcMain.on("close-app", () => {
-    discordPresence.shutdown();
-    app.quit();
+    quitCleanly();
   });
 
   ipcMain.on("back-to-menu", () => {
@@ -139,12 +171,10 @@ app.on("second-instance", () => {
 });
 
 app.on("before-quit", () => {
-  if (powerSaveBlocker && powerSaveBlockerId != null && powerSaveBlocker.isStarted(powerSaveBlockerId)) {
-    powerSaveBlocker.stop(powerSaveBlockerId);
-  }
-  discordPresence.shutdown();
+  isQuitting = true;
+  cleanupBeforeExit();
 });
 
 app.on("window-all-closed", () => {
-  if (process.platform !== "darwin") app.quit();
+  if (process.platform !== "darwin") quitCleanly();
 });

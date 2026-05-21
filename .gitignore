@@ -3,6 +3,9 @@ dist/
 dist-pkg/
 build-out*/
 build-fresh/
+build-release/
+pkg-out/
+screenshots/
 *.log
 *.mp3
 *.wav
