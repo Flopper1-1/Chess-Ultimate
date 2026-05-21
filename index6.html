@@ -892,7 +892,7 @@
 
       <div class="speed-row">
         <div class="speed-label">Speed</div>
-        <div class="speed-name" id="speedName">Measured ⚔</div>
+        <div class="speed-name" id="speedName">Ritual Pace ✦</div>
         <input type="range" id="speedSlider" min="1" max="4" step="1" value="2" />
       </div>
     </div>
@@ -1182,24 +1182,12 @@ class ChessGame {
 function evaluatePosition(game){
   const board=game.position.board; let score=0;
   for(let i=0;i<64;i++){const p=board[i];if(!p)continue;const c=colorOf(p),t=pieceType(p),base=PIECE_VALUE[t]||0,pi=c==="w"?i:mirrorIndex(i),psq=PST[t]?(PST[t][pi]||0):0;if(c==="w")score+=base+psq;else score-=base+psq;}
-  const mob=(()=>{const snap=deepCopyPosition(game.position);game.position.turn="w";const wm=generatePseudoMoves(game.position).length;game.position.turn="b";const bm=generatePseudoMoves(game.position).length;game.position=snap;return wm-bm;})();
-  return score+mob*2;
+  return score;
 }
 
 function orderMoves(game,moves){
   const board=game.position.board;
   return moves.map(m=>{let s=0;if(m.captured){const cap=m.enPassant?board[m.capturedSquare]:board[m.to];s+=(cap?PIECE_VALUE[pieceType(cap)]:0)*10-(PIECE_VALUE[pieceType(m.piece)]||0);}if(m.promotion)s+=PIECE_VALUE[m.promotion]+80;if(m.castleKing||m.castleQueen)s+=50;return{m,s};}).sort((a,b)=>b.s-a.s).map(e=>e.m);
-}
-
-function minimax(game,depth,alpha,beta,maximizing){
-  const status=game.getGameStatus();
-  if(depth===0||status.over){
-    if(status.over){if(status.result.startsWith("White wins"))return 100000;if(status.result.startsWith("Black wins"))return-100000;return 0;}
-    return evaluatePosition(game);
-  }
-  const ordered=orderMoves(game,game.generateLegalMoves());
-  if(maximizing){let v=-Infinity;for(const m of ordered){const u=game.applyMove(m);const s=minimax(game,depth-1,alpha,beta,false);game.undoMove(u);if(s>v)v=s;if(v>alpha)alpha=v;if(beta<=alpha)break;}return v;}
-  let v=Infinity;for(const m of ordered){const u=game.applyMove(m);const s=minimax(game,depth-1,alpha,beta,true);game.undoMove(u);if(s<v)v=s;if(v<beta)beta=v;if(beta<=alpha)break;}return v;
 }
 
 let depthBonus = 0;
@@ -1210,10 +1198,11 @@ function randomGaussian(){ let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.
 function chooseBotMove(game,elo){
   const legal=game.generateLegalMoves();
   if(!legal.length) return null;
+  _searchDeadline=0;
   const color=game.position.turn,depth=eloToSearchDepth(elo),scored=[];
   for(const m of orderMoves(game,legal)){
     const u=game.applyMove(m);
-    const s=minimax(game,depth-1,-Infinity,Infinity,game.position.turn==="w");
+    const s=minimaxInner(game,depth-1,-Infinity,Infinity,game.position.turn==="w",null);
     game.undoMove(u); scored.push({m,s});
   }
   const sorted=scored.sort((a,b)=>color==="w"?b.s-a.s:a.s-b.s);
@@ -1225,29 +1214,34 @@ function chooseBotMove(game,elo){
   return best.m;
 }
 
-let _searchYieldNodes = 0;
+// Speed budgets per speed level (ms) — 0 = synchronous only
+const SEARCH_BUDGETS=[null,0,0,200,80]; // speed 1-4
 let _searchDeadline = 0;
-async function maybeYieldSearch(){
-  _searchYieldNodes++;
-  if((_searchYieldNodes&511)===0) await nextFrame();
-}
 function searchTimedOut(){ return _searchDeadline && performance.now() > _searchDeadline; }
 
-async function minimaxAsync(game,depth,alpha,beta,maximizing){
-  await maybeYieldSearch();
+// Yield to browser every N nodes so UI stays responsive
+let _searchYieldNodes = 0;
+async function maybeYieldSearch(){
+  _searchYieldNodes++;
+  if((_searchYieldNodes&1023)===0) await nextFrame();
+}
+
+// Inner minimax — synchronous, zero overhead
+function minimaxInner(game,depth,alpha,beta,maximizing,moves){
   if(searchTimedOut()) return evaluatePosition(game);
-  const status=game.getGameStatus();
-  if(depth===0||status.over){
-    if(status.over){if(status.result.startsWith("White wins"))return 100000;if(status.result.startsWith("Black wins"))return-100000;return 0;}
-    return evaluatePosition(game);
+  const legal = moves || game.generateLegalMoves();
+  if(!legal.length){
+    // checkmate or stalemate — use isInCheck (cheap) instead of getGameStatus
+    return game.isInCheck(game.position.turn) ? (maximizing ? -100000 : 100000) : 0;
   }
-  const ordered=orderMoves(game,game.generateLegalMoves());
+  if(depth===0) return evaluatePosition(game);
+  const ordered=orderMoves(game,legal);
   if(maximizing){
     let v=-Infinity;
     for(const m of ordered){
       if(searchTimedOut()) break;
       const u=game.applyMove(m);
-      const s=await minimaxAsync(game,depth-1,alpha,beta,false);
+      const s=minimaxInner(game,depth-1,alpha,beta,false,null);
       game.undoMove(u);
       if(s>v)v=s;if(v>alpha)alpha=v;if(beta<=alpha)break;
     }
@@ -1257,7 +1251,39 @@ async function minimaxAsync(game,depth,alpha,beta,maximizing){
   for(const m of ordered){
     if(searchTimedOut()) break;
     const u=game.applyMove(m);
-    const s=await minimaxAsync(game,depth-1,alpha,beta,true);
+    const s=minimaxInner(game,depth-1,alpha,beta,true,null);
+    game.undoMove(u);
+    if(s<v)v=s;if(v<beta)beta=v;if(beta<=alpha)break;
+  }
+  return v;
+}
+
+// Async wrapper — only used when budget > 0; yields every 1024 nodes
+async function minimaxAsync(game,depth,alpha,beta,maximizing,moves){
+  await maybeYieldSearch();
+  if(searchTimedOut()) return evaluatePosition(game);
+  const legal = moves || game.generateLegalMoves();
+  if(!legal.length){
+    return game.isInCheck(game.position.turn) ? (maximizing ? -100000 : 100000) : 0;
+  }
+  if(depth===0) return evaluatePosition(game);
+  const ordered=orderMoves(game,legal);
+  if(maximizing){
+    let v=-Infinity;
+    for(const m of ordered){
+      if(searchTimedOut()) break;
+      const u=game.applyMove(m);
+      const s=await minimaxAsync(game,depth-1,alpha,beta,false,null);
+      game.undoMove(u);
+      if(s>v)v=s;if(v>alpha)alpha=v;if(beta<=alpha)break;
+    }
+    return v;
+  }
+  let v=Infinity;
+  for(const m of ordered){
+    if(searchTimedOut()) break;
+    const u=game.applyMove(m);
+    const s=await minimaxAsync(game,depth-1,alpha,beta,true,null);
     game.undoMove(u);
     if(s<v)v=s;if(v<beta)beta=v;if(beta<=alpha)break;
   }
@@ -1268,17 +1294,23 @@ async function chooseBotMoveAsync(game,elo){
   const legal=game.generateLegalMoves();
   if(!legal.length) return null;
   const color=game.position.turn,depth=eloToSearchDepth(elo),scored=[];
+  const budget=SEARCH_BUDGETS[IDLE_STATE.speed]??200;
   _searchYieldNodes=0;
-  // Budget: 800ms at speed 4 (Blitz), 1500ms otherwise — keeps UI responsive
-  const budget = IDLE_STATE.speed>=4 ? 800 : 1500;
+
+  // Synchronous path for speed 1–2 or depth ≤ 2 — no async overhead
+  if(budget===0||depth<=2){
+    _searchDeadline=0;
+    return chooseBotMove(game,elo);
+  }
+
+  // Async path for depth ≥ 3 with time cap
   _searchDeadline = performance.now() + budget;
-  if(depth<=1){ _searchDeadline=0; return chooseBotMove(game,elo); }
   for(const m of orderMoves(game,legal)){
     const u=game.applyMove(m);
-    const s=await minimaxAsync(game,depth-1,-Infinity,Infinity,game.position.turn==="w");
+    const s=await minimaxAsync(game,depth-1,-Infinity,Infinity,game.position.turn==="w",null);
     game.undoMove(u);
     scored.push({m,s});
-    await maybeYieldSearch();
+    if(searchTimedOut()) break;
   }
   _searchDeadline=0;
   if(!scored.length) return chooseBotMove(game,elo);
@@ -1295,8 +1327,8 @@ async function chooseBotMoveAsync(game,elo){
 // IDLE STATE
 // ═══════════════════════════════════════════════════════════
 
-const SPEED_DELAYS=[null,4000,1500,400,80]; // index 1–4
-const SPEED_NAMES=["","Crawling ☠","Measured ⚔","Swift ⚡","Bloodrush ⚡⚡"];
+const SPEED_DELAYS=[null,3000,900,200,30]; // index 1–4: Death March/Ritual Pace/Wraith Surge/Soul Frenzy
+const SPEED_NAMES=["","Death March ☠","Ritual Pace ✦","Wraith Surge ⚡","Soul Frenzy ⚡⚡"];
 const PIECE_NAMES={ p:"Pawn",n:"Knight",b:"Bishop",r:"Rook",q:"Queen",k:"King" };
 const PIECE_ICONS={ p:"♟",n:"♞",b:"♝",r:"♜",q:"♛",k:"♚" };
 const BAR_CLASSES={ p:"bar-p",n:"bar-n",b:"bar-b",r:"bar-r",q:"bar-q",k:"bar-k" };
