@@ -39,10 +39,9 @@ function quitCleanly() {
     } catch (_) {}
   });
 
-  setTimeout(() => {
-    cleanupBeforeExit();
-    app.exit(0);
-  }, 600).unref?.();
+  // Hard-kill the process tree after a short grace period.
+  // app.exit() alone can leave renderer subprocesses as orphans on Windows.
+  setTimeout(() => process.exit(0), 400).unref();
 
   app.quit();
 }
