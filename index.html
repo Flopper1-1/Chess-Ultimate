@@ -293,20 +293,48 @@
     }
 
     /* ── Variant picker ── */
-    .variant-picker { display: flex; flex-direction: column; gap: 4px; }
+    .variant-picker { position: relative; display: grid; gap: 4px; }
+    .variant-menu-trigger {
+      width: 100%;
+      border: 1px solid rgba(56,189,248,0.34);
+      border-radius: 8px;
+      background: rgba(15,23,42,0.86);
+      color: var(--text);
+      padding: 9px 12px;
+      font: inherit;
+      font-weight: 800;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .variant-menu-trigger::after { content: "▾"; color: #7dd3fc; font-size: 0.8rem; }
+    .variant-picker.open .variant-menu-trigger::after { content: "▴"; }
     .variant-search {
+      display: none;
       width: 100%; border-radius: 8px;
       border: 1px solid rgba(148,163,184,0.38);
       background: rgba(15,23,42,0.72); color: var(--text);
       padding: 7px 10px; font-size: 0.85rem; font-family: inherit;
     }
     .variant-search:focus { outline: none; border-color: rgba(56,189,248,0.6); }
+    .variant-picker.open .variant-search { display: block; }
     .variant-list {
-      max-height: 210px; overflow-y: auto;
+      display: none;
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: calc(100% + 6px);
+      z-index: 80;
+      max-height: 310px; overflow-y: auto;
       border: 1px solid rgba(148,163,184,0.22);
-      border-radius: 8px; background: rgba(10,15,30,0.85);
+      border-radius: 8px; background: rgba(6,10,22,0.98);
+      box-shadow: 0 18px 48px rgba(0,0,0,0.55);
       scrollbar-width: thin; scrollbar-color: rgba(56,189,248,0.3) transparent;
     }
+    .variant-picker.open .variant-list { display: block; }
     .variant-category {
       font-size: 0.65rem; font-weight: 800; letter-spacing: 0.14em;
       text-transform: uppercase; color: rgba(56,189,248,0.6);
@@ -1930,6 +1958,7 @@
 
   /* ── Achievement gallery button ── */
   .ach-btn {
+    display: none !important;
     background: rgba(15,25,50,0.85);
     border: 1px solid rgba(56,189,248,0.4);
     color: #38bdf8; font-size: 0.75rem; font-weight: 700;
@@ -2117,7 +2146,7 @@
           <input id="musicVolSlider" type="range" min="0" max="100" value="40" title="Music volume" class="music-vol" />
         </div>
       </div>
-      <p>Every move is a battle. Knights wield swords, rooks fire cannons, queens reign supreme. Annotations: <b>!!</b> brilliant, <b>!</b> strong, <b>?!</b> inaccuracy, <b>?</b> mistake, <b>??</b> blunder.</p>
+      <p>Every move is a battle. Knights wield swords, rooks fire cannons, queens reign supreme. Annotations: <b>!!</b> brilliant, <b>!</b> strong, <b>?!</b> inaccuracy, <b>?</b> mistake, <b>??</b> blunder, <b>(#)</b> win, <b>(-)</b> only move.</p>
     </header>
 
     <section class="controls">
@@ -2168,6 +2197,7 @@
           </select>
           <!-- Variant picker UI -->
           <div class="variant-picker" id="variantPicker">
+            <button class="variant-menu-trigger" id="variantMenuTrigger" type="button">Standard Chess</button>
             <input class="variant-search" id="variantSearch" type="text" placeholder="Search variants…" autocomplete="off" />
             <div class="variant-list" id="variantList">
               <!-- Pinned: Standard always first -->
@@ -2191,8 +2221,8 @@
               <div class="variant-item" data-value="chess960"><span class="variant-item-name">Chess960</span></div>
               <!-- Multiplayer -->
               <div class="variant-category" data-cat="multi">Multiplayer</div>
-              <div class="variant-item" data-value="four_player_ffa"><span class="variant-item-name">4-Player Teams (FFA)</span></div>
-              <div class="variant-item" data-value="four_player_teams"><span class="variant-item-name">4-Player Teams (Teams)</span></div>
+              <div class="variant-item" data-value="four_player_ffa"><span class="variant-item-name">4-Player Chess (FFA)</span></div>
+              <div class="variant-item" data-value="four_player_teams"><span class="variant-item-name">4-Player Chess (Teams)</span></div>
               <div class="variant-item" data-value="chaturaji"><span class="variant-item-name">Chaturaji</span><span class="variant-item-tag variant-tag-new">New</span></div>
               <div class="variant-item" data-value="bughouse"><span class="variant-item-name">Bughouse</span></div>
             </div>
@@ -2208,7 +2238,7 @@
             Cinematic FX
           </label>
           <label class="toggle-chip">
-            <input type="checkbox" id="autoRotateToggle" checked />
+            <input type="checkbox" id="autoRotateToggle" />
             Auto-Rotate Board (Multiplayer)
           </label>
         </div>
@@ -2298,7 +2328,7 @@
         </div>
         <div class="review-note" id="reviewNote" style="display:none;"></div>
         <div class="legend">
-          <div><b>Symbols:</b> <b>!!</b> brilliant, <b>!</b> strong, <b>?!</b> inaccuracy, <b>?</b> mistake, <b>??</b> blunder.</div>
+          <div><b>Symbols:</b> <b>!!</b> brilliant, <b>!</b> strong, <b>?!</b> inaccuracy, <b>?</b> mistake, <b>??</b> blunder, <b>(#)</b> win, <b>(-)</b> only move.</div>
           <div>Annotations are estimated by comparing the played move to the engine's best candidate at the current analysis depth.</div>
           <div style="margin-top:6px;"><b>Plan:</b> Right-click drag = arrow &nbsp;|&nbsp; Right-click square = highlight &nbsp;|&nbsp; Shift+drag/click same. Left-click clears.</div>
         </div>
@@ -2441,6 +2471,9 @@
       gameModeSelect: document.getElementById("gameModeSelect"),
       modeNote: document.getElementById("modeNote"),
       variantSelect: document.getElementById("variantSelect"),
+      variantPicker: document.getElementById("variantPicker"),
+      variantMenuTrigger: document.getElementById("variantMenuTrigger"),
+      variantSearch: document.getElementById("variantSearch"),
       variantModSelect: document.getElementById("variantModSelect"),
       variantNote: document.getElementById("variantNote"),
       cinematicFxToggle: document.getElementById("cinematicFxToggle"),
@@ -2466,7 +2499,7 @@
        Void corners: rows 0-2 × cols 0-2 and 11-13, same for rows 11-13
        ═══════════════════════════════════════════════════════════ */
     const FP_SIZE   = 14;
-    const FP_COLORS = ["r", "b", "y", "g"];
+    const FP_COLORS = ["b", "g", "r", "y"];
     const FP_NAMES  = { r: "Red", b: "Blue", y: "Yellow", g: "Green" };
 
     function fp4idx(row, col) { return row * FP_SIZE + col; }
@@ -2848,7 +2881,7 @@
       bughouse: { label: "Bughouse", supported: true },
       superchess: { label: "Superchess", supported: true, note: "Capture ALL opponent pieces to win. Kings are not royal — no check or checkmate." },
       petrified: { label: "Petrified", supported: true, note: "Captured pieces become immovable stones that block movement but cannot be recaptured." },
-      setup_chess: { label: "Setup Chess", supported: true, note: "Each player places their pieces freely on their back two ranks before the game begins." },
+      setup_chess: { label: "Setup Chess", supported: true, note: "Starts from a randomized legal back-rank setup with castling disabled." },
       chaturaji: { label: "Chaturaji", supported: true, note: "4-player historical Indian chess. Bot fills empty seats. Players share a team with their partner." },
     };
 
@@ -2871,7 +2904,7 @@
       variant: "standard",
       gameMode: "bot",
       cinematicFx: true,
-      autoRotateMultiplayer: true,
+      autoRotateMultiplayer: false,
       selectedSquare: null,
       selectedDropPiece: null,
       playerColor: "w",
@@ -4385,8 +4418,12 @@
       king_of_the_hill: ["three_check", "fog_of_war"],
       antichess:      [],
       checkers_vs_chess: [],
+      superchess:        [],
+      petrified:         ["chess960", "fog_of_war", "three_check"],
+      setup_chess:       ["fog_of_war", "three_check"],
       four_player_teams: [],
       four_player_ffa:   [],
+      chaturaji:         [],
       bughouse:          [],
     };
 
@@ -4398,6 +4435,14 @@
       three_check:      "Three-check win",
       king_of_the_hill: "King of the Hill win",
     };
+
+    function updateVariantMenuLabel() {
+      if (!ui.variantMenuTrigger || !ui.variantSelect) return;
+      const selectedItem = document.querySelector(`.variant-item[data-value="${ui.variantSelect.value}"] .variant-item-name`);
+      const baseLabel = selectedItem ? selectedItem.textContent.trim() : (VARIANT_INFO[ui.variantSelect.value]?.label || "Standard Chess");
+      const mod = ui.variantModSelect && ui.variantModSelect.value;
+      ui.variantMenuTrigger.textContent = mod ? `${baseLabel} + ${VARIANT_MOD_LABELS[mod] || mod}` : baseLabel;
+    }
 
     function populateModifierDropdown() {
       const base = ui.variantSelect.value || "standard";
@@ -4412,6 +4457,7 @@
         ui.variantModSelect.appendChild(opt);
       }
       ui.variantModSelect.style.display = mods.length > 0 ? "" : "none";
+      updateVariantMenuLabel();
     }
 
     function currentVariantInfo() {
@@ -4520,7 +4566,7 @@
       let backBlack = ["r", "n", "b", "q", "k", "b", "n", "r"];
       let backWhite = ["R", "N", "B", "Q", "K", "B", "N", "R"];
 
-      if (variant === "chess960") {
+      if (variant === "chess960" || variant === "setup_chess") {
         backBlack = chess960BackRank();
         backWhite = backBlack.map((piece) => piece.toUpperCase());
       } else if (variant === "checkers_vs_chess") {
@@ -4534,7 +4580,7 @@
         }
       }
 
-      if (variant === "chess960") {
+      if (variant === "chess960" || variant === "setup_chess") {
         for (let f = 0; f < 8; f += 1) {
           board[f] = backBlack[f];
           board[8 + f] = "p";
@@ -4560,7 +4606,7 @@
       const whiteRookKing = whiteRooksSorted.find((sq) => sq > whiteKingStart) ?? whiteRooksSorted[whiteRooksSorted.length - 1];
       const blackRookQueen = blackRooksSorted.find((sq) => sq < blackKingStart) ?? blackRooksSorted[0];
       const blackRookKing = blackRooksSorted.find((sq) => sq > blackKingStart) ?? blackRooksSorted[blackRooksSorted.length - 1];
-      const canCastle = variant !== "antichess" && variant !== "checkers_vs_chess";
+      const canCastle = variant !== "antichess" && variant !== "checkers_vs_chess" && variant !== "setup_chess";
 
       return {
         board,
@@ -4618,7 +4664,8 @@
       }
 
       reset() {
-        this.position = initialGameState(this.baseVariant);
+        const setupVariant = this.hasRule("chess960") ? "chess960" : this.baseVariant;
+        this.position = initialGameState(setupVariant);
         this.history = [];
         this.positionCount = new Map();
         this.recordPosition();
@@ -4765,7 +4812,10 @@
       }
 
       generateLegalMoves() {
-        const pseudo = generatePseudoMoves(this.position, this.baseVariant);
+        const pseudoVariant = this.hasRule("crazyhouse")
+          ? "crazyhouse"
+          : (this.hasRule("checkers_vs_chess") ? "checkers_vs_chess" : this.baseVariant);
+        const pseudo = generatePseudoMoves(this.position, pseudoVariant);
         if (this.hasRule("antichess")) {
           const captures = pseudo.filter((move) => move.captured);
           return captures.length > 0 ? captures : pseudo;
@@ -4895,10 +4945,12 @@
         }
 
         if (this.hasRule("petrified") && wasCapture && undo.capturedPiece) {
-          // Leave an immovable stone ("X" = white stone, "x" = black stone) on capture square
-          const capSq = move.capturedSquare ?? move.to;
-          board[capSq] = moverColor === "w" ? "X" : "x";
-          undo.petrifiedStone = capSq;
+          // Leave an immovable stone on the attacker's old square so the capturer survives the move.
+          const stoneSq = Number.isInteger(move.from) ? move.from : (move.capturedSquare ?? move.to);
+          if (!board[stoneSq]) {
+            board[stoneSq] = moverColor === "w" ? "X" : "x";
+            undo.petrifiedStone = stoneSq;
+          }
         }
 
         if (pos.turn === "b") {
@@ -4935,6 +4987,10 @@
           }
         }
 
+        if (undo.petrifiedStone !== undefined) {
+          board[undo.petrifiedStone] = null;
+        }
+
         if (move.dropPiece) {
           board[move.to] = undo.capturedPiece;
           this.history.pop();
@@ -4955,11 +5011,6 @@
           board[move.capturedSquare] = undo.capturedPiece;
         } else if (move.captured) {
           board[move.to] = undo.capturedPiece;
-        }
-
-        // Petrified: remove the stone left by a capture
-        if (undo.petrifiedStone !== undefined) {
-          board[undo.petrifiedStone] = null;
         }
 
         if (move.castleKing) {
@@ -5684,7 +5735,7 @@
         };
       }
 
-      const depth = ["crazyhouse", "atomic", "antichess", "checkers_vs_chess"].includes(game.variant)
+      const depth = ["crazyhouse", "atomic", "antichess", "checkers_vs_chess"].some((rule) => game.hasRule(rule))
         ? 1
         : eloToSearchDepth(elo);
       const scoredMoves = [];
@@ -5723,12 +5774,15 @@
     }
 
     function analyzeMoveQuality(game, move, analysisDepth) {
-      if (["crazyhouse", "atomic", "antichess", "checkers_vs_chess", "fog_of_war"].includes(game.variant)) {
+      if (["crazyhouse", "atomic", "antichess", "checkers_vs_chess", "fog_of_war"].some((rule) => game.hasRule(rule))) {
         return { symbol: "", label: "", cpLoss: 0 };
       }
       const legalMoves = game.generateLegalMoves();
       if (legalMoves.length === 0) {
         return { symbol: "", label: "", cpLoss: 0 };
+      }
+      if (legalMoves.length === 1 && sameMove(legalMoves[0], move)) {
+        return { symbol: "(-)", label: "Only move", cpLoss: 0 };
       }
 
       const mover = game.position.turn;
@@ -5766,7 +5820,12 @@
 
       const isBrilliantSac = gaveMaterial >= 250 && cpLoss <= 35;
       const isForcingMate = gameOverStatus.over && gameOverStatus.result.includes("checkmate") && cpLoss <= 20;
+      const moverName = mover === "w" ? "White" : "Black";
+      const isWinningMove = gameOverStatus.over && String(gameOverStatus.result || "").includes(`${moverName} wins`);
 
+      if (isWinningMove) {
+        return { symbol: "(#)", label: "Winning move", cpLoss };
+      }
       if (isBrilliantSac || isForcingMate) {
         return { symbol: "!!", label: "Brilliant", cpLoss };
       }
@@ -5861,6 +5920,10 @@
 
     function annotationColor(annotation) {
       switch (annotation.symbol) {
+        case "(#)":
+          return "var(--ann-brilliant)";
+        case "(-)":
+          return "var(--ann-interesting)";
         case "!!":
           return "var(--ann-brilliant)";
         case "!":
@@ -7007,7 +7070,43 @@
       }
     }
 
-    async function playFourPlayerMove(move) {
+    function chooseFourPlayerBotMove(game) {
+      const moves = game ? game.generateLegalMoves() : [];
+      if (!moves.length) return null;
+      const values = { P: 1, N: 3, B: 3, R: 5, Q: 9, K: 100 };
+      return moves
+        .map((move) => ({
+          move,
+          score: (move.captured ? values[fp4type(move.captured)] || 0 : 0) * 100
+            + (move.promotion ? 25 : 0)
+            + Math.random()
+        }))
+        .sort((a, b) => b.score - a.score)[0].move;
+    }
+
+    async function queueFourPlayerBotMove() {
+      if (!isBotMode() || !isFourPlayerVariant() || state.botThinking || state.moveInFlight) return;
+      const game = state.game;
+      if (!game || game.isGameOver() || game.turn === state.playerColor) return;
+      state.botThinking = true;
+      ui.statusText.textContent = `${FP_NAMES[game.turn]} bot is thinking...`;
+      await delay(BOT_THINK_MS);
+      if (!isBotMode() || !isFourPlayerVariant() || state.game !== game || game.isGameOver() || game.turn === state.playerColor) {
+        state.botThinking = false;
+        renderAll();
+        return;
+      }
+      const move = chooseFourPlayerBotMove(game);
+      if (move) await playFourPlayerMove(move, true);
+      state.botThinking = false;
+      renderAll();
+      if (!game.isGameOver() && game.turn !== state.playerColor) {
+        await delay(MOVE_GAP_MS);
+        queueFourPlayerBotMove();
+      }
+    }
+
+    async function playFourPlayerMove(move, fromBot = false) {
       const game = state.game;
       if (!game || state.moveInFlight) return;
       state.moveInFlight = true;
@@ -7039,6 +7138,10 @@
         }
       } finally {
         state.moveInFlight = false;
+      }
+      if (!fromBot && isBotMode() && isFourPlayerVariant()) {
+        await delay(MOVE_GAP_MS);
+        queueFourPlayerBotMove();
       }
     }
 
@@ -7772,7 +7875,7 @@
       state.playerColor = data.playerColor || "w";
       state.botColor = data.botColor || oppositeColor(state.playerColor);
       state.orientation = data.orientation || state.playerColor;
-      state.autoRotateMultiplayer = data.autoRotateMultiplayer !== false;
+      state.autoRotateMultiplayer = data.autoRotateMultiplayer === true;
       state.cinematicFx = data.cinematicFx !== false;
       state.initialPosition = cloneSaveData(data.initialPosition || null);
       state.reviewPly = Number.isInteger(data.reviewPly) ? data.reviewPly : null;
@@ -7914,7 +8017,7 @@
     }
 
     function isFourPlayerVariant() {
-      return state.variant === "four_player_teams" || state.variant === "four_player_ffa";
+      return state.variant === "four_player_teams" || state.variant === "four_player_ffa" || state.variant === "chaturaji";
     }
 
     function isBughouseVariant() {
@@ -7930,7 +8033,7 @@
       state.unsupportedMode = !variantCfg.supported;
 
       if (isFourPlayerVariant()) {
-        state.game = new FourPlayerGame(state.variant);
+        state.game = new FourPlayerGame(state.variant === "chaturaji" ? "four_player_ffa" : state.variant);
       } else if (isBughouseVariant()) {
         state.game = new BughouseGame();
       } else {
@@ -7951,6 +8054,11 @@
       state.accuracy.b = { sum: 0, count: 0, value: 100 };
       _lastAutosaveTurnKey = "";
       setPlayersFromSelection(selectedSideOption());
+      if (isFourPlayerVariant()) {
+        state.playerColor = "b";
+        state.botColor = "";
+        state.orientation = "w";
+      }
       if (isLocalMultiplayerMode()) {
         state.playerColor = state.orientation;
         state.botColor = oppositeColor(state.playerColor);
@@ -7962,7 +8070,9 @@
       renderAll();
       updateModeNote();
 
-      if (state.game && !isFourPlayerVariant() && !isBughouseVariant()
+      if (state.game && isFourPlayerVariant() && isBotMode() && state.game.turn !== state.playerColor) {
+        queueFourPlayerBotMove();
+      } else if (state.game && !isFourPlayerVariant() && !isBughouseVariant()
           && isBotMode() && state.game.position.turn === state.botColor) {
         queueBotMove();
       }
@@ -8277,6 +8387,7 @@
       // Four-player routing
       if (isFourPlayerVariant()) {
         const color = game.turn;
+        if (isBotMode() && color !== state.playerColor) return;
         const piece = game.board[targetIndex];
         const isOwn = piece && fp4color(piece) === color;
 
@@ -8448,7 +8559,7 @@
         const statusAfterMove = game.getGameStatus();
         const defender = game.position.turn;
         const checkNow = !statusAfterMove.over
-          && !["antichess", "checkers_vs_chess"].includes(game.variant)
+          && !["antichess", "checkers_vs_chess"].some((rule) => game.hasRule(rule))
           && game.isInCheck(defender);
         if (checkNow && window._achOnCheck) window._achOnCheck();
         if (window.ChessUltimateProgress) {
@@ -8663,6 +8774,7 @@
       populateModifierDropdown();
       state.variant = selectedVariantOption();
       renderVariantNote();
+      updateVariantMenuLabel();
     });
 
     /* ── Variant picker UI ── */
@@ -8670,6 +8782,8 @@
       const list = document.getElementById("variantList");
       const search = document.getElementById("variantSearch");
       const hiddenSelect = ui.variantSelect;
+      const picker = ui.variantPicker;
+      const trigger = ui.variantMenuTrigger;
       if (!list || !search || !hiddenSelect) return;
 
       function selectVariant(value) {
@@ -8680,6 +8794,23 @@
         populateModifierDropdown();
         state.variant = selectedVariantOption();
         renderVariantNote();
+        updateVariantMenuLabel();
+        if (picker) picker.classList.remove("open");
+      }
+
+      if (trigger && picker) {
+        trigger.addEventListener("click", (event) => {
+          event.preventDefault();
+          picker.classList.toggle("open");
+          if (picker.classList.contains("open")) {
+            search.value = "";
+            search.dispatchEvent(new Event("input"));
+            search.focus();
+          }
+        });
+        document.addEventListener("click", (event) => {
+          if (!picker.contains(event.target)) picker.classList.remove("open");
+        });
       }
 
       list.querySelectorAll(".variant-item").forEach(item => {
@@ -8709,7 +8840,7 @@
       const DISCLAIMERS = {
         superchess: "Capture ALL opponent pieces to win — kings are not royal.",
         petrified: "Captured pieces become immovable stones that block movement.",
-        setup_chess: "Place your pieces freely before the game begins.",
+        setup_chess: "Starts from a randomized legal back-rank setup with castling disabled.",
         chaturaji: "4-player historical chess. Bot fills missing seats.",
         four_player_ffa: "4-player free-for-all. Bot fills missing seats.",
         four_player_teams: "4-player teams mode. Bot fills missing seats.",
@@ -8719,10 +8850,12 @@
         const disc = DISCLAIMERS[item.dataset.value];
         if (disc) item.title = disc;
       });
+      updateVariantMenuLabel();
     })();
     ui.variantModSelect.addEventListener("change", () => {
       state.variant = selectedVariantOption();
       renderVariantNote();
+      updateVariantMenuLabel();
     });
 
     ui.cinematicFxToggle.addEventListener("change", () => {
@@ -8829,6 +8962,7 @@
 
     p2pInitUI();
     applyLauncherDefaults();
+    updateVariantMenuLabel();
     startNewGame();
 
     /* ══════════════════════════════════════════

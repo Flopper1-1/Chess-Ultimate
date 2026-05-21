@@ -855,6 +855,17 @@
       box-shadow: 0 8px 40px rgba(0,0,0,0.7);
       display: flex; flex-direction: column; gap: 6px;
     }
+    #dsCraftMenu {
+      top: 84px !important;
+      right: 18px !important;
+      left: auto !important;
+      min-width: 270px;
+      max-width: min(300px, calc(100vw - 28px));
+      max-height: calc(100vh - 118px);
+      overflow: auto;
+      border-color: rgba(232,216,168,0.72);
+      box-shadow: 0 18px 70px rgba(0,0,0,0.82), 0 0 28px rgba(200,149,42,0.16);
+    }
     .ds-craft-title {
       font-size: 0.85rem; font-weight: 800; letter-spacing: 0.08em;
       color: #c8952a; text-transform: uppercase; margin-bottom: 4px;
@@ -873,6 +884,7 @@
       color: var(--muted); border-radius: 6px; padding: 4px 8px;
       font-size: 0.72rem; cursor: pointer; align-self: flex-end; margin-top: 3px;
     }
+    #dsCraftMenu .ds-craft-close { display: none; }
     .ds-craft-note {
       font-size: 0.72rem; color: var(--muted); line-height: 1.4;
     }
@@ -897,6 +909,10 @@
     }
     .square.ds-telelocator-sq::before {
       content: "🔮"; position: absolute; bottom: 1px; right: 1px;
+      font-size: 0.6em; z-index: 6; pointer-events: none;
+    }
+    .square.ds-tent-sq::before {
+      content: "\26FA"; position: absolute; bottom: 1px; right: 1px;
       font-size: 0.6em; z-index: 6; pointer-events: none;
     }
     .square.ds-item-sq::before {
@@ -2093,6 +2109,7 @@
 
   /* ── Achievement gallery button ── */
   .ach-btn {
+    display: none !important;
     background: rgba(18,12,4,0.88);
     border: 1px solid rgba(200,149,42,0.4);
     color: #c8952a; font-size: 0.75rem; font-weight: 700;
@@ -2277,7 +2294,7 @@
           <input id="musicVolSlider" type="range" min="0" max="100" value="40" title="Music volume" class="music-vol" />
         </div>
       </div>
-      <p>Sanity drains on checks and captures. Reach zero and <b>Charlie</b> claims your king. Brilliant moves restore sanity — blunders accelerate the darkness. Annotations: <b>!!</b> brilliant, <b>!</b> strong, <b>?!</b> inaccuracy, <b>?</b> mistake, <b>??</b> blunder.</p>
+      <p>Sanity drains on checks and captures. Reach zero and <b>Charlie</b> claims your king. Brilliant moves restore sanity — blunders accelerate the darkness. Annotations: <b>!!</b> brilliant, <b>!</b> strong, <b>?!</b> inaccuracy, <b>?</b> mistake, <b>??</b> blunder, <b>(#)</b> win, <b>(-)</b> only move.</p>
     </header>
 
     <section class="controls">
@@ -2322,7 +2339,7 @@
             Cinematic FX
           </label>
           <label class="toggle-chip">
-            <input type="checkbox" id="autoRotateToggle" checked />
+            <input type="checkbox" id="autoRotateToggle" />
             Auto-Rotate Board (Multiplayer)
           </label>
         </div>
@@ -2369,7 +2386,8 @@
           <button class="ds-craft-btn" data-item="science_machine">⚙️ Science Machine (uses 1 turn)</button>
           <button class="ds-craft-btn ds-craft-advanced" data-item="ham_bat" style="display:none;">🍖 Ham Bat — drop on board for pawn to pick up</button>
           <button class="ds-craft-btn ds-craft-advanced" data-item="walking_cane" style="display:none;">🦯 Walking Cane — drop on board for pawn to pick up</button>
-          <button class="ds-craft-btn ds-craft-ultra" data-item="alchemy_engine" style="display:none;">🧪 Alchemy Engine (requires Science Machine)</button>
+          <button class="ds-craft-btn ds-craft-advanced" data-item="tent" style="display:none;">⛺ Tent (requires Science Machine)</button>
+          <button class="ds-craft-btn ds-craft-advanced" data-item="alchemy_engine" style="display:none;">🧪 Alchemy Engine (requires Science Machine)</button>
           <button class="ds-craft-btn ds-craft-ultra" data-item="telelocator" style="display:none;">🔮 Telelocator (requires Alchemy Engine, max 2)</button>
           <div class="ds-craft-note" id="dsCraftNote"></div>
           <button class="ds-craft-close" id="dsCraftClose">✕ Close</button>
@@ -2439,7 +2457,7 @@
         </div>
         <div class="review-note" id="reviewNote" style="display:none;"></div>
         <div class="legend">
-          <div><b>Symbols:</b> <b>!!</b> brilliant, <b>!</b> strong, <b>?!</b> inaccuracy, <b>?</b> mistake, <b>??</b> blunder.</div>
+          <div><b>Symbols:</b> <b>!!</b> brilliant, <b>!</b> strong, <b>?!</b> inaccuracy, <b>?</b> mistake, <b>??</b> blunder, <b>(#)</b> win, <b>(-)</b> only move.</div>
           <div>Annotations are estimated by comparing the played move to the engine's best candidate at the current analysis depth.</div>
           <div style="margin-top:6px;"><b>Plan:</b> Right-click drag = arrow &nbsp;|&nbsp; Right-click square = highlight &nbsp;|&nbsp; Shift+drag/click same. Left-click clears.</div>
         </div>
@@ -2604,7 +2622,7 @@
        Void corners: rows 0-2 × cols 0-2 and 11-13, same for rows 11-13
        ═══════════════════════════════════════════════════════════ */
     const FP_SIZE   = 14;
-    const FP_COLORS = ["r", "b", "y", "g"];
+    const FP_COLORS = ["b", "g", "r", "y"];
     const FP_NAMES  = { r: "Red", b: "Blue", y: "Yellow", g: "Green" };
 
     function fp4idx(row, col) { return row * FP_SIZE + col; }
@@ -3006,7 +3024,7 @@
       variant: "standard",
       gameMode: "bot",
       cinematicFx: true,
-      autoRotateMultiplayer: true,
+      autoRotateMultiplayer: false,
       selectedSquare: null,
       selectedDropPiece: null,
       playerColor: "w",
@@ -3051,6 +3069,7 @@
       campfires: {},        // { squareIndex: { type: "campfire"|"endo_campfire" } }
       scienceMachine: null, // squareIndex or null
       alchemyEngine: null,  // squareIndex or null
+      tents: {},            // { squareIndex: true } restores sanity for any piece on it
       telelocators: [],     // array of squareIndex (max 2)
       droppedItems: {},     // { squareIndex: "ham_bat"|"walking_cane" }
       pawnItems: {},        // { squareIndex: "ham_bat"|"walking_cane" } — item held by pawn on that sq
@@ -3188,7 +3207,7 @@
             const piece = board[i];
             if (!piece || pieceType(piece) === "k") continue;
             // Skip campfire/structure squares
-            if (DS_CRAFT.campfires[i] || i === DS_CRAFT.scienceMachine || i === DS_CRAFT.alchemyEngine || DS_CRAFT.telelocators.includes(i)) continue;
+            if (DS_CRAFT.campfires[i] || DS_CRAFT.tents[i] || i === DS_CRAFT.scienceMachine || i === DS_CRAFT.alchemyEngine || DS_CRAFT.telelocators.includes(i)) continue;
             const adjacent = dsHasAdjacentPiece(board, i);
             const nearFire = dsNearCampfire(i, "campfire");
             if (!adjacent && !nearFire) removed.push({ square: i, piece });
@@ -3201,7 +3220,7 @@
           for (let i = 0; i < board.length; i++) {
             const piece = board[i];
             if (!piece || pieceType(piece) === "k") continue;
-            if (DS_CRAFT.campfires[i] || i === DS_CRAFT.scienceMachine || i === DS_CRAFT.alchemyEngine || DS_CRAFT.telelocators.includes(i)) continue;
+            if (DS_CRAFT.campfires[i] || DS_CRAFT.tents[i] || i === DS_CRAFT.scienceMachine || i === DS_CRAFT.alchemyEngine || DS_CRAFT.telelocators.includes(i)) continue;
             const adjacent = dsHasAdjacentPiece(board, i);
             const nearEndoFire = dsNearCampfire(i, "endo_campfire");
             if (adjacent && !nearEndoFire) removed.push({ square: i, piece });
@@ -3297,6 +3316,23 @@
       dsApplyNightDrain();
     }
 
+    let _dsLastTentTurn = -1;
+    function dsMaybeApplyTentRest() {
+      const t = dsFullTurn();
+      if (t === _dsLastTentTurn) return;
+      _dsLastTentTurn = t;
+      if (!state.game || state.game.getGameStatus().over) return;
+      const board = state.game.position.board;
+      let restored = false;
+      for (const sq of Object.keys(DS_CRAFT.tents)) {
+        const piece = board[Number(sq)];
+        if (!piece) continue;
+        dsChangeSanity(colorOf(piece), 3.5);
+        restored = true;
+      }
+      if (restored) dsShowToast("Tent rest restored sanity.", "autumn");
+    }
+
     /* ── Season transition toasts ── */
     let _dsLastSeasonSeen = "";
     function dsMaybeAnnounceSeasonChange() {
@@ -3322,6 +3358,7 @@
 
     function dsCanCraft(item) {
       if (!state.game || state.game.getGameStatus().over) return false;
+      if (isBotMode() && state.game.position.turn !== state.playerColor) return false;
       const board = state.game.position.board;
       const kingPiece = state.playerColor === "w" ? "K" : "k";
       let kingSq = -1;
@@ -3336,7 +3373,8 @@
         case "endo_campfire":
         case "science_machine": return true; // always available
         case "ham_bat":
-        case "walking_cane": return nearSM;
+        case "walking_cane":
+        case "tent": return nearSM;
         case "alchemy_engine": return nearSM;
         case "telelocator": return nearAE && DS_CRAFT.telelocators.length < 2;
       }
@@ -3350,37 +3388,33 @@
         case "campfire":
         case "endo_campfire":
           DS_CRAFT.campfires[squareIdx] = { type: item };
-          board[squareIdx] = null; // campfire occupies square
           break;
         case "science_machine":
-          if (DS_CRAFT.scienceMachine !== null) board[DS_CRAFT.scienceMachine] = null;
           DS_CRAFT.scienceMachine = squareIdx;
-          board[squareIdx] = null;
           break;
         case "ham_bat":
         case "walking_cane":
           DS_CRAFT.droppedItems[squareIdx] = item;
           break;
+        case "tent":
+          DS_CRAFT.tents[squareIdx] = true;
+          break;
         case "alchemy_engine":
-          if (DS_CRAFT.alchemyEngine !== null) board[DS_CRAFT.alchemyEngine] = null;
           DS_CRAFT.alchemyEngine = squareIdx;
-          board[squareIdx] = null;
           break;
         case "telelocator":
           DS_CRAFT.telelocators.push(squareIdx);
-          board[squareIdx] = null;
           break;
       }
-      renderAll();
       dsUpdateSanityVisuals();
     }
 
     function dsShowCraftMenu(kingSquareEl, kingSq) {
       const menu = document.getElementById("dsCraftMenu");
       if (!menu) return;
-      const rect = kingSquareEl.getBoundingClientRect();
-      menu.style.left = `${rect.right + 8}px`;
-      menu.style.top = `${Math.max(10, rect.top - 20)}px`;
+      menu.style.left = "auto";
+      menu.style.right = "18px";
+      menu.style.top = "84px";
       // Show/hide advanced buttons
       const sm = DS_CRAFT.scienceMachine !== null;
       const ae = DS_CRAFT.alchemyEngine !== null;
@@ -3399,31 +3433,62 @@
 
     function dsHideCraftMenu() {
       const menu = document.getElementById("dsCraftMenu");
-      if (menu) menu.style.display = "none";
+      if (menu) menu.style.display = state.game && !state.game.getGameStatus().over ? "flex" : "none";
     }
 
-    // Crafting a building costs the player's turn
-    function dsCraftItem(item, kingSq) {
-      if (!dsCanCraft(item)) return;
+    function dsRefreshCraftMenu() {
+      const menu = document.getElementById("dsCraftMenu");
+      if (!menu) return;
+      if (!state.game || state.game.getGameStatus().over) {
+        menu.style.display = "none";
+        return;
+      }
       const board = state.game.position.board;
-      const kr = Math.floor(kingSq / 8), kf = kingSq % 8;
-      let dest = -1;
-      const candidates = [];
-      for (let dr = -1; dr <= 1; dr++) {
-        for (let df = -1; df <= 1; df++) {
-          if (dr === 0 && df === 0) continue;
-          const r = kr + dr, f = kf + df;
-          if (r < 0 || r > 7 || f < 0 || f > 7) continue;
-          const s = r * 8 + f;
-          if (!board[s] && !DS_CRAFT.campfires[s] && s !== DS_CRAFT.scienceMachine && s !== DS_CRAFT.alchemyEngine && !DS_CRAFT.telelocators.includes(s)) candidates.push(s);
+      const kingPiece = state.playerColor === "w" ? "K" : "k";
+      let kingSq = -1;
+      for (let i = 0; i < 64; i++) {
+        if (board[i] === kingPiece) {
+          kingSq = i;
+          break;
         }
       }
-      if (candidates.length === 0) { dsShowToast("No adjacent empty square to place!", "danger"); return; }
-      dest = candidates[0];
+      if (kingSq < 0) {
+        menu.style.display = "none";
+        return;
+      }
+      dsShowCraftMenu(null, kingSq);
+    }
+
+    function dsSpendCraftTurn(item, kingSq) {
+      const game = state.game;
+      if (!game || game.getGameStatus().over) return;
+      const mover = game.position.turn;
+      const piece = game.position.board[kingSq] || (mover === "w" ? "K" : "k");
+      const move = { from: kingSq, to: kingSq, piece, captured: null, dsCraft: item };
+      if (mover === "b") game.position.fullmoveNumber += 1;
+      game.position.turn = oppositeColor(mover);
+      game.position.halfmoveClock += 1;
+      const label = item.replace(/_/g, " ");
+      game.history.push({
+        move,
+        annotation: { symbol: "", label: "Craft", cpLoss: 0 },
+        annotatedText: `Craft ${label}`
+      });
+      game.recordPosition();
+    }
+
+    // Crafting costs the player's turn and spawns the item on the king's square.
+    function dsCraftItem(item, kingSq) {
+      if (!dsCanCraft(item) || !state.game) return;
+      const dest = kingSq;
       dsPlaceCraft(item, dest);
-      dsHideCraftMenu();
-      dsShowToast(`Built: ${item.replace("_", " ")} at ${String.fromCharCode(97 + dest % 8)}${Math.floor(dest / 8) + 1}`, "autumn");
-      if (ui.statusText) ui.statusText.textContent += ` [Crafted ${item}]`;
+      dsSpendCraftTurn(item, kingSq);
+      dsShowToast(`Built: ${item.replace(/_/g, " ")} on ${String.fromCharCode(97 + dest % 8)}${Math.floor(dest / 8) + 1}`, "autumn");
+      renderAll();
+      maybeAutosaveGame();
+      if (state.game && !state.game.isGameOver() && isBotMode() && state.game.position.turn === state.botColor) {
+        queueBotMove();
+      }
     }
 
     /* ── Telelocator transport ── */
@@ -3566,7 +3631,6 @@
       }
       // Close menus on board click
       document.addEventListener("click", (e) => {
-        if (menu && !menu.contains(e.target)) dsHideCraftMenu();
         if (pawnMenu && !pawnMenu.contains(e.target)) pawnMenu.style.display = "none";
       }, true);
     }
@@ -5099,7 +5163,7 @@
       let backBlack = ["r", "n", "b", "q", "k", "b", "n", "r"];
       let backWhite = ["R", "N", "B", "Q", "K", "B", "N", "R"];
 
-      if (variant === "chess960") {
+      if (variant === "chess960" || variant === "setup_chess") {
         backBlack = chess960BackRank();
         backWhite = backBlack.map((piece) => piece.toUpperCase());
       } else if (variant === "checkers_vs_chess") {
@@ -5113,7 +5177,7 @@
         }
       }
 
-      if (variant === "chess960") {
+      if (variant === "chess960" || variant === "setup_chess") {
         for (let f = 0; f < 8; f += 1) {
           board[f] = backBlack[f];
           board[8 + f] = "p";
@@ -5139,7 +5203,7 @@
       const whiteRookKing = whiteRooksSorted.find((sq) => sq > whiteKingStart) ?? whiteRooksSorted[whiteRooksSorted.length - 1];
       const blackRookQueen = blackRooksSorted.find((sq) => sq < blackKingStart) ?? blackRooksSorted[0];
       const blackRookKing = blackRooksSorted.find((sq) => sq > blackKingStart) ?? blackRooksSorted[blackRooksSorted.length - 1];
-      const canCastle = variant !== "antichess" && variant !== "checkers_vs_chess";
+      const canCastle = variant !== "antichess" && variant !== "checkers_vs_chess" && variant !== "setup_chess";
 
       return {
         board,
@@ -6270,6 +6334,9 @@
       if (legalMoves.length === 0) {
         return { symbol: "", label: "", cpLoss: 0 };
       }
+      if (legalMoves.length === 1 && sameMove(legalMoves[0], move)) {
+        return { symbol: "(-)", label: "Only move", cpLoss: 0 };
+      }
 
       const mover = game.position.turn;
       const beforeMaterial = materialBalanceFor(game, mover);
@@ -6306,7 +6373,12 @@
 
       const isBrilliantSac = gaveMaterial >= 250 && cpLoss <= 35;
       const isForcingMate = gameOverStatus.over && gameOverStatus.result.includes("checkmate") && cpLoss <= 20;
+      const moverName = mover === "w" ? "White" : "Black";
+      const isWinningMove = gameOverStatus.over && String(gameOverStatus.result || "").includes(`${moverName} wins`);
 
+      if (isWinningMove) {
+        return { symbol: "(#)", label: "Winning move", cpLoss };
+      }
       if (isBrilliantSac || isForcingMate) {
         return { symbol: "!!", label: "Brilliant", cpLoss };
       }
@@ -6401,6 +6473,10 @@
 
     function annotationColor(annotation) {
       switch (annotation.symbol) {
+        case "(#)":
+          return "var(--ann-brilliant)";
+        case "(-)":
+          return "var(--ann-interesting)";
         case "!!":
           return "var(--ann-brilliant)";
         case "!":
@@ -7543,7 +7619,43 @@
       }
     }
 
-    async function playFourPlayerMove(move) {
+    function chooseFourPlayerBotMove(game) {
+      const moves = game ? game.generateLegalMoves() : [];
+      if (!moves.length) return null;
+      const values = { P: 1, N: 3, B: 3, R: 5, Q: 9, K: 100 };
+      return moves
+        .map((move) => ({
+          move,
+          score: (move.captured ? values[fp4type(move.captured)] || 0 : 0) * 100
+            + (move.promotion ? 25 : 0)
+            + Math.random()
+        }))
+        .sort((a, b) => b.score - a.score)[0].move;
+    }
+
+    async function queueFourPlayerBotMove() {
+      if (!isBotMode() || !isFourPlayerVariant() || state.botThinking || state.moveInFlight) return;
+      const game = state.game;
+      if (!game || game.isGameOver() || game.turn === state.playerColor) return;
+      state.botThinking = true;
+      ui.statusText.textContent = `${FP_NAMES[game.turn]} bot is thinking...`;
+      await delay(BOT_THINK_MS);
+      if (!isBotMode() || !isFourPlayerVariant() || state.game !== game || game.isGameOver() || game.turn === state.playerColor) {
+        state.botThinking = false;
+        renderAll();
+        return;
+      }
+      const move = chooseFourPlayerBotMove(game);
+      if (move) await playFourPlayerMove(move, true);
+      state.botThinking = false;
+      renderAll();
+      if (!game.isGameOver() && game.turn !== state.playerColor) {
+        await delay(MOVE_GAP_MS);
+        queueFourPlayerBotMove();
+      }
+    }
+
+    async function playFourPlayerMove(move, fromBot = false) {
       const game = state.game;
       if (!game || state.moveInFlight) return;
       state.moveInFlight = true;
@@ -7575,6 +7687,10 @@
         }
       } finally {
         state.moveInFlight = false;
+      }
+      if (!fromBot && isBotMode() && isFourPlayerVariant()) {
+        await delay(MOVE_GAP_MS);
+        queueFourPlayerBotMove();
       }
     }
 
@@ -7734,6 +7850,7 @@
           }
           if (DS_CRAFT.scienceMachine === index) square.classList.add("ds-science-sq");
           if (DS_CRAFT.alchemyEngine === index) square.classList.add("ds-alchemy-sq");
+          if (DS_CRAFT.tents[index]) square.classList.add("ds-tent-sq");
           if (DS_CRAFT.telelocators.includes(index)) square.classList.add("ds-telelocator-sq");
           if (DS_CRAFT.droppedItems[index]) {
             square.classList.add("ds-item-sq");
@@ -8086,6 +8203,7 @@
       renderVariantNote();
       renderStatus();
       renderBoard();
+      dsRefreshCraftMenu();
       renderMoveLog();
       renderReviewNote();
       renderReservePanel();
@@ -8176,6 +8294,7 @@
       if (state.sanity) extra.sanity = cloneSaveData(state.sanity);
       if (state.charlieActive) extra.charlieActive = cloneSaveData(state.charlieActive);
       if (state.wildernessCycle) extra.wildernessCycle = cloneSaveData(state.wildernessCycle);
+      extra.dsCraft = cloneSaveData(DS_CRAFT);
       if (typeof state_tr !== "undefined") extra.terraria = cloneSaveData(state_tr);
       if (window.ChessUltimateProgress && window.ChessUltimateProgress.exportData) {
         extra.progress = window.ChessUltimateProgress.exportData();
@@ -8189,6 +8308,7 @@
       if ("sanity" in extra) state.sanity = cloneSaveData(extra.sanity);
       if ("charlieActive" in extra) state.charlieActive = cloneSaveData(extra.charlieActive);
       if ("wildernessCycle" in extra) state.wildernessCycle = cloneSaveData(extra.wildernessCycle);
+      if ("dsCraft" in extra) Object.assign(DS_CRAFT, cloneSaveData(extra.dsCraft));
       if ("terraria" in extra && typeof state_tr !== "undefined") Object.assign(state_tr, cloneSaveData(extra.terraria));
       if ("progress" in extra && window.ChessUltimateProgress && window.ChessUltimateProgress.importData) {
         window.ChessUltimateProgress.importData(extra.progress);
@@ -8340,7 +8460,7 @@
       state.playerColor = data.playerColor || "w";
       state.botColor = data.botColor || oppositeColor(state.playerColor);
       state.orientation = data.orientation || state.playerColor;
-      state.autoRotateMultiplayer = data.autoRotateMultiplayer !== false;
+      state.autoRotateMultiplayer = data.autoRotateMultiplayer === true;
       state.cinematicFx = data.cinematicFx !== false;
       state.initialPosition = cloneSaveData(data.initialPosition || null);
       state.reviewPly = Number.isInteger(data.reviewPly) ? data.reviewPly : null;
@@ -8471,7 +8591,7 @@
     }
 
     function isFourPlayerVariant() {
-      return state.variant === "four_player_teams" || state.variant === "four_player_ffa";
+      return state.variant === "four_player_teams" || state.variant === "four_player_ffa" || state.variant === "chaturaji";
     }
 
     function isBughouseVariant() {
@@ -8487,7 +8607,7 @@
       state.unsupportedMode = !variantCfg.supported;
 
       if (isFourPlayerVariant()) {
-        state.game = new FourPlayerGame(state.variant);
+        state.game = new FourPlayerGame(state.variant === "chaturaji" ? "four_player_ffa" : state.variant);
       } else if (isBughouseVariant()) {
         state.game = new BughouseGame();
       } else {
@@ -8514,10 +8634,12 @@
       DS_CRAFT.campfires = {};
       DS_CRAFT.scienceMachine = null;
       DS_CRAFT.alchemyEngine = null;
+      DS_CRAFT.tents = {};
       DS_CRAFT.telelocators = [];
       DS_CRAFT.droppedItems = {};
       DS_CRAFT.pawnItems = {};
       DS_CRAFT.yearsPassed = 0;
+      _dsLastTentTurn = -1;
       _dsLastNightDrainTurn = -1;
       _dsLastSeasonSeen = "";
       dsUpdateSanityVisuals();
@@ -8525,6 +8647,11 @@
       dsRefreshWeatherParticles();
       dsUpdateFogOfWar();
       setPlayersFromSelection(selectedSideOption());
+      if (isFourPlayerVariant()) {
+        state.playerColor = "b";
+        state.botColor = "";
+        state.orientation = "w";
+      }
       if (isLocalMultiplayerMode()) {
         state.playerColor = state.orientation;
         state.botColor = oppositeColor(state.playerColor);
@@ -8536,7 +8663,9 @@
       renderAll();
       updateModeNote();
 
-      if (state.game && !isFourPlayerVariant() && !isBughouseVariant()
+      if (state.game && isFourPlayerVariant() && isBotMode() && state.game.turn !== state.playerColor) {
+        queueFourPlayerBotMove();
+      } else if (state.game && !isFourPlayerVariant() && !isBughouseVariant()
           && isBotMode() && state.game.position.turn === state.botColor) {
         queueBotMove();
       }
@@ -8851,6 +8980,7 @@
       // Four-player routing
       if (isFourPlayerVariant()) {
         const color = game.turn;
+        if (isBotMode() && color !== state.playerColor) return;
         const piece = game.board[targetIndex];
         const isOwn = piece && fp4color(piece) === color;
 
@@ -9039,6 +9169,7 @@
         dsMaybePawnPickup(move.to);
         dsMaybeTeleport(move.to);
         dsMaybeApplyNightDrain();
+        dsMaybeApplyTentRest();
         dsMaybeAnnounceSeasonChange();
         dsRefreshWeatherParticles();
         dsUpdateFogOfWar();

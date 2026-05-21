@@ -145,12 +145,19 @@ app.whenReady().then(() => {
   });
 
   ipcMain.on("back-to-menu", () => {
-    /* Close all game windows, show/recreate launcher */
+    /* Destroy game windows so WebAudio/timers cannot keep running behind the launcher. */
     BrowserWindow.getAllWindows().forEach(w => {
-      if (w !== launcherWin) w.close();
+      if (w !== launcherWin) {
+        try {
+          if (!w.isDestroyed()) w.destroy();
+        } catch (_) {}
+      }
     });
     if (launcherWin && !launcherWin.isDestroyed()) {
+      launcherWin.setFullScreen(false);
+      launcherWin.setBounds({ width: 980, height: 720 });
       launcherWin.show();
+      launcherWin.focus();
       launcherWin.webContents.reload();
     } else {
       createLauncher();

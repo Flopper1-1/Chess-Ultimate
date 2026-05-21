@@ -1980,6 +1980,37 @@
       transform: translate(-50%, 0);
     }
 
+    .enemy-joker-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+      align-items: flex-start;
+    }
+
+    .enemy-joker-strip .balatro-card {
+      width: 58px;
+      min-height: 78px;
+      border-width: 1px;
+      cursor: help;
+    }
+
+    .enemy-joker-strip .joker-card .card-face,
+    .enemy-joker-strip .luck-card .card-face {
+      inset: 14px 5px 18px;
+    }
+
+    .enemy-joker-strip .card-piece {
+      font-size: 1rem;
+    }
+
+    .enemy-joker-strip .card-name,
+    .enemy-joker-strip .card-rarity,
+    .enemy-joker-strip .card-corner,
+    .enemy-joker-strip .card-actions {
+      display: none;
+    }
+
     .intel-strip {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -2307,6 +2338,7 @@
   @keyframes achSlideOut { to { opacity:0; transform:translateX(60px) scale(0.9); } }
 
   .ach-btn {
+    display: none !important;
     background: rgba(38,10,10,0.85); border: 1px solid rgba(245,200,66,0.4);
     color: #f5c842; font-size: 0.75rem; font-weight: 700;
     padding: 5px 12px; border-radius: 20px;
@@ -2500,7 +2532,7 @@
           <input id="musicVolSlider" type="range" min="0" max="100" value="38" title="Music volume" class="music-vol" />
         </div>
       </div>
-      <p>Play your hand. Every piece is a card, every move a wager. Knights slash, rooks fire cannons, queens cast spells. Annotations: <b>!!</b> brilliant, <b>!</b> strong, <b>?!</b> inaccuracy, <b>?</b> mistake, <b>??</b> blunder.</p>
+      <p>Play your hand. Every piece is a card, every move a wager. Knights slash, rooks fire cannons, queens cast spells. Annotations: <b>!!</b> brilliant, <b>!</b> strong, <b>?!</b> inaccuracy, <b>?</b> mistake, <b>??</b> blunder, <b>(#)</b> win, <b>(-)</b> only move.</p>
     </header>
 
     <section class="controls">
@@ -2544,7 +2576,7 @@
             Cinematic FX
           </label>
           <label class="toggle-chip">
-            <input type="checkbox" id="autoRotateToggle" checked />
+            <input type="checkbox" id="autoRotateToggle" />
             Auto-Rotate Board (Multiplayer)
           </label>
         </div>
@@ -2663,7 +2695,7 @@
         </div>
         <div class="review-note" id="reviewNote" style="display:none;"></div>
         <div class="legend">
-          <div><b>Symbols:</b> <b>!!</b> brilliant, <b>!</b> strong, <b>?!</b> inaccuracy, <b>?</b> mistake, <b>??</b> blunder.</div>
+          <div><b>Symbols:</b> <b>!!</b> brilliant, <b>!</b> strong, <b>?!</b> inaccuracy, <b>?</b> mistake, <b>??</b> blunder, <b>(#)</b> win, <b>(-)</b> only move.</div>
           <div>Annotations are estimated by comparing the played move to the engine's best candidate at the current analysis depth.</div>
           <div style="margin-top:6px;"><b>Plan:</b> Right-click drag = arrow &nbsp;|&nbsp; Right-click square = highlight &nbsp;|&nbsp; Shift+drag/click same. Left-click clears.</div>
         </div>
@@ -2853,7 +2885,7 @@
        Void corners: rows 0-2 × cols 0-2 and 11-13, same for rows 11-13
        ═══════════════════════════════════════════════════════════ */
     const FP_SIZE   = 14;
-    const FP_COLORS = ["r", "b", "y", "g"];
+    const FP_COLORS = ["b", "g", "r", "y"];
     const FP_NAMES  = { r: "Red", b: "Blue", y: "Yellow", g: "Green" };
 
     function fp4idx(row, col) { return row * FP_SIZE + col; }
@@ -3279,6 +3311,8 @@
     const JOKER_DEFS = [
       { id: "joker", name: "Joker", rarity: "common", icon: "J", desc: "+1 piece card every turn." },
       { id: "anti_joker", name: "Anti-Joker", rarity: "rare", icon: "AJ", desc: "Opponent draws 1 fewer piece card every turn." },
+      { id: "fear_response", name: "Fear Response", rarity: "uncommon", icon: "FR", desc: "When one of your pieces is threatened, moves from that piece are free." },
+      { id: "bloodthirst", name: "Bloodthirst", rarity: "uncommon", icon: "BT", desc: "When your piece threatens a piece, captures are free." },
       { id: "atomic", name: "Atomic", rarity: "rare", icon: "AT", desc: "Your captures explode adjacent non-pawn pieces like atomic chess." },
       { id: "crazyhouse", name: "Crazyhouse", rarity: "legendary", icon: "CH", desc: "Your captured pieces enter reserve and may be dropped with matching piece cards." },
       { id: "three_check", name: "Three-Check Chess", rarity: "legendary", icon: "3C", desc: "Win by giving 3 checks in a row. The streak resets when you do not check." },
@@ -3323,6 +3357,7 @@
     ];
     const JOKER_BY_ID = Object.fromEntries(JOKER_DEFS.map((def) => [def.id, def]));
     const LUCK_BY_ID = Object.fromEntries(LUCK_DEFS.map((def) => [def.id, def]));
+    window.ChessUltimateBalatroDeck = { jokers: JOKER_DEFS, luck: LUCK_DEFS, pieces: PIECE_CARD_INFO };
     const ACTIVE_JOKERS = new Set(["black_market", "cloning", "terror_joker", "wes", "wickerbottom", "woodie", "warly", "wigfrid", "wortox", "winona", "wendy", "wx78", "maxwell", "wanda"]);
 
     const state = {
@@ -3330,7 +3365,7 @@
       variant: "standard",
       gameMode: "bot",
       cinematicFx: true,
-      autoRotateMultiplayer: true,
+      autoRotateMultiplayer: false,
       selectedSquare: null,
       selectedDropPiece: null,
       playerColor: "w",
@@ -4993,7 +5028,7 @@
       let backBlack = ["r", "n", "b", "q", "k", "b", "n", "r"];
       let backWhite = ["R", "N", "B", "Q", "K", "B", "N", "R"];
 
-      if (variant === "chess960") {
+      if (variant === "chess960" || variant === "setup_chess") {
         backBlack = chess960BackRank();
         backWhite = backBlack.map((piece) => piece.toUpperCase());
       } else if (variant === "checkers_vs_chess") {
@@ -5007,7 +5042,7 @@
         }
       }
 
-      if (variant === "chess960") {
+      if (variant === "chess960" || variant === "setup_chess") {
         for (let f = 0; f < 8; f += 1) {
           board[f] = backBlack[f];
           board[8 + f] = "p";
@@ -5033,7 +5068,7 @@
       const whiteRookKing = whiteRooksSorted.find((sq) => sq > whiteKingStart) ?? whiteRooksSorted[whiteRooksSorted.length - 1];
       const blackRookQueen = blackRooksSorted.find((sq) => sq < blackKingStart) ?? blackRooksSorted[0];
       const blackRookKing = blackRooksSorted.find((sq) => sq > blackKingStart) ?? blackRooksSorted[blackRooksSorted.length - 1];
-      const canCastle = variant !== "antichess" && variant !== "checkers_vs_chess";
+      const canCastle = variant !== "antichess" && variant !== "checkers_vs_chess" && variant !== "setup_chess";
 
       return {
         board,
@@ -5914,27 +5949,55 @@
       return "";
     }
 
+    function applyFreeJokerMoveFlags(color, moves) {
+      if (!state.cardGame || !state.game || moves.length === 0) return moves;
+      const board = state.game.position.board;
+      const enemy = oppositeColor(color);
+      const fear = hasJoker(color, "fear_response");
+      const blood = hasJoker(color, "bloodthirst");
+      if (!fear && !blood) return moves;
+      return moves.map((move) => {
+        let reason = "";
+        if (fear && Number.isInteger(move.from) && move.from >= 0) {
+          const piece = board[move.from];
+          if (piece && colorOf(piece) === color && isSquareAttacked(state.game.position, move.from, enemy)) {
+            reason = "Fear Response";
+          }
+        }
+        if (!reason && blood && (move.captured || move.capturedToken)) {
+          reason = "Bloodthirst";
+        }
+        return reason ? { ...move, cardFree: true, cardFreeReason: reason } : move;
+      });
+    }
+
     function filterMovesBySelectedCard(color, moves) {
       if (!state.cardGame || !state.game || state.game.position.turn !== color) return moves;
+      const flaggedMoves = applyFreeJokerMoveFlags(color, moves);
       const bypass = cardBypassReason(color, moves);
-      if (bypass) return moves.map((move) => ({ ...move, cardFree: true, cardBypassReason: bypass, cardEmergency: bypass === "no_playable" }));
+      if (bypass) return flaggedMoves.map((move) => ({ ...move, cardFree: true, cardBypassReason: bypass, cardEmergency: bypass === "no_playable" }));
       const selected = cardById(color, state.cardGame.selectedCardId);
-      if (hasOpeningFreeMove(color) && !selected) return moves.map((move) => ({ ...move, cardFree: true, cardOpeningFree: true }));
-      if (!selected) return [];
-      return moves
-        .filter((move) => cardMatchesMove(selected, move))
-        .map((move) => ({ ...move, cardId: selected.id }));
+      if (hasOpeningFreeMove(color) && !selected) return flaggedMoves.map((move) => ({ ...move, cardFree: true, cardOpeningFree: true }));
+      if (!selected) return flaggedMoves.filter((move) => move.cardFree);
+      return flaggedMoves
+        .filter((move) => move.cardFree || cardMatchesMove(selected, move))
+        .map((move) => move.cardFree ? move : ({ ...move, cardId: selected.id }));
     }
 
     function playableMovesForHand(color, moves) {
       const player = cardPlayer(color);
       if (!player) return moves;
+      const flaggedMoves = applyFreeJokerMoveFlags(color, moves);
       const bypass = cardBypassReason(color, moves);
-      if (bypass) return moves.map((move) => ({ ...move, cardFree: true, cardBypassReason: bypass, cardEmergency: bypass === "no_playable" }));
+      if (bypass) return flaggedMoves.map((move) => ({ ...move, cardFree: true, cardBypassReason: bypass, cardEmergency: bypass === "no_playable" }));
       const selected = cardById(color, state.cardGame.selectedCardId);
-      if (hasOpeningFreeMove(color) && !selected) return moves.map((move) => ({ ...move, cardFree: true, cardOpeningFree: true }));
+      if (hasOpeningFreeMove(color) && !selected) return flaggedMoves.map((move) => ({ ...move, cardFree: true, cardOpeningFree: true }));
       const playable = [];
-      for (const move of moves) {
+      for (const move of flaggedMoves) {
+        if (move.cardFree) {
+          playable.push(move);
+          continue;
+        }
         const card = player.hand.find((entry) => cardMatchesMove(entry, move));
         if (card) playable.push({ ...move, cardId: card.id });
       }
@@ -5960,6 +6023,11 @@
       if (!type) return true;
       if (move.dsJoker) {
         dsClearActiveMode();
+        state.cardGame.selectedCardId = null;
+        return true;
+      }
+      if (move.cardFree && !move.cardOpeningFree) {
+        player.lastPiecePlayed = type;
         state.cardGame.selectedCardId = null;
         return true;
       }
@@ -6319,6 +6387,19 @@
         return def ? def.name : "Joker";
       });
       ui.opponentIntelBox.innerHTML = `<strong>${colorName(opponent)} Visible Intel</strong>Hand size ${enemy.hand.length}/${CARD_HAND_LIMIT}<br>Draw ${drawPerTurn(opponent)} per turn<br>Luck cards ${enemy.luck.length}<br>Jokers: ${visibleEnemyJokers.length ? visibleEnemyJokers.join(", ") : "None"}`;
+      const enemyStrip = document.createElement("div");
+      enemyStrip.className = "enemy-joker-strip";
+      enemy.jokers.forEach((joker, idx) => {
+        const hidden = hasJoker(opponent, "occult_joker") && idx >= Math.max(0, enemy.jokers.length - 2);
+        enemyStrip.appendChild(hidden ? renderHiddenJokerCard() : renderPowerCard(joker, opponent, { staticOnly: true }));
+      });
+      if (enemy.jokers.length === 0) {
+        const none = document.createElement("div");
+        none.className = "empty-card-note";
+        none.textContent = "Enemy deck has no visible jokers.";
+        enemyStrip.appendChild(none);
+      }
+      ui.opponentIntelBox.appendChild(enemyStrip);
 
       const chances = rarityChances(viewColor);
       ui.chanceBox.innerHTML = `<strong>Reward Chances</strong><div class="chances-grid">${RARITY_ORDER.map((rarity) => `<div class="chance-pill">${RARITY_LABEL[rarity]}<br>${Math.round(chances[rarity] * 100)}%</div>`).join("")}</div>`;
@@ -7731,6 +7812,9 @@
       if (legalMoves.length === 0) {
         return { symbol: "", label: "", cpLoss: 0 };
       }
+      if (legalMoves.length === 1 && sameMove(legalMoves[0], move)) {
+        return { symbol: "(-)", label: "Only move", cpLoss: 0 };
+      }
 
       const mover = game.position.turn;
       const beforeMaterial = materialBalanceFor(game, mover);
@@ -7767,7 +7851,12 @@
 
       const isBrilliantSac = gaveMaterial >= 250 && cpLoss <= 35;
       const isForcingMate = gameOverStatus.over && gameOverStatus.result.includes("checkmate") && cpLoss <= 20;
+      const moverName = mover === "w" ? "White" : "Black";
+      const isWinningMove = gameOverStatus.over && String(gameOverStatus.result || "").includes(`${moverName} wins`);
 
+      if (isWinningMove) {
+        return { symbol: "(#)", label: "Winning move", cpLoss };
+      }
       if (isBrilliantSac || isForcingMate) {
         return { symbol: "!!", label: "Brilliant", cpLoss };
       }
@@ -7862,6 +7951,10 @@
 
     function annotationColor(annotation) {
       switch (annotation.symbol) {
+        case "(#)":
+          return "var(--ann-brilliant)";
+        case "(-)":
+          return "var(--ann-interesting)";
         case "!!":
           return "var(--ann-brilliant)";
         case "!":
@@ -9038,7 +9131,43 @@
       }
     }
 
-    async function playFourPlayerMove(move) {
+    function chooseFourPlayerBotMove(game) {
+      const moves = game ? game.generateLegalMoves() : [];
+      if (!moves.length) return null;
+      const values = { P: 1, N: 3, B: 3, R: 5, Q: 9, K: 100 };
+      return moves
+        .map((move) => ({
+          move,
+          score: (move.captured ? values[fp4type(move.captured)] || 0 : 0) * 100
+            + (move.promotion ? 25 : 0)
+            + Math.random()
+        }))
+        .sort((a, b) => b.score - a.score)[0].move;
+    }
+
+    async function queueFourPlayerBotMove() {
+      if (!isBotMode() || !isFourPlayerVariant() || state.botThinking || state.moveInFlight) return;
+      const game = state.game;
+      if (!game || game.isGameOver() || game.turn === state.playerColor) return;
+      state.botThinking = true;
+      ui.statusText.textContent = `${FP_NAMES[game.turn]} bot is thinking...`;
+      await delay(BOT_THINK_MS);
+      if (!isBotMode() || !isFourPlayerVariant() || state.game !== game || game.isGameOver() || game.turn === state.playerColor) {
+        state.botThinking = false;
+        renderAll();
+        return;
+      }
+      const move = chooseFourPlayerBotMove(game);
+      if (move) await playFourPlayerMove(move, true);
+      state.botThinking = false;
+      renderAll();
+      if (!game.isGameOver() && game.turn !== state.playerColor) {
+        await delay(MOVE_GAP_MS);
+        queueFourPlayerBotMove();
+      }
+    }
+
+    async function playFourPlayerMove(move, fromBot = false) {
       const game = state.game;
       if (!game || state.moveInFlight) return;
       state.moveInFlight = true;
@@ -9070,6 +9199,10 @@
         }
       } finally {
         state.moveInFlight = false;
+      }
+      if (!fromBot && isBotMode() && isFourPlayerVariant()) {
+        await delay(MOVE_GAP_MS);
+        queueFourPlayerBotMove();
       }
     }
 
@@ -9117,7 +9250,7 @@
       const targets = selected == null ? [] : legalMoves.filter((mv) => mv.from === selected);
       const dropTargets = state.selectedDropPiece ? legalMoves.filter((mv) => mv.dropPiece === state.selectedDropPiece) : [];
       const cardFreeSources = state.cardGame
-        ? new Set(legalMoves.filter((mv) => mv.cardBypassReason && Number.isInteger(mv.from) && mv.from >= 0).map((mv) => mv.from))
+        ? new Set(legalMoves.filter((mv) => (mv.cardBypassReason || mv.cardFree) && Number.isInteger(mv.from) && mv.from >= 0).map((mv) => mv.from))
         : null;
 
       const HILL_SQUARES = new Set([27, 28, 35, 36]);
@@ -9829,7 +9962,7 @@
       state.playerColor = data.playerColor || "w";
       state.botColor = data.botColor || oppositeColor(state.playerColor);
       state.orientation = data.orientation || state.playerColor;
-      state.autoRotateMultiplayer = data.autoRotateMultiplayer !== false;
+      state.autoRotateMultiplayer = data.autoRotateMultiplayer === true;
       state.cinematicFx = data.cinematicFx !== false;
       state.initialPosition = cloneSaveData(data.initialPosition || null);
       state.reviewPly = Number.isInteger(data.reviewPly) ? data.reviewPly : null;
@@ -9968,7 +10101,7 @@
     }
 
     function isFourPlayerVariant() {
-      return state.variant === "four_player_teams" || state.variant === "four_player_ffa";
+      return state.variant === "four_player_teams" || state.variant === "four_player_ffa" || state.variant === "chaturaji";
     }
 
     function isBughouseVariant() {
@@ -9984,7 +10117,7 @@
       state.unsupportedMode = !variantCfg.supported;
 
       if (isFourPlayerVariant()) {
-        state.game = new FourPlayerGame(state.variant);
+        state.game = new FourPlayerGame(state.variant === "chaturaji" ? "four_player_ffa" : state.variant);
       } else if (isBughouseVariant()) {
         state.game = new BughouseGame();
       } else {
@@ -10006,6 +10139,11 @@
       _lastAutosaveTurnKey = "";
       initCardGame();
       setPlayersFromSelection(selectedSideOption());
+      if (isFourPlayerVariant()) {
+        state.playerColor = "b";
+        state.botColor = "";
+        state.orientation = "w";
+      }
       if (isLocalMultiplayerMode()) {
         state.playerColor = state.orientation;
         state.botColor = oppositeColor(state.playerColor);
@@ -10017,7 +10155,9 @@
       renderAll();
       updateModeNote();
 
-      if (state.game && !isFourPlayerVariant() && !isBughouseVariant()
+      if (state.game && isFourPlayerVariant() && isBotMode() && state.game.turn !== state.playerColor) {
+        queueFourPlayerBotMove();
+      } else if (state.game && !isFourPlayerVariant() && !isBughouseVariant()
           && isBotMode() && state.game.position.turn === state.botColor) {
         queueBotMove();
       }
@@ -10314,6 +10454,7 @@
       // Four-player routing
       if (isFourPlayerVariant()) {
         const color = game.turn;
+        if (isBotMode() && color !== state.playerColor) return;
         const piece = game.board[targetIndex];
         const isOwn = piece && fp4color(piece) === color;
 

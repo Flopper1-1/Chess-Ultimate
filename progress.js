@@ -37,6 +37,47 @@
   const ACH_BY_ID = Object.fromEntries(ACHIEVEMENTS.map((achievement) => [achievement.id, achievement]));
   const META_ACHIEVEMENTS = new Set(["we_are_chess"]);
   const PIECE_NAMES = { p: "Pawn", n: "Knight", b: "Bishop", r: "Rook", q: "Queen", k: "King" };
+  const FALLBACK_JOKER_DECK = [
+    { id: "joker", name: "Joker", rarity: "common", icon: "J", desc: "+1 piece card every turn." },
+    { id: "anti_joker", name: "Anti-Joker", rarity: "rare", icon: "AJ", desc: "Opponent draws 1 fewer piece card every turn." },
+    { id: "fear_response", name: "Fear Response", rarity: "uncommon", icon: "FR", desc: "When one of your pieces is threatened, moves from that piece are free." },
+    { id: "bloodthirst", name: "Bloodthirst", rarity: "uncommon", icon: "BT", desc: "When your piece threatens a piece, captures are free." },
+    { id: "atomic", name: "Atomic", rarity: "rare", icon: "AT", desc: "Captures explode adjacent non-pawn pieces." },
+    { id: "crazyhouse", name: "Crazyhouse", rarity: "legendary", icon: "CH", desc: "Captured pieces enter reserve and may be dropped." },
+    { id: "three_check", name: "Three-Check Chess", rarity: "legendary", icon: "3C", desc: "Win by giving 3 checks in a row." },
+    { id: "opening_theory", name: "Opening Theory", rarity: "rare", icon: "OT", desc: "Next 5 owner moves do not require piece cards." },
+    { id: "pawn_shop", name: "Pawn Shop", rarity: "common", icon: "PS", desc: "Pawn cards appear twice as often." },
+    { id: "horsepower", name: "Horsepower", rarity: "rare", icon: "HP", desc: "Knight moves draw 1 extra piece card." },
+    { id: "royal_insurance", name: "Royal Insurance", rarity: "ultra", icon: "RI", desc: "If your queen is captured, draw 3 cards." },
+    { id: "emergency_funds", name: "Emergency Funds", rarity: "rare", icon: "EF", desc: "When fewer than 8 pieces remain, draw extra." },
+    { id: "refunds", name: "Refunds", rarity: "common", icon: "RF", desc: "Same piece type twice in a row refunds the second card." },
+    { id: "bunny_bishop", name: "Bunny Bishop", rarity: "legendary", icon: "BB", desc: "Bishops may jump over exactly 1 piece." },
+    { id: "heavy_rook", name: "Heavy Rook", rarity: "ultra", icon: "HR", desc: "Rooks can push an enemy back one square." },
+    { id: "black_market", name: "Black Market", rarity: "rare", icon: "BM", desc: "Use: discard 4 piece cards to draw a joker or luck card." },
+    { id: "cloning", name: "Cloning", rarity: "rare", icon: "CL", desc: "Use: copy a selected piece card." },
+    { id: "ghost_queen", name: "Ghost Queen", rarity: "ultra", icon: "GQ", desc: "Queen may move through pieces once." },
+    { id: "occult_joker", name: "Occult Joker", rarity: "ultra", icon: "OC", desc: "Opponent cannot see your 2 rightmost jokers." },
+    { id: "piece_insurance", name: "Piece Insurance", rarity: "common", icon: "PI", desc: "If you lose a piece, gain that piece card." },
+    { id: "checklist", name: "Checklist", rarity: "rare", icon: "CK", desc: "Each check gives +1 card per turn, up to +3." },
+    { id: "terror_joker", name: "Terror Joker", rarity: "legendary", icon: "TJ", desc: "Use: reset opponent draw bonuses and remove 2 jokers." },
+    { id: "wilson", name: "Wilson", rarity: "common", icon: "Wi", desc: "Don't Starve: gain +1 piece card for every captured piece." },
+    { id: "woodie", name: "Woodie", rarity: "uncommon", icon: "Wo", desc: "Use: discard to move a pawn like a rook once." },
+    { id: "warly", name: "Warly", rarity: "uncommon", icon: "Wa", desc: "Use: make one non-king piece uncapturable for 1 turn." },
+    { id: "walter", name: "Walter", rarity: "uncommon", icon: "Wt", desc: "Threatened pieces draw cards." },
+    { id: "wes", name: "Wes", rarity: "rare", icon: "We", desc: "Use: discard this Joker to gain a random Joker." },
+    { id: "wigfrid", name: "Wigfrid", rarity: "rare", icon: "Wg", desc: "Use: promote one pawn into a knight, bishop, or rook." },
+    { id: "wortox", name: "Wortox", rarity: "rare", icon: "Wx", desc: "Use: teleport one piece to a safe empty square." },
+    { id: "wolfgang", name: "Wolfgang", rarity: "ultra", icon: "Wf", desc: "Your pieces may capture 1 tile in any direction." },
+    { id: "wickerbottom", name: "Wickerbottom", rarity: "ultra", icon: "Wk", desc: "Use: boost Ultra-Rare and Legendary odds." },
+    { id: "webber", name: "Webber", rarity: "ultra", icon: "Wb", desc: "Captured pieces leave web traps." },
+    { id: "winona", name: "Winona", rarity: "ultra", icon: "Wn", desc: "Use: place a catapult." },
+    { id: "wormwood", name: "Wormwood", rarity: "ultra", icon: "Wr", desc: "Captures create one-use flower protection." },
+    { id: "wurt", name: "Wurt", rarity: "ultra", icon: "Wu", desc: "Captures leave tentacles." },
+    { id: "wendy", name: "Wendy", rarity: "legendary", icon: "Wd", desc: "Use: haunt one piece for 7 turns." },
+    { id: "wx78", name: "WX-78", rarity: "legendary", icon: "WX", desc: "Use: steal your opponent's next non-checking turn." },
+    { id: "maxwell", name: "Maxwell", rarity: "legendary", icon: "Mx", desc: "Use: apply Survival sanity pressure." },
+    { id: "wanda", name: "Wanda", rarity: "legendary", icon: "Wd", desc: "Use: make your king move like a non-capturing queen." }
+  ];
 
   function clone(value) {
     return value == null ? value : JSON.parse(JSON.stringify(value));
@@ -349,9 +390,10 @@
       .cu-progress-tab, .cu-progress-close { border: 1px solid rgba(148,163,184,0.25); border-radius: 8px; background: rgba(148,163,184,0.12); color: #fff; padding: 9px 12px; cursor: pointer; font-weight: 800; }
       .cu-progress-tab.active { background: #38bdf8; color: #04111c; }
       .cu-progress-list { max-height: min(580px, calc(100vh - 260px)); overflow: auto; display: grid; gap: 10px; }
-      .cu-ach-row, .cu-stat-row { border: 1px solid rgba(148,163,184,0.18); border-radius: 10px; background: rgba(15,23,42,0.72); padding: 12px; display: grid; gap: 4px; }
+      .cu-ach-row, .cu-stat-row, .cu-joker-row { border: 1px solid rgba(148,163,184,0.18); border-radius: 10px; background: rgba(15,23,42,0.72); padding: 12px; display: grid; gap: 4px; }
       .cu-ach-row.unlocked { border-color: rgba(56,189,248,0.38); background: rgba(14,165,233,0.12); }
       .cu-ach-title { display: flex; align-items: center; gap: 10px; font-weight: 900; }
+      .cu-joker-title { display: flex; align-items: center; gap: 10px; font-weight: 900; color: #fde68a; }
       .cu-ach-meta, .cu-stat-meta { color: rgba(226,232,240,0.62); font-size: 0.78rem; }
       .cu-progress-toast { position: fixed; right: 22px; bottom: 22px; z-index: 10000; display: grid; grid-template-columns: auto 1fr; gap: 0 10px; min-width: 250px; padding: 13px 15px; border: 1px solid rgba(56,189,248,0.45); border-radius: 12px; background: rgba(8,17,31,0.96); color: #fff; box-shadow: 0 16px 48px rgba(0,0,0,0.48); transform: translateY(16px); opacity: 0; transition: 180ms ease; }
       .cu-progress-toast.show { transform: translateY(0); opacity: 1; }
@@ -376,10 +418,11 @@
         </div>
         <div class="cu-progress-body">
           <div class="cu-progress-tools">
-            <input id="cuProgressSearch" type="search" placeholder="Search achievements or stats">
+            <input id="cuProgressSearch" type="search" placeholder="Search achievements, stats, or cards">
             <div class="cu-progress-tabs">
               <button class="cu-progress-tab active" type="button" data-tab="achievements">Achievements</button>
               <button class="cu-progress-tab" type="button" data-tab="stats">Stats</button>
+              <button class="cu-progress-tab" type="button" data-tab="jokers">Joker Deck</button>
             </div>
           </div>
           <div class="cu-progress-filters" id="cuProgressFilters">
@@ -435,13 +478,13 @@
   function attachButton() {
     ensureModal();
     if (document.getElementById("cuProgressOpen")) return;
-    const anchor = document.getElementById("achOpenBtn") || document.getElementById("newGameBtn");
+    const anchor = document.getElementById("newGameBtn") || document.getElementById("achOpenBtn");
     if (!anchor || !anchor.parentElement) return;
     const button = document.createElement("button");
     button.id = "cuProgressOpen";
     button.className = "cu-progress-open";
     button.type = "button";
-    button.title = "Global achievements and stats";
+    button.title = "Global progress, stats, and Joker deck";
     button.textContent = "📊";
     button.addEventListener("click", openModal);
     anchor.insertAdjacentElement("afterend", button);
@@ -466,6 +509,34 @@
     if (variants.length === 0) return "Standard";
     const isStandardOnly = variants.every((v) => v === "standard" || v === "chess960");
     return isStandardOnly ? "Standard" : "Variants";
+  }
+
+  function balatroDeckRows(search) {
+    const liveDeck = window.ChessUltimateBalatroDeck || {};
+    const jokers = Array.isArray(liveDeck.jokers) && liveDeck.jokers.length ? liveDeck.jokers : FALLBACK_JOKER_DECK;
+    const luck = Array.isArray(liveDeck.luck) ? liveDeck.luck : [];
+    const pieces = liveDeck.pieces
+      ? Object.values(liveDeck.pieces).map((info) => ({
+        name: `${info.name} Card`,
+        rarity: "piece",
+        icon: info.rank || "",
+        desc: info.desc || "Piece movement card."
+      }))
+      : Object.entries(PIECE_NAMES).map(([type, name]) => ({
+        name: `${name} Card`,
+        rarity: "piece",
+        icon: type.toUpperCase(),
+        desc: `Allows a ${name.toLowerCase()} move.`
+      }));
+    return [
+      ...jokers.map((card) => ({ ...card, bucket: "Joker" })),
+      ...luck.map((card) => ({ ...card, bucket: "Luck" })),
+      ...pieces.map((card) => ({ ...card, bucket: "Piece" }))
+    ].filter((card) => {
+      if (!search) return true;
+      const hay = `${card.name} ${card.rarity} ${card.bucket} ${card.desc}`.toLowerCase();
+      return hay.includes(search);
+    });
   }
 
   function renderOpenModal() {
@@ -514,6 +585,16 @@
         </div>`;
       });
       list.innerHTML = rows.join("") || `<div class="cu-stat-row">No achievements match those filters.</div>`;
+      return;
+    }
+
+    if (activeTab === "jokers") {
+      const rows = balatroDeckRows(search).map((card) => `<div class="cu-joker-row">
+        <div class="cu-joker-title"><span>${card.icon || "J"}</span><span>${card.name}</span></div>
+        <div>${card.desc || ""}</div>
+        <div class="cu-stat-meta">${card.bucket} • ${card.rarity || "common"}</div>
+      </div>`);
+      list.innerHTML = rows.join("") || `<div class="cu-stat-row">No cards match that search.</div>`;
       return;
     }
 

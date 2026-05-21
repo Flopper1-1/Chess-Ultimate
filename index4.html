@@ -2018,6 +2018,7 @@
 
   /* ── Achievement gallery button ── */
   .ach-btn {
+    display: none !important;
     background: rgba(8,18,4,0.88);
     border: 1px solid rgba(74,157,60,0.4);
     color: #4a9d3c; font-size: 0.75rem; font-weight: 700;
@@ -2206,7 +2207,7 @@
           <input id="musicVolSlider" type="range" min="0" max="100" value="40" title="Music volume" class="music-vol" />
         </div>
       </div>
-      <p>Capture pieces to earn XP. Reach 50 / 100 / 150 XP to level up your king. Warriors, Mages, and Rangers each have special class combos. Annotations: <b>!!</b> brilliant, <b>!</b> strong, <b>?!</b> inaccuracy, <b>?</b> mistake, <b>??</b> blunder.</p>
+      <p>Capture pieces to earn XP. Reach 50 / 100 / 150 XP to level up your king. Warriors, Mages, and Rangers each have special class combos. Annotations: <b>!!</b> brilliant, <b>!</b> strong, <b>?!</b> inaccuracy, <b>?</b> mistake, <b>??</b> blunder, <b>(#)</b> win, <b>(-)</b> only move.</p>
     </header>
 
     <section class="controls">
@@ -2216,9 +2217,9 @@
             <span>Bot Elo</span>
             <output id="eloValue">200</output>
           </div>
-          <input id="eloSlider" type="range" min="200" max="3000" step="50" value="200" />
+          <input id="eloSlider" type="range" min="200" max="3000" step="50" value="200" disabled />
         </div>
-        <div class="select-row">
+        <div class="select-row" style="display:none;">
           <label for="gameModeSelect">Game Mode</label>
           <select id="gameModeSelect" class="variant-select">
             <option value="bot">Vs Bot</option>
@@ -2254,8 +2255,8 @@
             <input type="checkbox" id="cinematicFxToggle" checked />
             Cinematic FX
           </label>
-          <label class="toggle-chip">
-            <input type="checkbox" id="autoRotateToggle" checked />
+          <label class="toggle-chip" style="display:none;">
+            <input type="checkbox" id="autoRotateToggle" />
             Auto-Rotate Board (Multiplayer)
           </label>
         </div>
@@ -2369,7 +2370,7 @@
         </div>
         <div class="review-note" id="reviewNote" style="display:none;"></div>
         <div class="legend">
-          <div><b>Symbols:</b> <b>!!</b> brilliant, <b>!</b> strong, <b>?!</b> inaccuracy, <b>?</b> mistake, <b>??</b> blunder.</div>
+          <div><b>Symbols:</b> <b>!!</b> brilliant, <b>!</b> strong, <b>?!</b> inaccuracy, <b>?</b> mistake, <b>??</b> blunder, <b>(#)</b> win, <b>(-)</b> only move.</div>
           <div>Annotations are estimated by comparing the played move to the engine's best candidate at the current analysis depth.</div>
           <div style="margin-top:6px;"><b>Plan:</b> Right-click drag = arrow &nbsp;|&nbsp; Right-click square = highlight &nbsp;|&nbsp; Shift+drag/click same. Left-click clears.</div>
         </div>
@@ -2547,7 +2548,7 @@
        Void corners: rows 0-2 × cols 0-2 and 11-13, same for rows 11-13
        ═══════════════════════════════════════════════════════════ */
     const FP_SIZE   = 14;
-    const FP_COLORS = ["r", "b", "y", "g"];
+    const FP_COLORS = ["b", "g", "r", "y"];
     const FP_NAMES  = { r: "Red", b: "Blue", y: "Yellow", g: "Green" };
 
     function fp4idx(row, col) { return row * FP_SIZE + col; }
@@ -2949,7 +2950,7 @@
       variant: "standard",
       gameMode: "bot",
       cinematicFx: true,
-      autoRotateMultiplayer: true,
+      autoRotateMultiplayer: false,
       selectedSquare: null,
       selectedDropPiece: null,
       playerColor: "w",
@@ -3173,6 +3174,7 @@
         highestTierDefeated: 0,
         pendingPlacement: false,
       };
+      if (ui.trRunPanel) ui.trRunPanel.style.display = "grid";
       trResetOnNewGame(false);
       trStartRunLevel();
     }
@@ -3575,6 +3577,7 @@
     function trStartRunLevel() {
       const run = state_tr.run;
       if (!run) return;
+      if (ui.trRunPanel) ui.trRunPanel.style.display = "grid";
       run.shopOpen = false;
       run.resolvedLevel = false;
       run.boss = trCurrentBoss();
@@ -3620,7 +3623,7 @@
     function trRenderRunPanel() {
       const run = state_tr.run;
       if (!ui.trRunPanel) return;
-      ui.trRunPanel.style.display = run && state.gameMode === "bot" ? "grid" : "none";
+      ui.trRunPanel.style.display = run ? "grid" : "none";
       enforceTerrariaModeLock();
       if (!run) return;
       ui.trRunLevel.textContent = `Game ${run.level}`;
@@ -5450,6 +5453,13 @@
         ui.autoRotateToggle.checked = false;
         ui.autoRotateToggle.disabled = true;
       }
+      if (ui.eloSlider) {
+        const lockedElo = state_tr.run && Number(state_tr.run.botElo) ? Number(state_tr.run.botElo) : Number(ui.eloSlider.value || 1200);
+        ui.eloSlider.value = String(lockedElo);
+        ui.eloSlider.disabled = true;
+        ui.eloSlider.title = "Terraria Chess locks bot ELO to the current run.";
+        if (ui.eloValue) ui.eloValue.textContent = String(lockedElo);
+      }
       p2pShowPanel(false);
     }
 
@@ -5512,7 +5522,7 @@
       let backBlack = ["r", "n", "b", "q", "k", "b", "n", "r"];
       let backWhite = ["R", "N", "B", "Q", "K", "B", "N", "R"];
 
-      if (variant === "chess960") {
+      if (variant === "chess960" || variant === "setup_chess") {
         backBlack = chess960BackRank();
         backWhite = backBlack.map((piece) => piece.toUpperCase());
       } else if (variant === "checkers_vs_chess") {
@@ -5526,7 +5536,7 @@
         }
       }
 
-      if (variant === "chess960") {
+      if (variant === "chess960" || variant === "setup_chess") {
         for (let f = 0; f < 8; f += 1) {
           board[f] = backBlack[f];
           board[8 + f] = "p";
@@ -5552,7 +5562,7 @@
       const whiteRookKing = whiteRooksSorted.find((sq) => sq > whiteKingStart) ?? whiteRooksSorted[whiteRooksSorted.length - 1];
       const blackRookQueen = blackRooksSorted.find((sq) => sq < blackKingStart) ?? blackRooksSorted[0];
       const blackRookKing = blackRooksSorted.find((sq) => sq > blackKingStart) ?? blackRooksSorted[blackRooksSorted.length - 1];
-      const canCastle = variant !== "antichess" && variant !== "checkers_vs_chess";
+      const canCastle = variant !== "antichess" && variant !== "checkers_vs_chess" && variant !== "setup_chess";
 
       return {
         board,
@@ -6719,6 +6729,9 @@
       if (legalMoves.length === 0) {
         return { symbol: "", label: "", cpLoss: 0 };
       }
+      if (legalMoves.length === 1 && sameMove(legalMoves[0], move)) {
+        return { symbol: "(-)", label: "Only move", cpLoss: 0 };
+      }
 
       const mover = game.position.turn;
       const beforeMaterial = materialBalanceFor(game, mover);
@@ -6755,7 +6768,12 @@
 
       const isBrilliantSac = gaveMaterial >= 250 && cpLoss <= 35;
       const isForcingMate = gameOverStatus.over && gameOverStatus.result.includes("checkmate") && cpLoss <= 20;
+      const moverName = mover === "w" ? "White" : "Black";
+      const isWinningMove = gameOverStatus.over && String(gameOverStatus.result || "").includes(`${moverName} wins`);
 
+      if (isWinningMove) {
+        return { symbol: "(#)", label: "Winning move", cpLoss };
+      }
       if (isBrilliantSac || isForcingMate) {
         return { symbol: "!!", label: "Brilliant", cpLoss };
       }
@@ -6850,6 +6868,10 @@
 
     function annotationColor(annotation) {
       switch (annotation.symbol) {
+        case "(#)":
+          return "var(--ann-brilliant)";
+        case "(-)":
+          return "var(--ann-interesting)";
         case "!!":
           return "var(--ann-brilliant)";
         case "!":
@@ -7992,7 +8014,43 @@
       }
     }
 
-    async function playFourPlayerMove(move) {
+    function chooseFourPlayerBotMove(game) {
+      const moves = game ? game.generateLegalMoves() : [];
+      if (!moves.length) return null;
+      const values = { P: 1, N: 3, B: 3, R: 5, Q: 9, K: 100 };
+      return moves
+        .map((move) => ({
+          move,
+          score: (move.captured ? values[fp4type(move.captured)] || 0 : 0) * 100
+            + (move.promotion ? 25 : 0)
+            + Math.random()
+        }))
+        .sort((a, b) => b.score - a.score)[0].move;
+    }
+
+    async function queueFourPlayerBotMove() {
+      if (!isBotMode() || !isFourPlayerVariant() || state.botThinking || state.moveInFlight) return;
+      const game = state.game;
+      if (!game || game.isGameOver() || game.turn === state.playerColor) return;
+      state.botThinking = true;
+      ui.statusText.textContent = `${FP_NAMES[game.turn]} bot is thinking...`;
+      await delay(BOT_THINK_MS);
+      if (!isBotMode() || !isFourPlayerVariant() || state.game !== game || game.isGameOver() || game.turn === state.playerColor) {
+        state.botThinking = false;
+        renderAll();
+        return;
+      }
+      const move = chooseFourPlayerBotMove(game);
+      if (move) await playFourPlayerMove(move, true);
+      state.botThinking = false;
+      renderAll();
+      if (!game.isGameOver() && game.turn !== state.playerColor) {
+        await delay(MOVE_GAP_MS);
+        queueFourPlayerBotMove();
+      }
+    }
+
+    async function playFourPlayerMove(move, fromBot = false) {
       const game = state.game;
       if (!game || state.moveInFlight) return;
       state.moveInFlight = true;
@@ -8024,6 +8082,10 @@
         }
       } finally {
         state.moveInFlight = false;
+      }
+      if (!fromBot && isBotMode() && isFourPlayerVariant()) {
+        await delay(MOVE_GAP_MS);
+        queueFourPlayerBotMove();
       }
     }
 
@@ -8420,6 +8482,7 @@
     }
 
     function renderVariantNote() {
+      if (!ui.variantNote) return;
       if (state.gameMode === "bot") {
         ui.variantNote.textContent = "Terraria roguelike uses standard chess only. Build armies through the shop.";
         return;
@@ -8794,7 +8857,7 @@
       state.playerColor = data.playerColor || "w";
       state.botColor = data.botColor || oppositeColor(state.playerColor);
       state.orientation = data.orientation || state.playerColor;
-      state.autoRotateMultiplayer = data.autoRotateMultiplayer !== false;
+      state.autoRotateMultiplayer = data.autoRotateMultiplayer === true;
       state.cinematicFx = data.cinematicFx !== false;
       state.initialPosition = cloneSaveData(data.initialPosition || null);
       state.reviewPly = Number.isInteger(data.reviewPly) ? data.reviewPly : null;
@@ -8926,7 +8989,7 @@
     }
 
     function isFourPlayerVariant() {
-      return state.variant === "four_player_teams" || state.variant === "four_player_ffa";
+      return state.variant === "four_player_teams" || state.variant === "four_player_ffa" || state.variant === "chaturaji";
     }
 
     function isBughouseVariant() {
@@ -8943,7 +9006,7 @@
       state.unsupportedMode = !variantCfg.supported;
 
       if (isFourPlayerVariant()) {
-        state.game = new FourPlayerGame(state.variant);
+        state.game = new FourPlayerGame(state.variant === "chaturaji" ? "four_player_ffa" : state.variant);
       } else if (isBughouseVariant()) {
         state.game = new BughouseGame();
       } else {
@@ -8968,6 +9031,11 @@
         trResetOnNewGame();
       }
       setPlayersFromSelection(selectedSideOption());
+      if (isFourPlayerVariant()) {
+        state.playerColor = "b";
+        state.botColor = "";
+        state.orientation = "w";
+      }
       if (isLocalMultiplayerMode()) {
         state.playerColor = state.orientation;
         state.botColor = oppositeColor(state.playerColor);
@@ -8985,7 +9053,9 @@
       renderAll();
       updateModeNote();
 
-      if (state.game && !isFourPlayerVariant() && !isBughouseVariant()
+      if (state.game && isFourPlayerVariant() && isBotMode() && state.game.turn !== state.playerColor) {
+        queueFourPlayerBotMove();
+      } else if (state.game && !isFourPlayerVariant() && !isBughouseVariant()
           && isBotMode() && state.game.position.turn === state.botColor) {
         queueBotMove();
       }
@@ -9300,6 +9370,7 @@
       // Four-player routing
       if (isFourPlayerVariant()) {
         const color = game.turn;
+        if (isBotMode() && color !== state.playerColor) return;
         const piece = game.board[targetIndex];
         const isOwn = piece && fp4color(piece) === color;
 
@@ -9702,6 +9773,10 @@
     }
 
     ui.eloSlider.addEventListener("input", () => {
+      if (ui.eloSlider.disabled) {
+        enforceTerrariaModeLock();
+        return;
+      }
       ui.eloValue.textContent = ui.eloSlider.value;
     });
 
