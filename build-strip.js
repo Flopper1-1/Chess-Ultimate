@@ -2,6 +2,25 @@ const fs   = require("fs");
 const path = require("path");
 const { execSync } = require("child_process");
 
+function waitUntilUnlocked(filePath, timeoutMs = 30000) {
+  const start = Date.now();
+  while (Date.now() - start < timeoutMs) {
+    try {
+      const fd = fs.openSync(filePath, "r+");
+      fs.closeSync(fd);
+      return;
+    } catch (_) {
+      const elapsed = Date.now() - start;
+      if (elapsed < 2000) {
+        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 500);
+      } else {
+        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 1000);
+      }
+    }
+  }
+  throw new Error(`File still locked after ${timeoutMs}ms: ${filePath}`);
+}
+
 // Support build-out or build-fresh (used when build-out is locked by old instances).
 // CHESS_ULTIMATE_BUILD_DIR lets the release script point at a known-good build.
 let buildDir = process.env.CHESS_ULTIMATE_BUILD_DIR
@@ -12,6 +31,14 @@ if (!fs.existsSync(buildDir)) {
 }
 if (!fs.existsSync(buildDir)) {
   console.error("No build output found in build-out or build-fresh"); process.exit(1);
+}
+
+// Wait for Windows Defender / antivirus to release the asar lock
+const asarPath = path.join(buildDir, "resources", "app.asar");
+if (fs.existsSync(asarPath)) {
+  console.log("Waiting for app.asar to be released by antivirus…");
+  waitUntilUnlocked(asarPath);
+  console.log("app.asar is available.");
 }
 
 // Strip all locales except en-US
