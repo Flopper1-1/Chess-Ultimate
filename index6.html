@@ -789,6 +789,107 @@
   ::-webkit-scrollbar-thumb { background: rgba(192,57,43,0.35); border-radius: 3px; }
   ::-webkit-scrollbar-thumb:hover { background: rgba(192,57,43,0.60); }
 
+  /* ── Extra boards (Parallel Court) ── */
+  #extraBoardsWrap {
+    display: flex; flex-wrap: wrap; gap: 8px; justify-content: center;
+    margin-top: 6px;
+  }
+  .extra-board-block {
+    display: flex; flex-direction: column; align-items: center; gap: 3px;
+  }
+  .extra-board-label {
+    font-size: 0.52rem; letter-spacing: 0.12em; text-transform: uppercase;
+    color: var(--text-dim);
+  }
+  .extra-board-wrap {
+    border: 1px solid rgba(157,78,221,0.36);
+    border-radius: 5px;
+    overflow: hidden;
+    box-shadow: 0 0 10px rgba(126,34,206,0.18);
+  }
+  .mini-board {
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+  }
+  .mini-sq {
+    width: 16px; height: 16px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.6rem; line-height: 1;
+    user-select: none;
+  }
+  .mini-sq.light { background: rgba(210,178,94,0.18); }
+  .mini-sq.dark  { background: rgba(30,10,40,0.72); }
+  .mini-sq .mini-piece { color: #e8dcc8; }
+  .mini-sq .mini-piece.black { color: #8b1a1a; }
+  .extra-board-gold {
+    font-size: 0.58rem; color: var(--gold); font-weight: 700;
+  }
+
+  /* ── Balatro Pack ── */
+  #balatroPack {
+    width: 100%;
+    background:
+      linear-gradient(160deg, rgba(16,6,22,0.97) 0%, rgba(8,2,12,0.99) 100%),
+      radial-gradient(circle at 50% 0%, rgba(139,26,26,0.12), transparent 50%);
+    border: 1px solid rgba(139,26,26,0.32);
+    border-top: 1px solid rgba(216,180,254,0.16);
+    border-radius: 10px;
+    padding: 12px 14px;
+    box-shadow: inset 0 2px 12px rgba(0,0,0,0.72), 0 0 32px rgba(60,0,0,0.30);
+    display: none;
+  }
+  #balatroPack .panel-title { margin-bottom: 8px; }
+  .balatro-hand {
+    display: flex; flex-wrap: wrap; gap: 8px; justify-content: center;
+    min-height: 80px;
+  }
+  .balatro-card-idle {
+    width: 62px; border-radius: 7px;
+    background: linear-gradient(160deg, #1a0e2a 0%, #0d0615 100%);
+    border: 1px solid rgba(157,78,221,0.55);
+    box-shadow: 0 2px 10px rgba(126,34,206,0.25);
+    padding: 6px 5px 5px;
+    display: flex; flex-direction: column; gap: 3px;
+    cursor: pointer; transition: transform 0.15s, box-shadow 0.15s;
+    user-select: none; position: relative;
+  }
+  .balatro-card-idle:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 6px 18px rgba(126,34,206,0.45);
+  }
+  .balatro-card-idle .card-rarity {
+    font-size: 0.44rem; letter-spacing: 0.16em; text-transform: uppercase;
+    color: var(--violet-bright); font-weight: 700;
+  }
+  .balatro-card-idle .card-name {
+    font-size: 0.68rem; color: var(--gold-bright); font-weight: 700;
+    line-height: 1.1;
+  }
+  .balatro-card-idle .card-effect {
+    font-size: 0.52rem; color: var(--text-dim); line-height: 1.25;
+  }
+  .balatro-card-idle .card-discard-btn {
+    margin-top: 4px; width: 100%;
+    font-size: 0.52rem; padding: 3px 0;
+    background: rgba(139,26,26,0.5); border: 1px solid rgba(192,57,43,0.5);
+    border-radius: 4px; color: var(--blood-bright); cursor: pointer;
+    font-family: inherit; font-weight: 700; letter-spacing: 0.05em;
+    transition: background 0.15s;
+  }
+  .balatro-card-idle .card-discard-btn:hover {
+    background: rgba(192,57,43,0.55);
+  }
+  .hint-flash {
+    outline: 3px solid #ffe08a !important;
+    outline-offset: -2px;
+    animation: hintPulse 1.4s ease-out forwards;
+  }
+  @keyframes hintPulse {
+    0%   { outline-color: #ffe08a; box-shadow: 0 0 18px rgba(255,224,138,0.8); }
+    70%  { outline-color: rgba(255,224,138,0.4); }
+    100% { outline-color: transparent; box-shadow: none; }
+  }
+
   /* ── Responsive ── */
   @media (max-width: 900px) {
     .main-grid { grid-template-columns: 1fr; }
@@ -894,6 +995,15 @@
         <div class="speed-label">Speed</div>
         <div class="speed-name" id="speedName">Ritual Pace ✦</div>
         <input type="range" id="speedSlider" min="1" max="4" step="1" value="2" />
+      </div>
+
+      <!-- Extra boards (Parallel Court upgrade) -->
+      <div id="extraBoardsWrap"></div>
+
+      <!-- Balatro Pack (unlocked at Prestige 10) -->
+      <div id="balatroPack" class="stone-panel">
+        <div class="panel-title">🃏 Arcane Balatro Pack</div>
+        <div class="balatro-hand" id="balatroHand"></div>
       </div>
     </div>
 
@@ -1337,7 +1447,7 @@ let gold = 0;
 let goldMultiplier = 1.0;
 let prestigeCount = 0;
 
-const UPGRADES = { goldMult:0, tactics:0, pawnBonus:0, queenBonus:0, depth:0, prestige:0 };
+const UPGRADES = { goldMult:0, tactics:0, pawnBonus:0, queenBonus:0, depth:0, prestige:0, extraBoards:0 };
 const CAPTURE_GOLD = { p:5,n:15,b:15,r:25,q:45,k:100 };
 const SHOP_UPGRADES = [
   {id:"goldMult",name:"Armory",desc:"Gold from captures is multiplied by 1.5 per level.",base:80,scale:2.5},
@@ -1345,6 +1455,7 @@ const SHOP_UPGRADES = [
   {id:"pawnBonus",name:"Veteran Guard",desc:"Pawn captures are worth twice as much per level.",base:60,scale:2},
   {id:"queenBonus",name:"Iron Throne",desc:"Queen captures are worth three times as much per level.",base:150,scale:3},
   {id:"depth",name:"Ancient Tome",desc:"Both bots search one move deeper per level, up to +2.",base:300,scale:4,max:2},
+  {id:"extraBoards",name:"Parallel Court",desc:"Summon another chess court running in parallel, earning souls. Up to 5 extra boards.",base:25000,linear:25000,max:5},
   {id:"prestige",name:"Prestige",desc:"Begin the treasury anew for a permanent +20% gold multiplier.",base:1000,scale:5}
 ];
 
@@ -1363,7 +1474,11 @@ const LEDGER = {
 };
 
 function upgradeLevel(id){ return id==="prestige"?prestigeCount:(UPGRADES[id]||0); }
-function upgradeCost(def){ return Math.floor(def.base*Math.pow(def.scale,upgradeLevel(def.id))); }
+function upgradeCost(def){
+  const lvl=upgradeLevel(def.id);
+  if(def.linear) return def.base+def.linear*lvl;
+  return Math.floor(def.base*Math.pow(def.scale,lvl));
+}
 
 function applyUpgradeEffects(){
   for(const id of Object.keys(UPGRADES)) UPGRADES[id]=Math.max(0,Math.floor(Number(UPGRADES[id])||0));
@@ -1995,6 +2110,211 @@ function updateSpeed(){
   document.getElementById("speedSlider").style.background=`linear-gradient(90deg,var(--violet-bright) ${pct}%,rgba(20,10,28,0.8) ${pct}%)`;
 }
 
+// ══════════════════════════════════════════════════════
+// EXTRA BOARDS (Parallel Court upgrade)
+// ══════════════════════════════════════════════════════
+
+const _extraBoards=[]; // { game, squares, goldEl, stopFlag }
+
+function createMiniBoard(container, idx){
+  const block=document.createElement("div");
+  block.className="extra-board-block";
+  block.innerHTML=`<div class="extra-board-label">Court ${idx+2}</div>
+    <div class="extra-board-wrap"><div class="mini-board" id="miniBoard${idx}"></div></div>
+    <div class="extra-board-gold" id="miniBoardGold${idx}">✦ 0</div>`;
+  container.appendChild(block);
+
+  const boardEl=block.querySelector(`#miniBoard${idx}`);
+  const squares=[];
+  for(let sq=0;sq<64;sq++){
+    const r=Math.floor(sq/8),f=sq%8;
+    const div=document.createElement("div");
+    div.className="mini-sq "+((r+f)%2===0?"light":"dark");
+    boardEl.appendChild(div);
+    squares.push(div);
+  }
+  const goldEl=block.querySelector(`#miniBoardGold${idx}`);
+  return {squares, goldEl};
+}
+
+function renderMiniBoard(squares, game){
+  const board=game.position.board;
+  for(let sq=0;sq<64;sq++){
+    const p=board[sq];
+    if(p){
+      const glyph=PIECE_TO_UNICODE[p]||"";
+      const isW=colorOf(p)==="w";
+      squares[sq].innerHTML=`<span class="mini-piece${isW?"":" black"}">${glyph}</span>`;
+    } else {
+      squares[sq].innerHTML="";
+    }
+  }
+}
+
+async function runExtraBoardLoop(entry){
+  while(!entry.stop){
+    const game=new ChessGame();
+    while(true){
+      if(entry.stop) return;
+      if(!IDLE_STATE.running){ await delay(200); continue; }
+      await nextFrame();
+      const status=game.getGameStatus();
+      if(status.over) break;
+      const color=game.position.turn;
+      const elo=effectiveElo(color);
+      const move=await chooseBotMoveAsync(game,elo);
+      if(!move) break;
+      if(move.captured){
+        const capSq=move.enPassant?move.capturedSquare:move.to;
+        const capPiece=game.position.board[capSq];
+        if(capPiece){
+          const pt=pieceType(capPiece);
+          const earned=captureGoldValue(pt);
+          addGold(earned);
+          entry.totalGold=(entry.totalGold||0)+earned;
+          if(entry.goldEl) entry.goldEl.textContent="✦ "+fmtNum(entry.totalGold);
+        }
+      }
+      game.applyMove(move);
+      if(entry.squares) renderMiniBoard(entry.squares, game);
+      await delay(SPEED_DELAYS[IDLE_STATE.speed]);
+    }
+    await delay(800);
+  }
+}
+
+function launchExtraBoard(idx){
+  const wrap=document.getElementById("extraBoardsWrap");
+  if(!wrap) return;
+  const {squares, goldEl}=createMiniBoard(wrap, idx);
+  const entry={squares, goldEl, stop:false, totalGold:0};
+  _extraBoards[idx]=entry;
+  runExtraBoardLoop(entry);
+}
+
+function initExtraBoards(){
+  const wrap=document.getElementById("extraBoardsWrap");
+  if(!wrap) return;
+  wrap.innerHTML="";
+  const count=UPGRADES.extraBoards||0;
+  for(let i=0;i<count;i++){
+    const {squares,goldEl}=createMiniBoard(wrap,i);
+    const entry={squares,goldEl,stop:false,totalGold:0};
+    _extraBoards[i]=entry;
+    runExtraBoardLoop(entry);
+  }
+}
+
+// ══════════════════════════════════════════════════════
+// BALATRO PACK (unlocked at Prestige 10)
+// ══════════════════════════════════════════════════════
+
+// Card definitions
+const BALATRO_CARDS_DEF = {
+  hint: { name:"Hint", rarity:"Uncommon", effect:"Discard to reveal the best move on the main board." }
+};
+
+// The player's hand of balatro cards; persisted in localStorage
+let _balatroHand=[];
+let _currentGame=null; // set by runIdleGame so balatro can see current game state
+
+function saveBalatroHand(){
+  try{ localStorage.setItem("idle_chess_balatro",JSON.stringify(_balatroHand)); }catch(_){}
+}
+function loadBalatroHand(){
+  try{
+    const raw=localStorage.getItem("idle_chess_balatro");
+    if(raw) _balatroHand=JSON.parse(raw);
+  }catch(_){}
+}
+
+function updateBalatroPackVisibility(){
+  const pack=document.getElementById("balatroPack");
+  if(!pack) return;
+  const unlocked=prestigeCount>=10;
+  pack.style.display=unlocked?"block":"none";
+  if(unlocked) renderBalatroHand();
+}
+
+function renderBalatroHand(){
+  const handEl=document.getElementById("balatroHand");
+  if(!handEl) return;
+  handEl.innerHTML="";
+  if(_balatroHand.length===0){
+    const empty=document.createElement("div");
+    empty.style.cssText="color:var(--text-dim);font-size:0.65rem;padding:18px 0;text-align:center;width:100%;";
+    empty.textContent="No cards in hand.";
+    handEl.appendChild(empty);
+    return;
+  }
+  for(let i=0;i<_balatroHand.length;i++){
+    const id=_balatroHand[i];
+    const def=BALATRO_CARDS_DEF[id];
+    if(!def) continue;
+    const card=document.createElement("div");
+    card.className="balatro-card-idle";
+    card.innerHTML=`
+      <div class="card-rarity">${def.rarity}</div>
+      <div class="card-name">${def.name}</div>
+      <div class="card-effect">${def.effect}</div>
+      <button class="card-discard-btn" type="button">Discard</button>`;
+    card.querySelector(".card-discard-btn").addEventListener("click",()=>discardBalatroCard(i));
+    handEl.appendChild(card);
+  }
+}
+
+function discardBalatroCard(idx){
+  const id=_balatroHand[idx];
+  _balatroHand.splice(idx,1);
+  saveBalatroHand();
+  if(id==="hint") activateHint();
+  renderBalatroHand();
+}
+
+function activateHint(){
+  if(!_currentGame||_currentGame.getGameStatus().over) return;
+  const legalMoves=_currentGame.generateLegalMoves();
+  if(!legalMoves.length) return;
+  // Pick the best move for whichever side is to move
+  const color=_currentGame.position.turn;
+  let bestMove=legalMoves[0];
+  let bestScore=-Infinity;
+  for(const mv of legalMoves){
+    const undo=_currentGame.applyMove(mv);
+    const score=evaluatePosition(_currentGame);
+    _currentGame.undoMove(undo);
+    const s=color==="w"?score:-score;
+    if(s>bestScore){ bestScore=s; bestMove=mv; }
+  }
+  // Flash from-square and to-square on main board
+  [bestMove.from, bestMove.to].forEach(sq=>{
+    const el=_squares[sq];
+    if(!el) return;
+    el.classList.remove("hint-flash");
+    void el.offsetWidth;
+    el.classList.add("hint-flash");
+    setTimeout(()=>el.classList.remove("hint-flash"),1600);
+  });
+}
+
+// Award a Hint card when certain milestones are hit
+function maybeAwardBalatroCard(id){
+  if(prestigeCount<10) return;
+  _balatroHand.push(id);
+  saveBalatroHand();
+  renderBalatroHand();
+}
+
+// Award a Hint card every 5 games played (while pack is unlocked)
+let _lastHintAwardGame=0;
+function checkHintAward(){
+  if(prestigeCount<10) return;
+  if(IDLE_STATE.gameCount>0&&IDLE_STATE.gameCount%5===0&&IDLE_STATE.gameCount!==_lastHintAwardGame){
+    _lastHintAwardGame=IDLE_STATE.gameCount;
+    maybeAwardBalatroCard("hint");
+  }
+}
+
 let _upgradeEls={};
 
 function initShop(){
@@ -2034,7 +2354,7 @@ function updateShop(){
     const level=upgradeLevel(def.id);
     const cost=upgradeCost(def);
     const maxed=def.max!==undefined&&level>=def.max;
-    els.level.textContent=def.id==="prestige"?"Rank "+level:"Level "+level;
+    els.level.textContent=def.id==="prestige"?"Rank "+level:def.id==="extraBoards"?(level===0?"No extras":level+" extra board"+(level>1?"s":"")):"Level "+level;
     els.button.disabled=maxed||gold<cost;
     els.button.classList.toggle("affordable",!maxed&&gold>=cost);
     els.button.textContent=maxed?"Maxed":"Buy ✦ "+fmtNum(cost);
@@ -2053,9 +2373,11 @@ function buyUpgrade(id){
     for(const key of Object.keys(UPGRADES)) UPGRADES[key]=0;
     prestigeCount++;
     UPGRADES.prestige=prestigeCount;
+    updateBalatroPackVisibility();
   } else {
     gold-=cost;
     UPGRADES[id]++;
+    if(id==="extraBoards") launchExtraBoard(UPGRADES.extraBoards-1);
   }
 
   applyUpgradeEffects();
@@ -2083,6 +2405,8 @@ function stopAndLeave(nav){
   IDLE_STATE.running=false;
   if(IDLE_STATE._resumeResolve){ IDLE_STATE._resumeResolve(); IDLE_STATE._resumeResolve=null; }
   _searchDeadline=1;
+  // Stop all extra board loops
+  for(const entry of _extraBoards) if(entry) entry.stop=true;
   saveLedger();
   // Kill audio so it doesn't bleed into the launcher
   if(_choirGain && _audioCtx) _choirGain.gain.setTargetAtTime(0, _audioCtx.currentTime, 0.05);
@@ -2097,6 +2421,7 @@ async function runIdleGame(){
   hideBanner();
 
   const game=new ChessGame();
+  _currentGame=game;
 
   while(true){
     if(!IDLE_STATE.running) await waitForResume();
@@ -2174,6 +2499,7 @@ async function runIdleGame(){
   else { IDLE_STATE.whiteElo=Math.max(400,IDLE_STATE.whiteElo-1); IDLE_STATE.blackElo=Math.max(400,IDLE_STATE.blackElo-1); }
 
   IDLE_STATE.gameCount++;
+  checkHintAward();
   document.getElementById("lastResult").textContent=result;
   document.getElementById("moveStatus").textContent=`Game ended · ${moves} moves`;
 
@@ -2227,8 +2553,16 @@ document.getElementById("btnReset").addEventListener("click",()=>{
   IDLE_STATE.gameCount=0; IDLE_STATE.moveCount=0;
   gold=0; prestigeCount=0;
   for(const key of Object.keys(UPGRADES)) UPGRADES[key]=0;
+  _balatroHand=[];
+  _lastHintAwardGame=0;
+  try{ localStorage.removeItem("idle_chess_balatro"); }catch(_){}
+  for(const e of _extraBoards) if(e) e.stop=true;
+  _extraBoards.length=0;
+  const wrap=document.getElementById("extraBoardsWrap");
+  if(wrap) wrap.innerHTML="";
   applyUpgradeEffects();
   setGold(0);
+  updateBalatroPackVisibility();
   saveLedger(); updateHeader(); updateLedger(); updateResults(); updateShop();
 });
 
@@ -2247,6 +2581,7 @@ document.getElementById("speedSlider").addEventListener("input",e=>{
 
 // ── Init ──
 loadLedger();
+loadBalatroHand();
 initBoard();
 initLedger();
 initShop();
@@ -2256,6 +2591,8 @@ updateLedger();
 updateResults();
 updateSpeed();
 document.getElementById("speedSlider").value=IDLE_STATE.speed;
+initExtraBoards();
+updateBalatroPackVisibility();
 
 // Render a static starting board while first game loads
 renderBoard(new ChessGame());
