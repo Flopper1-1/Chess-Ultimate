@@ -315,13 +315,15 @@
     .variant-panel {
       display: none;
       position: absolute;
-      left: 0; right: 0;
+      left: 0;
+      min-width: 340px;
       top: calc(100% + 6px);
       z-index: 80;
-      border: 1px solid rgba(56,189,248,0.22);
+      border: 1px solid rgba(56,189,248,0.28);
       border-radius: 10px;
-      background: rgba(6,10,22,0.98);
-      box-shadow: 0 18px 48px rgba(0,0,0,0.65);
+      background: rgba(6,10,22,0.99);
+      box-shadow: 0 20px 60px rgba(0,0,0,0.75);
+      overflow: visible;
     }
     .variant-picker.open .variant-panel { display: block; }
     .variant-panel-search {
@@ -348,13 +350,16 @@
     .variant-tab.active { color: #7dd3fc; border-bottom-color: #7dd3fc; }
     .variant-tab:hover { color: #e2e8f0; }
     .variant-list {
-      max-height: 220px; overflow-y: auto;
-      scrollbar-width: thin; scrollbar-color: rgba(56,189,248,0.3) transparent;
+      max-height: 300px; overflow-y: scroll;
+      scrollbar-width: thin; scrollbar-color: rgba(56,189,248,0.4) rgba(15,23,42,0.5);
     }
+    .variant-list::-webkit-scrollbar { width: 6px; }
+    .variant-list::-webkit-scrollbar-track { background: rgba(15,23,42,0.5); border-radius: 3px; }
+    .variant-list::-webkit-scrollbar-thumb { background: rgba(56,189,248,0.4); border-radius: 3px; }
     .variant-category { display: none; }
     .variant-item {
       display: flex; align-items: center; justify-content: space-between;
-      padding: 7px 12px; font-size: 0.82rem; cursor: pointer;
+      padding: 8px 14px; font-size: 0.85rem; cursor: pointer;
       color: var(--text); gap: 8px;
       transition: background 0.12s;
     }
@@ -369,21 +374,21 @@
     }
     .variant-tag-new { background: rgba(251,113,133,0.18); color: #fda4af; }
     .variant-merge-row {
-      display: none; padding: 6px 10px 8px;
-      border-top: 1px solid rgba(56,189,248,0.1);
-      gap: 5px; flex-wrap: wrap;
+      display: none; padding: 8px 12px 10px;
+      border-top: 1px solid rgba(56,189,248,0.15);
+      gap: 6px; flex-wrap: wrap;
     }
     .variant-picker.has-mods .variant-merge-row { display: flex; }
     .variant-merge-label {
       font-size: 0.6rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase;
-      color: rgba(56,189,248,0.6); width: 100%; margin-bottom: 3px;
+      color: rgba(56,189,248,0.6); width: 100%; margin-bottom: 4px;
     }
     .variant-merge-chip {
-      font-size: 0.72rem; padding: 3px 9px; border-radius: 99px; cursor: pointer;
+      font-size: 0.74rem; padding: 4px 11px; border-radius: 99px; cursor: pointer;
       border: 1px solid rgba(56,189,248,0.3); background: rgba(15,23,42,0.7);
       color: rgba(148,163,184,0.8); font-family: inherit; transition: all 0.12s;
     }
-    .variant-merge-chip.active { background: rgba(56,189,248,0.22); color: #7dd3fc; border-color: #7dd3fc; font-weight: 700; }
+    .variant-merge-chip.active { background: rgba(56,189,248,0.25); color: #7dd3fc; border-color: #7dd3fc; font-weight: 700; }
 
     .select-row {
       display: grid;
@@ -903,10 +908,10 @@
     /* Petrified stone squares */
     .piece-glyph[data-piece="X"],
     .piece-glyph[data-piece="x"] {
-      color: #94a3b8 !important;
-      filter: drop-shadow(0 0 4px rgba(148,163,184,0.6));
-      font-size: 90%;
-      opacity: 0.85;
+      color: #cbd5e1 !important;
+      filter: drop-shadow(0 0 6px rgba(148,163,184,0.8)) drop-shadow(0 2px 4px rgba(0,0,0,0.9)) !important;
+      font-size: 110%;
+      opacity: 1;
     }
 
     .piece-glyph[data-piece="K"] .piece-weapon,
@@ -4394,27 +4399,26 @@
       king_of_the_hill: "King of the Hill win",
     };
 
+    // Track active modifier set (replaces single variantModSelect)
+    let _activeMods = new Set();
+
     function updateVariantMenuLabel() {
       if (!ui.variantMenuTrigger || !ui.variantSelect) return;
       const selectedItem = document.querySelector(`.variant-item[data-value="${ui.variantSelect.value}"] .variant-item-name`);
       const baseLabel = selectedItem ? selectedItem.textContent.trim() : (VARIANT_INFO[ui.variantSelect.value]?.label || "Standard Chess");
-      const mod = ui.variantModSelect && ui.variantModSelect.value;
-      ui.variantMenuTrigger.textContent = mod ? `${baseLabel} + ${VARIANT_MOD_LABELS[mod] || mod}` : baseLabel;
+      if (_activeMods.size > 0) {
+        const modLabels = [..._activeMods].map(m => VARIANT_MOD_LABELS[m] || m).join(" + ");
+        ui.variantMenuTrigger.textContent = `${baseLabel} + ${modLabels}`;
+      } else {
+        ui.variantMenuTrigger.textContent = baseLabel;
+      }
     }
 
     function populateModifierDropdown() {
-      const base = ui.variantSelect.value || "standard";
-      const mods = VARIANT_COMBOS[base] || [];
-      const current = ui.variantModSelect.value;
-      ui.variantModSelect.innerHTML = `<option value="">+ No modifier</option>`;
-      for (const mod of mods) {
-        const opt = document.createElement("option");
-        opt.value = mod;
-        opt.textContent = `+ ${VARIANT_MOD_LABELS[mod] || mod}`;
-        if (mod === current) opt.selected = true;
-        ui.variantModSelect.appendChild(opt);
-      }
-      ui.variantModSelect.style.display = mods.length > 0 ? "" : "none";
+      // Legacy hidden select kept for engine — sync first active mod
+      if (!ui.variantModSelect) return;
+      const firstMod = _activeMods.size > 0 ? [..._activeMods][0] : "";
+      ui.variantModSelect.value = firstMod;
       updateVariantMenuLabel();
     }
 
@@ -4423,13 +4427,17 @@
     }
 
     function isVariant(name) {
-      return state.variant === name || state.variant.startsWith(name + "+") || state.variant.endsWith("+" + name);
+      return state.variant === name
+        || state.variant.startsWith(name + "+")
+        || state.variant.endsWith("+" + name)
+        || state.variant.includes("+" + name + "+");
     }
 
     function selectedVariantOption() {
       const base = ui.variantSelect.value || "standard";
-      const mod = ui.variantModSelect ? ui.variantModSelect.value : "";
-      if (mod && mod !== base) return base + "+" + mod;
+      if (_activeMods.size > 0) {
+        return base + "+" + [..._activeMods].join("+");
+      }
       return base;
     }
 
@@ -4602,11 +4610,11 @@
         this.reset();
       }
 
-      /* True when this game uses the named rule (supports "base+mod" combos) */
+      /* True when this game uses the named rule (supports "base+mod1+mod2" combos) */
       hasRule(name) {
-        return this.variant === name
-          || this.variant.startsWith(name + "+")
-          || this.variant.endsWith("+" + name);
+        if (this.variant === name) return true;
+        const parts = this.variant.split("+");
+        return parts.includes(name);
       }
 
       /* Base variant (first component) */
@@ -4898,6 +4906,7 @@
         if (this.hasRule("petrified") && wasCapture && undo.capturedPiece) {
           // The capturing piece turns to stone on the square where it made the capture.
           const stoneSq = move.enPassant ? move.capturedSquare : move.to;
+          undo.petrifiedMovingPiece = board[stoneSq]; // save the piece before stoning it
           board[stoneSq] = moverColor === "w" ? "X" : "x";
           undo.petrifiedStone = stoneSq;
         }
@@ -4937,7 +4946,12 @@
         }
 
         if (undo.petrifiedStone !== undefined) {
-          board[undo.petrifiedStone] = null;
+          // Restore the stone square: if it's the same as move.to, put the moving piece back
+          if (undo.petrifiedMovingPiece !== undefined && undo.petrifiedStone === move.to) {
+            board[move.to] = undo.petrifiedMovingPiece;
+          } else {
+            board[undo.petrifiedStone] = null;
+          }
         }
 
         if (move.dropPiece) {
@@ -5034,13 +5048,19 @@
     function buildPieceSpan(piece, isGhost) {
       const span = document.createElement("span");
       span.className = "piece-glyph";
+      const isStone = piece === "X" || piece === "x";
       const color = colorOf(piece);
-      span.classList.add(color === "w" ? "white-piece" : "black-piece");
-      span.dataset.piece = piece;
-      span.style.color = color === "w" ? "var(--light-piece)" : "var(--dark-piece)";
-      span.style.textShadow = color === "w"
-        ? "0 1px 0 rgba(15,23,42,0.8), 0 0 8px rgba(255,255,255,0.3)"
-        : "0 1px 0 rgba(248,250,252,0.3), 0 0 6px rgba(80,80,180,0.3)";
+      if (isStone) {
+        span.classList.add("stone-piece");
+        span.style.color = "#cbd5e1";
+        span.style.textShadow = "0 0 6px rgba(148,163,184,0.8), 0 2px 4px rgba(0,0,0,0.9)";
+      } else {
+        span.classList.add(color === "w" ? "white-piece" : "black-piece");
+        span.style.color = color === "w" ? "var(--light-piece)" : "var(--dark-piece)";
+        span.style.textShadow = color === "w"
+          ? "0 1px 0 rgba(15,23,42,0.8), 0 0 8px rgba(255,255,255,0.3)"
+          : "0 1px 0 rgba(248,250,252,0.3), 0 0 6px rgba(80,80,180,0.3)";
+      }
 
       const glyph = document.createElement("span");
       glyph.textContent = pieceGlyph(piece);
@@ -8755,33 +8775,39 @@
       function rebuildMergeChips() {
         const base = hiddenSelect.value || "standard";
         const mods = VARIANT_COMBOS[base] || [];
-        // remove old chips (keep label)
+        // Remove chips that are no longer valid for this base variant
+        for (const m of [..._activeMods]) {
+          if (!mods.includes(m)) _activeMods.delete(m);
+        }
         mergeRow.querySelectorAll(".variant-merge-chip").forEach(c => c.remove());
         picker.classList.toggle("has-mods", mods.length > 0);
-        const currentMod = ui.variantModSelect ? ui.variantModSelect.value : "";
         for (const mod of mods) {
           const chip = document.createElement("button");
           chip.type = "button";
-          chip.className = "variant-merge-chip" + (mod === currentMod ? " active" : "");
+          chip.className = "variant-merge-chip" + (_activeMods.has(mod) ? " active" : "");
           chip.textContent = VARIANT_MOD_LABELS[mod] || mod;
           chip.dataset.mod = mod;
-          chip.addEventListener("click", () => {
-            const wasActive = chip.classList.contains("active");
-            mergeRow.querySelectorAll(".variant-merge-chip").forEach(c => c.classList.remove("active"));
-            if (!wasActive) chip.classList.add("active");
-            if (ui.variantModSelect) ui.variantModSelect.value = wasActive ? "" : mod;
+          chip.addEventListener("click", (e) => {
+            e.stopPropagation();
+            if (_activeMods.has(mod)) {
+              _activeMods.delete(mod);
+              chip.classList.remove("active");
+            } else {
+              _activeMods.add(mod);
+              chip.classList.add("active");
+            }
             state.variant = selectedVariantOption();
             renderVariantNote();
-            updateVariantMenuLabel();
+            populateModifierDropdown();
           });
           mergeRow.appendChild(chip);
         }
-        // sync hidden select options
         populateModifierDropdown();
       }
 
       function selectVariant(value) {
         hiddenSelect.value = value;
+        _activeMods.clear();
         if (ui.variantModSelect) ui.variantModSelect.value = "";
         list.querySelectorAll(".variant-item").forEach(el => {
           el.classList.toggle("variant-selected", el.dataset.value === value);
@@ -8841,11 +8867,7 @@
       rebuildMergeChips();
       updateVariantMenuLabel();
     })();
-    ui.variantModSelect.addEventListener("change", () => {
-      state.variant = selectedVariantOption();
-      renderVariantNote();
-      updateVariantMenuLabel();
-    });
+    // variantModSelect is legacy; mods now tracked in _activeMods via chips
 
     ui.cinematicFxToggle.addEventListener("change", () => {
       state.cinematicFx = Boolean(ui.cinematicFxToggle.checked);

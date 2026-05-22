@@ -3480,23 +3480,10 @@
     // Crafting costs the player's turn and spawns the item on the king's square.
     function dsCraftItem(item, kingSq) {
       if (!dsCanCraft(item) || !state.game) return;
-      // Find a collision-free square near the king (king's sq first, then adjacent)
       const occupied = sq => DS_CRAFT.campfires[sq] || DS_CRAFT.scienceMachine === sq || DS_CRAFT.alchemyEngine === sq || DS_CRAFT.tents[sq] || DS_CRAFT.droppedItems[sq] || DS_CRAFT.telelocators.includes(sq);
-      let dest = kingSq;
-      if (occupied(dest)) {
-        const kr = Math.floor(kingSq / 8), kf = kingSq % 8;
-        outer: for (let d = 1; d <= 4; d++) {
-          for (let dr = -d; dr <= d; dr++) {
-            for (let df = -d; df <= d; df++) {
-              if (Math.abs(dr) !== d && Math.abs(df) !== d) continue;
-              const r = kr + dr, f = kf + df;
-              if (r < 0 || r > 7 || f < 0 || f > 7) continue;
-              const sq = r * 8 + f;
-              if (!occupied(sq)) { dest = sq; break outer; }
-            }
-          }
-        }
-      }
+      // If the king is standing on an already-occupied craft square, don't spawn at all
+      if (occupied(kingSq)) return;
+      const dest = kingSq;
       dsPlaceCraft(item, dest);
       dsSpendCraftTurn(item, kingSq);
       dsShowToast(`Built: ${item.replace(/_/g, " ")} on ${String.fromCharCode(97 + dest % 8)}${Math.floor(dest / 8) + 1}`, "autumn");

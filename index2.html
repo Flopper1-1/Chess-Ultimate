@@ -803,6 +803,12 @@
     .square.card-free-source {
       box-shadow: inset 0 0 0 2px rgba(34,197,94,0.45), 0 0 12px rgba(34,197,94,0.22);
     }
+    .square.card-selected-source .piece-glyph {
+      filter: drop-shadow(0 0 10px rgba(250,204,21,0.95)) drop-shadow(0 0 20px rgba(250,204,21,0.45));
+    }
+    .square.card-selected-source {
+      box-shadow: inset 0 0 0 2px rgba(250,204,21,0.7), 0 0 14px rgba(250,204,21,0.3);
+    }
     @keyframes forcedPulse {
       0%, 100% { box-shadow: inset 0 0 0 3px rgba(239,68,68,0.8), 0 0 8px rgba(239,68,68,0.3); }
       50%       { box-shadow: inset 0 0 0 3px rgba(239,68,68,1.0), 0 0 18px rgba(239,68,68,0.6); }
@@ -2375,23 +2381,55 @@
   /* ── Deck Stats modal ── */
   #deckStatsModal {
     display: none; position: fixed; inset: 0; z-index: 99998;
-    background: rgba(0,0,0,0.82); backdrop-filter: blur(6px);
-    align-items: flex-start; justify-content: center; padding-top: 5vh;
+    background: rgba(0,0,0,0.85); backdrop-filter: blur(8px);
+    align-items: flex-start; justify-content: center; padding-top: 4vh;
   }
   #deckStatsModal.open { display: flex; }
   .deck-modal-inner {
     background: linear-gradient(160deg, rgba(20,6,6,0.99), rgba(8,2,2,0.99));
-    border: 1px solid rgba(245,200,66,0.35); border-radius: 20px;
-    padding: 28px; max-width: 700px; width: 94%;
-    max-height: 86vh; display: flex; flex-direction: column; gap: 14px;
+    border: 1px solid rgba(245,200,66,0.4); border-radius: 20px;
+    padding: 28px; max-width: 760px; width: 96%;
+    max-height: 88vh; display: flex; flex-direction: column; gap: 14px;
   }
-  .deck-modal-inner h2 { color: #f5c842; font-size: 1.3rem; margin: 0; }
+  .deck-modal-header { display: flex; align-items: center; gap: 12px; }
+  .deck-modal-header h2 { color: #f5c842; font-size: 1.3rem; margin: 0; flex: 1; }
+  .deck-back-btn {
+    display: none; padding: 5px 14px; border-radius: 8px; cursor: pointer; font-weight: 700;
+    background: rgba(245,200,66,0.1); border: 1px solid rgba(245,200,66,0.3); color: #f5c842; font-size: 0.85rem;
+  }
+  .deck-back-btn:hover { background: rgba(245,200,66,0.2); }
+  .deck-back-btn.visible { display: inline-block; }
   .deck-modal-search {
     width: 100%; padding: 8px 12px; border-radius: 8px;
     border: 1px solid rgba(245,200,66,0.3); background: rgba(0,0,0,0.4);
-    color: #fdf6e3; font-size: 0.9rem; font-family: inherit;
+    color: #fdf6e3; font-size: 0.9rem; font-family: inherit; box-sizing: border-box;
   }
   .deck-modal-search:focus { outline: none; border-color: #f5c842; }
+  /* Deck list view */
+  .deck-list-view {
+    display: flex; flex-direction: column; gap: 10px; overflow-y: auto; flex: 1;
+    scrollbar-width: thin; scrollbar-color: rgba(245,200,66,0.3) transparent;
+  }
+  .deck-card {
+    border-radius: 14px; border: 1px solid rgba(245,200,66,0.25);
+    padding: 16px 20px; cursor: pointer; transition: all 0.15s;
+    display: flex; align-items: center; gap: 16px;
+    background: rgba(255,255,255,0.03);
+  }
+  .deck-card:hover { background: rgba(245,200,66,0.07); border-color: rgba(245,200,66,0.5); }
+  .deck-card.locked { opacity: 0.55; cursor: default; }
+  .deck-card.locked:hover { background: rgba(255,255,255,0.03); border-color: rgba(245,200,66,0.25); }
+  .deck-card-icon { font-size: 2rem; flex-shrink: 0; }
+  .deck-card-info { flex: 1; }
+  .deck-card-name { font-size: 1rem; font-weight: 800; color: #fdf6e3; }
+  .deck-card-meta { font-size: 0.75rem; color: rgba(255,255,255,0.45); margin-top: 2px; }
+  .deck-card-badge {
+    font-size: 0.7rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase;
+    padding: 3px 10px; border-radius: 99px;
+  }
+  .deck-card-badge.unlocked { background: rgba(134,239,172,0.18); color: #86efac; }
+  .deck-card-badge.locked { background: rgba(255,255,255,0.08); color: rgba(255,255,255,0.35); }
+  /* Card grid view (inside a deck) */
   .deck-modal-grid {
     display: grid; grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
     gap: 10px; overflow-y: auto; flex: 1;
@@ -2485,9 +2523,15 @@
 
   <div id="deckStatsModal">
     <div class="deck-modal-inner">
-      <h2>🃏 Joker Deck — All Cards</h2>
-      <input class="deck-modal-search" id="deckSearch" type="text" placeholder="Search jokers…" autocomplete="off" />
-      <div class="deck-modal-grid" id="deckGrid"></div>
+      <div class="deck-modal-header">
+        <button class="deck-back-btn" id="deckBackBtn">← Back</button>
+        <h2 id="deckModalTitle">🃏 Joker Decks</h2>
+      </div>
+      <!-- Deck list (top level) -->
+      <div class="deck-list-view" id="deckListView"></div>
+      <!-- Card grid (inside a deck) -->
+      <input class="deck-modal-search" id="deckSearch" type="text" placeholder="Search jokers…" autocomplete="off" style="display:none" />
+      <div class="deck-modal-grid" id="deckGrid" style="display:none"></div>
       <button class="deck-close" id="deckModalClose">Close</button>
     </div>
   </div>
@@ -9298,6 +9342,10 @@
       const cardFreeSources = state.cardGame
         ? new Set(legalMoves.filter((mv) => (mv.cardBypassReason || mv.cardFree) && Number.isInteger(mv.from) && mv.from >= 0).map((mv) => mv.from))
         : null;
+      // When a piece card is selected and no board square chosen yet, highlight which pieces can use it
+      const cardSelectedSources = (state.cardGame && state.cardGame.selectedCardId && state.selectedSquare == null)
+        ? new Set(legalMoves.filter((mv) => Number.isInteger(mv.from) && mv.from >= 0).map((mv) => mv.from))
+        : null;
 
       const HILL_SQUARES = new Set([27, 28, 35, 36]);
       const isKOTH = isVariant("king_of_the_hill");
@@ -9359,6 +9407,7 @@
             square.appendChild(pieceSpan);
 
             if (cardFreeSources && cardFreeSources.has(index)) square.classList.add("card-free-source");
+            if (cardSelectedSources && cardSelectedSources.has(index)) square.classList.add("card-selected-source");
             if (antichessForcedFrom && antichessForcedFrom.has(index)) square.classList.add("forced-capture");
             if (checkersForcedFrom && checkersForcedFrom.has(index)) square.classList.add("forced-capture");
 
@@ -11110,18 +11159,86 @@
 
     /* ── Deck Stats modal ── */
     (function initDeckStats() {
-      const modal = document.getElementById("deckStatsModal");
-      const grid = document.getElementById("deckGrid");
-      const searchEl = document.getElementById("deckSearch");
-      const closeBtn = document.getElementById("deckModalClose");
-      if (!modal || !grid || !searchEl || !closeBtn) return;
+      const modal      = document.getElementById("deckStatsModal");
+      const listView   = document.getElementById("deckListView");
+      const grid       = document.getElementById("deckGrid");
+      const searchEl   = document.getElementById("deckSearch");
+      const closeBtn   = document.getElementById("deckModalClose");
+      const backBtn    = document.getElementById("deckBackBtn");
+      const titleEl    = document.getElementById("deckModalTitle");
+      if (!modal || !listView || !grid || !searchEl || !closeBtn || !backBtn || !titleEl) return;
 
       const RARITY_COL = { common: "#a8a8a8", uncommon: "#4ade80", rare: "#60a5fa", ultra: "#e879f9", legendary: "#f97316" };
 
-      function renderDeckGrid(filter) {
+      const DECKS = [
+        {
+          id: "base",
+          icon: "🃏",
+          name: "Base Joker Deck",
+          desc: "The classic joker collection. Always available.",
+          unlock: null,
+          filter: def => !def.unlock
+        },
+        {
+          id: "dontstarve",
+          icon: "🌿",
+          name: "Don't Starve Deck",
+          desc: "Survivors from the wilderness. Unlock by playing Wilderness Chess.",
+          unlock: "dontstarve",
+          filter: def => def.unlock === "dontstarve"
+        }
+      ];
+
+      function isDeckUnlocked(deck) {
+        if (!deck.unlock) return true;
+        return typeof dontStarveJokersUnlocked === "function" ? dontStarveJokersUnlocked() : false;
+      }
+
+      function showDeckList() {
+        backBtn.classList.remove("visible");
+        titleEl.textContent = "🃏 Joker Decks";
+        listView.style.display = "";
+        searchEl.style.display = "none";
+        grid.style.display = "none";
+
+        listView.innerHTML = "";
+        DECKS.forEach(deck => {
+          const unlocked = isDeckUnlocked(deck);
+          const jokers = JOKER_DEFS.filter(deck.filter);
+          const card = document.createElement("div");
+          card.className = "deck-card" + (unlocked ? "" : " locked");
+          card.innerHTML = `
+            <div class="deck-card-icon">${deck.icon}</div>
+            <div class="deck-card-info">
+              <div class="deck-card-name">${deck.name}</div>
+              <div class="deck-card-meta">${jokers.length} jokers — ${deck.desc}</div>
+            </div>
+            <span class="deck-card-badge ${unlocked ? "unlocked" : "locked"}">${unlocked ? "Unlocked" : "Locked"}</span>
+          `;
+          if (unlocked) {
+            card.addEventListener("click", () => showDeckCards(deck));
+          }
+          listView.appendChild(card);
+        });
+      }
+
+      function showDeckCards(deck) {
+        backBtn.classList.add("visible");
+        titleEl.textContent = `${deck.icon} ${deck.name}`;
+        listView.style.display = "none";
+        searchEl.style.display = "";
+        grid.style.display = "";
+        searchEl.value = "";
+        renderCardGrid(JOKER_DEFS.filter(deck.filter), "");
+        setTimeout(() => searchEl.focus(), 80);
+
+        searchEl.oninput = () => renderCardGrid(JOKER_DEFS.filter(deck.filter), searchEl.value);
+      }
+
+      function renderCardGrid(jokers, filter) {
         const q = (filter || "").toLowerCase().trim();
         grid.innerHTML = "";
-        JOKER_DEFS.forEach(def => {
+        jokers.forEach(def => {
           if (q && !def.name.toLowerCase().includes(q) && !def.desc.toLowerCase().includes(q)) return;
           const el = document.createElement("div");
           el.className = "deck-entry";
@@ -11133,14 +11250,11 @@
 
       document.getElementById("deckStatsBtn").addEventListener("click", (e) => {
         e.stopPropagation();
-        searchEl.value = "";
-        renderDeckGrid("");
+        showDeckList();
         modal.classList.add("open");
-        setTimeout(() => searchEl.focus(), 80);
       });
 
-      searchEl.addEventListener("input", () => renderDeckGrid(searchEl.value));
-
+      backBtn.addEventListener("click", () => showDeckList());
       closeBtn.addEventListener("click", () => modal.classList.remove("open"));
       modal.addEventListener("click", (e) => { if (e.target === modal) modal.classList.remove("open"); });
     })();

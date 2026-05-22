@@ -2151,18 +2151,32 @@ function renderMiniBoard(squares, game){
   }
 }
 
+function chooseMiniMove(game){
+  // Lightweight greedy move selection for parallel courts (no deep search)
+  const legal=game.generateLegalMoves();
+  if(!legal.length) return null;
+  const color=game.position.turn;
+  // Prefer captures by value, then any move
+  let best=null, bestScore=-Infinity;
+  for(const m of legal){
+    let score=0;
+    if(m.captured) score=PIECE_VALUE[pieceType(m.captured)]||0;
+    // Small positional noise to vary play
+    score+=Math.random()*10;
+    if(score>bestScore){ bestScore=score; best=m; }
+  }
+  return best;
+}
+
 async function runExtraBoardLoop(entry){
   while(!entry.stop){
     const game=new ChessGame();
     while(true){
       if(entry.stop) return;
       if(!IDLE_STATE.running){ await delay(200); continue; }
-      await nextFrame();
       const status=game.getGameStatus();
       if(status.over) break;
-      const color=game.position.turn;
-      const elo=effectiveElo(color);
-      const move=await chooseBotMoveAsync(game,elo);
+      const move=chooseMiniMove(game);
       if(!move) break;
       if(move.captured){
         const capSq=move.enPassant?move.capturedSquare:move.to;
@@ -2177,9 +2191,10 @@ async function runExtraBoardLoop(entry){
       }
       game.applyMove(move);
       if(entry.squares) renderMiniBoard(entry.squares, game);
-      await delay(SPEED_DELAYS[IDLE_STATE.speed]);
+      // Extra boards run at fixed fast pace regardless of main speed
+      await delay(Math.max(30, (SPEED_DELAYS[IDLE_STATE.speed]||200)/2));
     }
-    await delay(800);
+    if(!entry.stop) await delay(500);
   }
 }
 
@@ -2368,8 +2383,13 @@ function buyUpgrade(id){
   if((def.max!==undefined&&upgradeLevel(id)>=def.max)||gold<cost){ updateShop(); return; }
 
   if(id==="prestige"){
-    if(!confirm("Prestige will reset gold and all Armoury upgrades for a permanent +20% gold multiplier. Continue?")) return;
+    if(!confirm("Prestige will reset gold, all Armoury upgrades, and all Parallel Courts for a permanent +20% gold multiplier. Continue?")) return;
     gold=0;
+    // Stop and remove all extra board loops
+    for(const e of _extraBoards) if(e) e.stop=true;
+    _extraBoards.length=0;
+    const wrap=document.getElementById("extraBoardsWrap");
+    if(wrap) wrap.innerHTML="";
     for(const key of Object.keys(UPGRADES)) UPGRADES[key]=0;
     prestigeCount++;
     UPGRADES.prestige=prestigeCount;
