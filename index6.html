@@ -791,38 +791,64 @@
 
   /* ── Extra boards (Parallel Court) ── */
   #extraBoardsWrap {
-    display: flex; flex-wrap: wrap; gap: 8px; justify-content: center;
-    margin-top: 6px;
+    display: flex; flex-wrap: wrap; gap: 12px; justify-content: center;
+    margin-top: 8px;
   }
   .extra-board-block {
-    display: flex; flex-direction: column; align-items: center; gap: 3px;
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
   }
   .extra-board-label {
-    font-size: 0.52rem; letter-spacing: 0.12em; text-transform: uppercase;
-    color: var(--text-dim);
+    font-size: 0.52rem; letter-spacing: 0.14em; text-transform: uppercase;
+    color: var(--violet-bright); font-weight: 700;
   }
   .extra-board-wrap {
-    border: 1px solid rgba(157,78,221,0.36);
-    border-radius: 5px;
+    border: 1px solid rgba(157,78,221,0.5);
+    border-radius: 6px;
     overflow: hidden;
-    box-shadow: 0 0 10px rgba(126,34,206,0.18);
+    box-shadow: 0 0 16px rgba(126,34,206,0.32), inset 0 0 8px rgba(0,0,0,0.5);
+    position: relative;
   }
   .mini-board {
     display: grid;
     grid-template-columns: repeat(8, 1fr);
+    position: relative;
   }
   .mini-sq {
-    width: 16px; height: 16px;
+    width: 22px; height: 22px;
     display: flex; align-items: center; justify-content: center;
-    font-size: 0.6rem; line-height: 1;
-    user-select: none;
+    font-size: 0.78rem; line-height: 1;
+    user-select: none; position: relative;
+    transition: background 0.15s;
   }
-  .mini-sq.light { background: rgba(210,178,94,0.18); }
-  .mini-sq.dark  { background: rgba(30,10,40,0.72); }
-  .mini-sq .mini-piece { color: #e8dcc8; }
-  .mini-sq .mini-piece.black { color: #8b1a1a; }
+  .mini-sq.light { background: rgba(210,178,94,0.22); }
+  .mini-sq.dark  { background: rgba(20,5,32,0.85); }
+  .mini-sq.mini-last-from { background: rgba(250,204,21,0.22) !important; }
+  .mini-sq.mini-last-to   { background: rgba(250,204,21,0.38) !important; }
+  .mini-sq .mini-piece {
+    color: #f0e6d0;
+    text-shadow: 0 0 6px rgba(255,255,255,0.5), 0 1px 2px rgba(0,0,0,0.9);
+    transition: transform 0.1s;
+  }
+  .mini-sq .mini-piece.black {
+    color: #c084fc;
+    text-shadow: 0 0 8px rgba(157,78,221,0.8), 0 1px 2px rgba(0,0,0,0.9);
+  }
+  @keyframes miniFlashCapture {
+    0%   { background: rgba(239,68,68,0.75); }
+    100% { background: transparent; }
+  }
+  @keyframes miniFlashMove {
+    0%   { background: rgba(250,204,21,0.6); }
+    100% { background: transparent; }
+  }
+  .mini-sq.mini-flash-capture { animation: miniFlashCapture 0.4s ease-out forwards; }
+  .mini-sq.mini-flash-move    { animation: miniFlashMove 0.35s ease-out forwards; }
   .extra-board-gold {
-    font-size: 0.58rem; color: var(--gold); font-weight: 700;
+    font-size: 0.6rem; color: var(--gold); font-weight: 700;
+    text-shadow: 0 0 6px rgba(245,200,66,0.4);
+  }
+  .extra-board-status {
+    font-size: 0.48rem; color: var(--text-dim); letter-spacing: 0.05em;
   }
 
   /* ── Balatro Pack ── */
@@ -2119,9 +2145,11 @@ const _extraBoards=[]; // { game, squares, goldEl, stopFlag }
 function createMiniBoard(container, idx){
   const block=document.createElement("div");
   block.className="extra-board-block";
-  block.innerHTML=`<div class="extra-board-label">Court ${idx+2}</div>
+  block.innerHTML=`
+    <div class="extra-board-label">Court ${idx+2}</div>
     <div class="extra-board-wrap"><div class="mini-board" id="miniBoard${idx}"></div></div>
-    <div class="extra-board-gold" id="miniBoardGold${idx}">✦ 0</div>`;
+    <div class="extra-board-gold" id="miniBoardGold${idx}">✦ 0</div>
+    <div class="extra-board-status" id="miniBoardStatus${idx}">Starting…</div>`;
   container.appendChild(block);
 
   const boardEl=block.querySelector(`#miniBoard${idx}`);
@@ -2130,56 +2158,79 @@ function createMiniBoard(container, idx){
     const r=Math.floor(sq/8),f=sq%8;
     const div=document.createElement("div");
     div.className="mini-sq "+((r+f)%2===0?"light":"dark");
+    div.dataset.base=(r+f)%2===0?"light":"dark";
     boardEl.appendChild(div);
     squares.push(div);
   }
   const goldEl=block.querySelector(`#miniBoardGold${idx}`);
-  return {squares, goldEl};
+  const statusEl=block.querySelector(`#miniBoardStatus${idx}`);
+  return {squares, goldEl, statusEl, lastFrom:-1, lastTo:-1};
 }
 
-function renderMiniBoard(squares, game){
+function renderMiniBoard(entry, game, lastFrom, lastTo){
   const board=game.position.board;
+  const squares=entry.squares;
   for(let sq=0;sq<64;sq++){
+    const el=squares[sq];
     const p=board[sq];
+    // Last-move highlight
+    el.classList.toggle("mini-last-from", sq===lastFrom);
+    el.classList.toggle("mini-last-to",   sq===lastTo);
     if(p){
-      const glyph=PIECE_TO_UNICODE[p]||"";
       const isW=colorOf(p)==="w";
-      squares[sq].innerHTML=`<span class="mini-piece${isW?"":" black"}">${glyph}</span>`;
+      el.innerHTML=`<span class="mini-piece${isW?"":" black"}">${PIECE_TO_UNICODE[p]||""}</span>`;
     } else {
-      squares[sq].innerHTML="";
+      el.innerHTML="";
     }
   }
 }
 
+function miniFlash(entry, sq, cls){
+  const el=entry.squares[sq];
+  if(!el) return;
+  el.classList.remove("mini-flash-capture","mini-flash-move");
+  void el.offsetWidth;
+  el.classList.add(cls);
+  setTimeout(()=>el.classList.remove(cls), 400);
+}
+
 function chooseMiniMove(game){
-  // Lightweight greedy move selection for parallel courts (no deep search)
   const legal=game.generateLegalMoves();
   if(!legal.length) return null;
-  const color=game.position.turn;
-  // Prefer captures by value, then any move
   let best=null, bestScore=-Infinity;
   for(const m of legal){
     let score=0;
-    if(m.captured) score=PIECE_VALUE[pieceType(m.captured)]||0;
-    // Small positional noise to vary play
-    score+=Math.random()*10;
+    if(m.captured) score=(PIECE_VALUE[pieceType(m.captured)]||0)*10;
+    if(m.promotion) score+=800;
+    score+=Math.random()*15;
     if(score>bestScore){ bestScore=score; best=m; }
   }
   return best;
 }
 
 async function runExtraBoardLoop(entry){
+  let gameCount=0;
   while(!entry.stop){
     const game=new ChessGame();
+    gameCount++;
+    if(entry.statusEl) entry.statusEl.textContent=`Game ${gameCount}`;
+    let ply=0;
+
     while(true){
       if(entry.stop) return;
       if(!IDLE_STATE.running){ await delay(200); continue; }
+
       const status=game.getGameStatus();
-      if(status.over) break;
+      if(status.over){
+        if(entry.statusEl) entry.statusEl.textContent=status.result||"Game over";
+        break;
+      }
+
       const move=chooseMiniMove(game);
       if(!move) break;
+
+      const capSq=move.enPassant?move.capturedSquare:move.to;
       if(move.captured){
-        const capSq=move.enPassant?move.capturedSquare:move.to;
         const capPiece=game.position.board[capSq];
         if(capPiece){
           const pt=pieceType(capPiece);
@@ -2187,22 +2238,32 @@ async function runExtraBoardLoop(entry){
           addGold(earned);
           entry.totalGold=(entry.totalGold||0)+earned;
           if(entry.goldEl) entry.goldEl.textContent="✦ "+fmtNum(entry.totalGold);
+          miniFlash(entry, capSq, "mini-flash-capture");
         }
+      } else {
+        miniFlash(entry, move.to, "mini-flash-move");
       }
+
       game.applyMove(move);
-      if(entry.squares) renderMiniBoard(entry.squares, game);
-      // Extra boards run at fixed fast pace regardless of main speed
-      await delay(Math.max(30, (SPEED_DELAYS[IDLE_STATE.speed]||200)/2));
+      ply++;
+      if(entry.statusEl) entry.statusEl.textContent=`Game ${gameCount} · ${ply}`;
+
+      renderMiniBoard(entry, game, move.from, move.to);
+
+      // Match main board speed exactly
+      const ms=SPEED_DELAYS[IDLE_STATE.speed]||200;
+      await delay(Math.max(30, ms));
     }
-    if(!entry.stop) await delay(500);
+
+    if(!entry.stop) await delay(800);
   }
 }
 
 function launchExtraBoard(idx){
   const wrap=document.getElementById("extraBoardsWrap");
   if(!wrap) return;
-  const {squares, goldEl}=createMiniBoard(wrap, idx);
-  const entry={squares, goldEl, stop:false, totalGold:0};
+  const {squares, goldEl, statusEl}=createMiniBoard(wrap, idx);
+  const entry={squares, goldEl, statusEl, stop:false, totalGold:0};
   _extraBoards[idx]=entry;
   runExtraBoardLoop(entry);
 }
@@ -2213,8 +2274,8 @@ function initExtraBoards(){
   wrap.innerHTML="";
   const count=UPGRADES.extraBoards||0;
   for(let i=0;i<count;i++){
-    const {squares,goldEl}=createMiniBoard(wrap,i);
-    const entry={squares,goldEl,stop:false,totalGold:0};
+    const {squares,goldEl,statusEl}=createMiniBoard(wrap,i);
+    const entry={squares,goldEl,statusEl,stop:false,totalGold:0};
     _extraBoards[i]=entry;
     runExtraBoardLoop(entry);
   }
