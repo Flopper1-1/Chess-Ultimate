@@ -1,6 +1,6 @@
 {
   "name": "chess-ultimate",
-  "version": "1.8.3",
+  "version": "1.8.4",
   "description": "Chess Ultimate — Battle Edition, Joker's Gambit, Wilderness, Terraria Chess & Kerbal Space Chess",
   "main": "main.js",
   "config": {
@@ -18,6 +18,8 @@
   },
   "devDependencies": {
     "@electron/packager": "^20.0.0",
-    "electron": "^42.1.0"
+    "@playwright/test": "^1.60.0",
+    "electron": "^42.1.0",
+    "playwright": "^1.60.0"
   }
 }

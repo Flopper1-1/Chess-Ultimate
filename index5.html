@@ -14,7 +14,7 @@
       --accent: #4a9bd4;
       --orange: #e87c2a;
       --green: #3ec870;
-      --tile: clamp(30px, min(5.8vw, 7.2vh), 62px);
+      --tile: clamp(26px, min(4.25vw, 4.55vh), 48px);
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     ::-webkit-scrollbar { width: 6px; }
@@ -184,7 +184,7 @@
     .boards-area {
       flex: 1; display: flex; flex-direction: column;
       align-items: center; justify-content: center;
-      overflow: auto; padding: 12px 10px; gap: 14px;
+      overflow: hidden; padding: 12px 10px; gap: 14px;
     }
 
     .scene-wrap {
@@ -220,15 +220,15 @@
     }
     .scene-3d {
       display: flex; flex-direction: column; align-items: center;
-      gap: 40px; transform-style: preserve-3d;
-      padding: 30px 40px 40px;
+      gap: 6px; transform-style: preserve-3d;
+      padding: 6px 18px 10px;
     }
     .board-plane {
       display: flex; flex-direction: column; align-items: center; gap: 5px;
       transform-style: preserve-3d;
     }
-    .board-plane.surface { transform: rotateX(36deg) translateZ(-50px); }
-    .board-plane.orbit   { transform: rotateX(36deg) translateZ(50px); }
+    .board-plane.surface { transform: rotateX(30deg) translateZ(-14px); }
+    .board-plane.orbit   { transform: rotateX(30deg) translateZ(14px); }
 
     .plane-label {
       font-size: .64rem; letter-spacing: .14em; text-transform: uppercase;
@@ -723,7 +723,7 @@ function orbitMoves(orbit,from,color,inertia,upgrades) {
 }
 
 // ── Game State ────────────────────────────────────────────────────
-let G=null;
+var G=null;
 const SCI_WIN=20;
 
 function newGame() {
@@ -743,8 +743,11 @@ function newGame() {
     legalOrbit: [],
     log: [],
     over: false,
+    gameOver: false,
+    gameOverMsg: "",
     botColor: "b",
   };
+  window.G = G;
   document.getElementById("goOverlay").classList.remove("show");
   renderAll(); updateUI();
   log("Mission started. Godspeed, Kerbals! You play White.");
@@ -766,6 +769,8 @@ function checkSciWin() {
 
 function gameOver(msg, playerWon) {
   G.over=true;
+  G.gameOver=true;
+  G.gameOverMsg=msg;
   document.getElementById("goTitle").textContent = playerWon?"Mission Complete! 🎉":"Mission Failed.";
   document.getElementById("goResult").textContent = msg;
   document.getElementById("goOverlay").classList.add("show");
@@ -861,7 +866,7 @@ function doSurfMove(move) {
   G.surface=nb; G.ep=newEp; clearSel();
 
   // Check check
-  if (inCheck(G.surface,opp(color),)) {
+  if (inCheck(G.surface,opp(color))) {
     sfxCheck();
     log(`${opp(color)==="w"?"White":"Black"} is in check!`);
   }
@@ -976,11 +981,12 @@ function doBotTurn() {
     } else {
       const r=applyMove(G.surface,best,G.ep);
       G.surface=r.board; G.ep=r.ep;
+      if (fp==="bK") { G.castling.bk=false; G.castling.bq=false; }
       if (fp==="bR"&&best.from===sq(0,7)) G.castling.bq=false;
       if (fp==="bR"&&best.from===sq(7,7)) G.castling.bk=false;
       if (tp) {
         let sci=0; if (inMun(best.to)) sci+=1;
-        if (sci>0) G.science[G.botColor]+=sci;
+        if (sci>0) addSci(G.botColor,sci,"Mun capture");
         sfxCapture();
         log(`Black captures at ${coordName(best.to)}`);
       } else {
@@ -1208,8 +1214,17 @@ document.getElementById("upgProbe").addEventListener("click",()=>{
 
 document.addEventListener("keydown",e=>{
   if (e.key==="Escape") { clearSel(); renderAll(); updateUI(); }
-  if ((e.key==="n"||e.key==="N")&&!G.turn===G.botColor) newGame();
+  if ((e.key==="n"||e.key==="N") && G.turn !== G.botColor) newGame();
 });
+
+window.doSurfaceMove = doSurfMove;
+window.doOrbitMove = doOrbitMove;
+window.legalMovesFrom = legalFrom;
+window.allLegal = allLegal;
+window.orbitMoves = orbitMoves;
+window.newGame = newGame;
+window.renderAll = renderAll;
+window.G = G;
 
 // ── Boot ──────────────────────────────────────────────────────────
 newGame();

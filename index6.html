@@ -2206,7 +2206,7 @@ function chooseMiniMove(game){
   let best=null, bestScore=-Infinity;
   for(const m of legal){
     let score=0;
-    if(m.captured) score=(PIECE_VALUE[pieceType(m.captured)]||0)*10;
+    if(m.captured){ const cap=m.enPassant?game.position.board[m.capturedSquare]:game.position.board[m.to]; score=(cap?PIECE_VALUE[pieceType(cap)]:0)*10; }
     if(m.promotion) score+=800;
     score+=Math.random()*15;
     if(score>bestScore){ bestScore=score; best=m; }
