@@ -5752,9 +5752,15 @@
       }
 
       getGameStatus() {
+        // King capture always wins (applies to all variants in Terraria Chess)
+        const whiteKingSq = findKingSquare(this.position.board, "w");
+        const blackKingSq = findKingSquare(this.position.board, "b");
+        if (whiteKingSq === -1) return { over: true, result: "Black wins by capturing the king." };
+        if (blackKingSq === -1) return { over: true, result: "White wins by capturing the king." };
+
         if (this.variant === "king_of_the_hill") {
-          const whiteKing = findKingSquare(this.position.board, "w");
-          const blackKing = findKingSquare(this.position.board, "b");
+          const whiteKing = whiteKingSq;
+          const blackKing = blackKingSq;
           const hill = new Set([27, 28, 35, 36]);
           if (hill.has(whiteKing)) {
             return { over: true, result: "White wins by King of the Hill." };
@@ -5776,12 +5782,10 @@
         }
 
         if (this.variant === "atomic") {
-          const whiteKing = findKingSquare(this.position.board, "w");
-          const blackKing = findKingSquare(this.position.board, "b");
-          if (whiteKing === -1) {
+          if (whiteKingSq === -1) {
             return { over: true, result: "Black wins by atomic king explosion." };
           }
-          if (blackKing === -1) {
+          if (blackKingSq === -1) {
             return { over: true, result: "White wins by atomic king explosion." };
           }
         }
