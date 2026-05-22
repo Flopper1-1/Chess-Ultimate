@@ -2167,20 +2167,26 @@ function createMiniBoard(container, idx){
   return {squares, goldEl, statusEl, lastFrom:-1, lastTo:-1};
 }
 
-function renderMiniBoard(entry, game, lastFrom, lastTo){
+function renderMiniBoard(entry, game, lastFrom, lastTo, changedSqs){
   const board=game.position.board;
   const squares=entry.squares;
-  for(let sq=0;sq<64;sq++){
+  // Only touch squares that actually changed (plus last-move highlights)
+  const toUpdate=changedSqs
+    ? new Set([...changedSqs, lastFrom, lastTo, entry._lastFrom, entry._lastTo].filter(s=>s>=0&&s<64))
+    : new Set(Array.from({length:64},(_,i)=>i));
+  entry._lastFrom=lastFrom;
+  entry._lastTo=lastTo;
+  for(const sq of toUpdate){
     const el=squares[sq];
-    const p=board[sq];
-    // Last-move highlight
     el.classList.toggle("mini-last-from", sq===lastFrom);
     el.classList.toggle("mini-last-to",   sq===lastTo);
+    const p=board[sq];
     if(p){
       const isW=colorOf(p)==="w";
-      el.innerHTML=`<span class="mini-piece${isW?"":" black"}">${PIECE_TO_UNICODE[p]||""}</span>`;
+      const want=`<span class="mini-piece${isW?"":" black"}">${PIECE_TO_UNICODE[p]||""}</span>`;
+      if(el.innerHTML!==want) el.innerHTML=want;
     } else {
-      el.innerHTML="";
+      if(el.innerHTML!=="") el.innerHTML="";
     }
   }
 }
@@ -2213,7 +2219,10 @@ async function runExtraBoardLoop(entry){
   while(!entry.stop){
     const game=new ChessGame();
     gameCount++;
+    entry._lastFrom=-1; entry._lastTo=-1;
     if(entry.statusEl) entry.statusEl.textContent=`Game ${gameCount}`;
+    // Full render for new game (all 64 squares)
+    renderMiniBoard(entry, game, -1, -1, null);
     let ply=0;
 
     while(true){
@@ -2230,25 +2239,35 @@ async function runExtraBoardLoop(entry){
       if(!move) break;
 
       const capSq=move.enPassant?move.capturedSquare:move.to;
+      let earnedGold=0;
       if(move.captured){
         const capPiece=game.position.board[capSq];
         if(capPiece){
           const pt=pieceType(capPiece);
-          const earned=captureGoldValue(pt);
-          addGold(earned);
-          entry.totalGold=(entry.totalGold||0)+earned;
+          earnedGold=captureGoldValue(pt);
+          addGold(earnedGold);
+          entry.totalGold=(entry.totalGold||0)+earnedGold;
           if(entry.goldEl) entry.goldEl.textContent="✦ "+fmtNum(entry.totalGold);
-          miniFlash(entry, capSq, "mini-flash-capture");
         }
-      } else {
-        miniFlash(entry, move.to, "mini-flash-move");
       }
+
+      // Track which squares change so renderMiniBoard doesn't nuke flash animations
+      const changedSqs=[move.from, move.to];
+      if(move.enPassant&&move.capturedSquare!=null) changedSqs.push(move.capturedSquare);
+      if(move.rookFrom!=null) changedSqs.push(move.rookFrom);
+      if(move.rookTo!=null) changedSqs.push(move.rookTo);
 
       game.applyMove(move);
       ply++;
       if(entry.statusEl) entry.statusEl.textContent=`Game ${gameCount} · ${ply}`;
 
-      renderMiniBoard(entry, game, move.from, move.to);
+      // Render changed squares first, THEN flash so animation isn't killed by innerHTML reset
+      renderMiniBoard(entry, game, move.from, move.to, changedSqs);
+      if(move.captured){
+        miniFlash(entry, capSq, "mini-flash-capture");
+      } else {
+        miniFlash(entry, move.to, "mini-flash-move");
+      }
 
       // Match main board speed exactly
       const ms=SPEED_DELAYS[IDLE_STATE.speed]||200;
