@@ -56,10 +56,10 @@ Current verification on August 9, 2026:
 
 - `npm run test:v2`: **34 passing**.
 - `npm run build:v2`: **passing**.
-- Most recent Electron suite: **nine passing scenarios**.
+- Most recent Electron suite: **12 passing scenarios**.
 - Most recent server suite: **one broad passing integration scenario**.
 - Review images and clips exist in `screenshots`, but they prove wiring and timing—not final quality.
-- The parent repository currently reports the entire `v2` folder as untracked. The first execution task is to place this baseline under version control so future work has a recoverable checkpoint.
+- Gate 0 is preserved at commit `526b4ab`. The three-way piece study is preserved separately at commit `9679248` on branch `prototype/piece-directions` so rejected directions do not remain in the production tree.
 
 ## 4. Why the current art misses the goal
 
@@ -210,6 +210,8 @@ Rules:
 
 ### Gate 0 — Protect the current baseline
 
+**Status: complete at `526b4ab`.**
+
 - Put `v2` under version control without touching original files.
 - Record the current passing core/build/Electron/server evidence and asset checksums.
 - Remove rejected AI-art experiments and temporary masters from release packaging while retaining any intentionally archived research outside production assets.
@@ -218,6 +220,8 @@ Rules:
 **Pass condition:** the current prototype can be restored exactly and all baseline commands are green from a clean checkout.
 
 ### Gate 1 — Battle art and impact benchmark
+
+**Status: benchmark implemented and recorded; visual approval remains.** The Herald direction is now the production piece kit, the Iron Cathedral is a staged board environment, and the automated benchmark covers Knight capture, Rook heavy capture/checkmate, promotion, check, and all four presentation presets. The 15.6-second acceptance recording is `review/battle-herald-acceptance.webm` (kept outside production packaging).
 
 - Write a one-page art bible: silhouettes, proportions, palette, materials, typography, VFX shapes, camera rules, and forbidden treatments.
 - Replace the current glyph-plus-line-weapon prototype with the six layered vector masters.
@@ -323,12 +327,12 @@ Rules:
 
 ## 9. Immediate work queue
 
-1. Version and freeze the current v2 baseline.
-2. Write the visual bible and produce three non-generated silhouette directions for the Pawn, Knight, and King using SVG/code primitives.
-3. Choose the strongest direction by readability at 48 px, personality, animation potential, and consistency with the original game’s visual DNA.
-4. Complete all six piece masters and the Iron Cathedral board.
-5. Build the knight capture and rook/queen mate benchmark with synchronized remastered SFX.
-6. Record Full/Fast/Reduced clips and review the still frame before approving Gate 1.
+1. **Done:** version and freeze the current v2 baseline at `526b4ab`.
+2. **Done:** write the visual bible and compare three non-generated, live Phaser piece directions.
+3. **Done:** select Herald for readability, personality, and animation potential; preserve the study only on the prototype branch.
+4. **Done:** refine all six Herald masters and rebuild the Iron Cathedral board around physical depth and contact.
+5. **Done:** build Knight capture, Rook heavy capture/checkmate, promotion, and local check benchmarks with synchronized semantic SFX.
+6. **Now:** review the Herald still frame and acceptance clip before approving Gate 1.
 7. Only after Gate 1 approval, propagate the presentation kit and resume full Classic mechanics.
 
 The current partial Classic effect-state additions may remain in the code, but no new large mechanic batch should outrun the art benchmark.

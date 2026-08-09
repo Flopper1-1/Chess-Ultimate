@@ -13,6 +13,7 @@ function loadCore(){
   return corePromise??=(async()=>{const output=await build({entryPoints:[path.join(root,"src/core/session.ts")],bundle:true,platform:"node",format:"esm",target:"node24",write:false});return import(`data:text/javascript;base64,${Buffer.from(output.outputFiles[0].contents).toString("base64")}`);})();
 }
 function stateHash(value){const text=JSON.stringify(value);let hash=2166136261;for(let index=0;index<text.length;index++){hash^=text.charCodeAt(index);hash=Math.imul(hash,16777619);}return(hash>>>0).toString(16).padStart(8,"0");}
+function keyboardMoves(page){const canvas=page.locator("canvas"),press=async(key)=>{await page.keyboard.press(key);await page.evaluate(()=>new Promise(requestAnimationFrame));},navigate=async(target)=>{const cursor=await canvas.getAttribute("data-cursor");assert.match(cursor??"",/^[a-n](?:[1-9]|1[0-4])$/);const fileDelta="abcdefghijklmn".indexOf(target[0])-"abcdefghijklmn".indexOf(cursor[0]),rankDelta=Number(target.slice(1))-Number(cursor.slice(1));for(let index=0;index<Math.abs(fileDelta);index++)await press(fileDelta>0?"ArrowRight":"ArrowLeft");for(let index=0;index<Math.abs(rankDelta);index++)await press(rankDelta>0?"ArrowUp":"ArrowDown");assert.equal(await canvas.getAttribute("data-cursor"),target,`cursor began at ${cursor}; requested file delta ${fileDelta}, rank delta ${rankDelta}`);};return async(from,to)=>{const count=await page.locator("#moveLog li").count(),sequence=Number(await canvas.getAttribute("data-sequence"));await navigate(from);await press("Enter");assert.equal(await canvas.getAttribute("data-selected"),from);await navigate(to);await press("Enter");await page.waitForFunction((expected)=>document.querySelectorAll("#moveLog li").length===expected,count+1);await page.waitForSelector(`canvas[data-sequence="${sequence+1}"]`);};}
 
 test("secure launcher opens and starts a Battle session", { timeout: 30_000 }, async () => {
   const environment = Object.fromEntries(Object.entries(process.env).filter(([name]) => name !== "ELECTRON_RUN_AS_NODE"));
@@ -84,8 +85,7 @@ test("Joker Classic identity slice resolves a Joker ritual and capture reward",{
   try{
     const page=await application.firstWindow();video=page.video();await page.evaluate((snapshot)=>window.chessUltimate.saveJson("autosave-joker-classic",{snapshot,log:[],opponent:"local"}),fixture);await page.locator('[data-id="joker-classic"] button').nth(1).click();await page.waitForSelector('#game[data-mode="joker-classic"] canvas[data-ready="true"][data-sequence="0"]');
     await page.getByRole("button",{name:"Invoke"}).click();await page.waitForSelector('.classic-reward');assert.match(await page.locator(".classic-reward").innerText(),/capture reward/i);await page.getByRole("button",{name:"Discard",exact:true}).click();await page.waitForSelector('.classic-reward',{state:"detached"});
-    await page.locator("canvas").focus();let cursor="a1";const press=(key)=>page.keyboard.press(key,{delay:20}),navigate=async(target)=>{const fileDelta="abcdefgh".indexOf(target[0])-"abcdefgh".indexOf(cursor[0]),rankDelta=Number(target[1])-Number(cursor[1]);for(let index=0;index<Math.abs(fileDelta);index++)await press(fileDelta>0?"ArrowRight":"ArrowLeft");for(let index=0;index<Math.abs(rankDelta);index++)await press(rankDelta>0?"ArrowUp":"ArrowDown");cursor=target;};
-    await navigate("e4");await press("Enter");await navigate("d5");await press("Enter");await page.waitForSelector('.classic-reward');await page.waitForSelector('canvas[data-sequence="3"]');assert.equal(await page.locator("#moveLog li").count(),1);assert.ok(await page.locator(".classic-reward .occult-card").isVisible());
+    await page.locator("canvas").focus();await keyboardMoves(page)("e4","d5");await page.waitForSelector('.classic-reward');assert.equal(await page.locator("#moveLog li").count(),1);assert.ok(await page.locator(".classic-reward .occult-card").isVisible());
     if(process.env.CLASSIC_REWARD_SCREENSHOT)await page.locator(".game-layout").screenshot({path:process.env.CLASSIC_REWARD_SCREENSHOT});if(videoTarget)await page.waitForTimeout(10_000);
   }finally{await application.close();if(videoTarget&&video){const recorded=await video.path();await rm(videoTarget,{force:true});await rename(recorded,videoTarget);}}
 });
@@ -106,7 +106,7 @@ test("Crown King victory secures a Crown and opens the next Court",{timeout:40_0
   const {openSession}=await loadCore(),fixture=openSession({mode:"crown-run",seed:19,initialFen:"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",modeOptions:{house:"ash"}}).snapshot();Object.assign(fixture.state.modeState,{court:1,encounter:3,phase:"battle",decree:"decree-debt"});fixture.checksum=stateHash(fixture.state);
   const environment=Object.fromEntries(Object.entries(process.env).filter(([name])=>name!=="ELECTRON_RUN_AS_NODE")),application=await electron.launch({args:[root],env:environment});
   try{
-    const page=await application.firstWindow();await page.evaluate((snapshot)=>window.chessUltimate.saveJson("autosave-crown-run",{snapshot,log:[],opponent:"local"}),fixture);await page.locator('[data-id="crown-run"] button').nth(1).click();await page.waitForSelector('#game[data-crown-phase="boss"] canvas[data-sequence="0"]');await page.locator("#motionSelect").selectOption("fast");await page.locator("canvas").focus();let cursor="a1";const press=(key)=>page.keyboard.press(key,{delay:18}),navigate=async(target)=>{const fileDelta="abcdefgh".indexOf(target[0])-"abcdefgh".indexOf(cursor[0]),rankDelta=Number(target[1])-Number(cursor[1]);for(let index=0;index<Math.abs(fileDelta);index++)await press(fileDelta>0?"ArrowRight":"ArrowLeft");for(let index=0;index<Math.abs(rankDelta);index++)await press(rankDelta>0?"ArrowUp":"ArrowDown");cursor=target;},move=async(from,to)=>{const count=await page.locator("#moveLog li").count();await navigate(from);await press("Enter");await navigate(to);await press("Enter");await page.waitForFunction((expected)=>document.querySelectorAll("#moveLog li").length===expected,count+1);await page.waitForSelector(`canvas[data-sequence="${count+1}"]`);};
+    const page=await application.firstWindow();await page.evaluate((snapshot)=>window.chessUltimate.saveJson("autosave-crown-run",{snapshot,log:[],opponent:"local"}),fixture);await page.locator('[data-id="crown-run"] button').nth(1).click();await page.waitForSelector('#game[data-crown-phase="boss"] canvas[data-sequence="0"]');await page.locator("#motionSelect").selectOption("fast");await page.locator("canvas").focus();const move=keyboardMoves(page);
     for(const [,from,to] of [["white","e2","e4"],["black","e7","e5"],["white","d1","h5"],["black","b8","c6"],["white","f1","c4"],["black","g8","f6"],["white","h5","f7"]])await move(from,to);await page.getByRole("button",{name:"Enter the next Court"}).waitFor();assert.equal(await page.locator('.stat:has-text("Crowns") strong').innerText(),"1");if(process.env.CROWN_VICTORY_SCREENSHOT)await page.locator(".game-layout").screenshot({path:process.env.CROWN_VICTORY_SCREENSHOT});
   }finally{await application.close();}
 });
@@ -136,7 +136,7 @@ test("legacy experiments remain packaged behind the permanent warning",{timeout:
   }finally{await application.close();}
 });
 
-test("Battle identity slice presents a local capture cinematically",{timeout:30_000},async()=>{
+test("Battle identity slice presents an authored capture and readable result",{timeout:30_000},async()=>{
   const videoTarget=process.env.BATTLE_SLICE_VIDEO,videoDir=videoTarget?path.dirname(videoTarget):undefined;if(videoDir)await mkdir(videoDir,{recursive:true});
   const environment=Object.fromEntries(Object.entries(process.env).filter(([name])=>name!=="ELECTRON_RUN_AS_NODE")),application=await electron.launch({args:[root],env:environment,recordVideo:videoDir?{dir:videoDir,size:{width:1280,height:720}}:undefined});let video;
   try{
@@ -145,14 +145,37 @@ test("Battle identity slice presents a local capture cinematically",{timeout:30_
     await page.locator("#opponentSelect").selectOption("local");
     await page.locator("#startButton").click();
     await page.waitForSelector('#game:not(.hidden) canvas[data-ready="true"][data-sequence="0"]');
-    await page.waitForTimeout(1_200);await page.locator("canvas").focus();let cursor="a1";const press=(key)=>page.keyboard.press(key,{delay:25});
-    const navigate=async(target)=>{const fileDelta="abcdefgh".indexOf(target[0])-"abcdefgh".indexOf(cursor[0]),rankDelta=Number(target[1])-Number(cursor[1]);for(let i=0;i<Math.abs(fileDelta);i++)await press(fileDelta>0?"ArrowRight":"ArrowLeft");for(let i=0;i<Math.abs(rankDelta);i++)await press(rankDelta>0?"ArrowUp":"ArrowDown");cursor=target;};
-    const move=async(from,to)=>{const count=await page.locator("#moveLog li").count();await navigate(from);await press("Enter");await navigate(to);await press("Enter");await page.waitForFunction((expected)=>document.querySelectorAll("#moveLog li").length===expected,count+1);await page.waitForSelector(`canvas[data-sequence="${count+1}"]`);};
+    await page.waitForTimeout(1_200);await page.locator("canvas").focus();const move=keyboardMoves(page);
     await move("e2","e4");assert.equal(await page.locator("#moveLog li").count(),1);
     await move("d7","d5");assert.equal(await page.locator("#moveLog li").count(),2);
-    const count=await page.locator("#moveLog li").count();await navigate("e4");await press("Enter");await navigate("d5");await press("Enter");await page.waitForFunction((expected)=>document.querySelectorAll("#moveLog li").length===expected,count+1);
-    await page.waitForSelector('#cinematicText.show[data-event="capture"]');
-    assert.equal(await page.locator("#cinematicText").innerText(),"PAWN BREAK");
+    await move("e4","d5");await page.waitForSelector('canvas[data-sequence="3"]');
+    assert.equal(await page.locator("#cinematicText.show[data-event='capture']").count(),0);
     if(process.env.BATTLE_SLICE_SCREENSHOT)await page.locator(".game-layout").screenshot({path:process.env.BATTLE_SLICE_SCREENSHOT});if(videoTarget)await page.waitForTimeout(10_000);
   }finally{await application.close();if(videoTarget&&video){const recorded=await video.path();await rm(videoTarget,{force:true});await rename(recorded,videoTarget);}}
+});
+
+test("Battle Knight capture uses the authored dive choreography",{timeout:30_000},async()=>{
+  const environment=Object.fromEntries(Object.entries(process.env).filter(([name])=>name!=="ELECTRON_RUN_AS_NODE")),application=await electron.launch({args:[root],env:environment});
+  try{
+    const page=await application.firstWindow();page.setDefaultTimeout(7_000);await page.locator('[data-id="battle"] button').first().click();await page.locator("#opponentSelect").selectOption("local");await page.locator("#startButton").click();await page.waitForSelector('#game:not(.hidden) canvas[data-sequence="0"]');await page.locator("canvas").focus();const move=keyboardMoves(page);
+    for(const [from,to] of [["g1","f3"],["d7","d5"],["e2","e3"],["d5","d4"],["f3","d4"]])await move(from,to);
+    assert.equal(await page.locator("canvas").getAttribute("data-last-choreography"),"knight-dive");if(process.env.BATTLE_KNIGHT_SCREENSHOT)await page.locator(".game-layout").screenshot({path:process.env.BATTLE_KNIGHT_SCREENSHOT});
+  }finally{await application.close();}
+});
+
+test("Battle Rook heavy capture triggers the royal checkmate finisher",{timeout:30_000},async()=>{
+  const {openSession}=await loadCore(),fixture=openSession({mode:"battle",variant:"standard",seed:1,initialFen:"k1r5/8/1K6/8/8/8/8/2R5 w - - 0 1"}).snapshot(),videoTarget=process.env.BATTLE_MATE_VIDEO,videoDir=videoTarget?path.dirname(videoTarget):undefined;if(videoDir)await mkdir(videoDir,{recursive:true});const environment=Object.fromEntries(Object.entries(process.env).filter(([name])=>name!=="ELECTRON_RUN_AS_NODE")),application=await electron.launch({args:[root],env:environment,recordVideo:videoDir?{dir:videoDir,size:{width:1280,height:720}}:undefined});let video;
+  try{
+    const page=await application.firstWindow();video=page.video();page.setDefaultTimeout(7_000);await page.evaluate((snapshot)=>window.chessUltimate.saveJson("autosave-battle",{snapshot,log:[],opponent:"local"}),fixture);await page.locator('[data-id="battle"] button').nth(1).click();await page.waitForSelector('#game:not(.hidden) canvas[data-sequence="0"]');await page.locator("canvas").focus();await keyboardMoves(page)("c1","c8");
+    assert.equal(await page.locator("canvas").getAttribute("data-last-choreography"),"rook-charge");assert.equal(await page.locator("canvas").getAttribute("data-last-finisher"),"rook-mate");await page.waitForSelector('#cinematicText.show[data-event="game-over"]');assert.equal(await page.locator("#cinematicText").innerText(),"CHECKMATE");assert.match(await page.locator("#statusText").innerText(),/checkmate/i);if(process.env.BATTLE_MATE_SCREENSHOT)await page.locator(".game-layout").screenshot({path:process.env.BATTLE_MATE_SCREENSHOT});if(videoTarget)await page.waitForTimeout(13_000);
+  }finally{await application.close();if(videoTarget&&video){const recorded=await video.path();await rm(videoTarget,{force:true});await rename(recorded,videoTarget);}}
+});
+
+test("Battle promotion and check use local authored effects in every presentation preset",{timeout:40_000},async()=>{
+  const {openSession}=await loadCore(),environment=Object.fromEntries(Object.entries(process.env).filter(([name])=>name!=="ELECTRON_RUN_AS_NODE"));
+  for(const motion of ["full","fast","low-vfx","reduced"]){
+    const fixture=openSession({mode:"battle",variant:"standard",seed:2,initialFen:"k7/6P1/1K6/8/8/8/8/8 w - - 0 1"}).snapshot(),application=await electron.launch({args:[root],env:environment});
+    try{const page=await application.firstWindow();await page.evaluate((snapshot)=>window.chessUltimate.saveJson("autosave-battle",{snapshot,log:[],opponent:"local"}),fixture);await page.locator('[data-id="battle"] button').nth(1).click();await page.waitForSelector('#game:not(.hidden) canvas[data-sequence="0"]');await page.locator("#motionSelect").selectOption(motion);await page.locator("canvas").focus();await keyboardMoves(page)("g7","g8");const canvas=page.locator("canvas");assert.equal(await canvas.getAttribute("data-motion"),motion);assert.equal(await canvas.getAttribute("data-last-promotion"),"q");assert.equal(await canvas.getAttribute("data-last-check"),motion==="reduced"?"highlight":"pulse");assert.match(await page.locator("#statusText").innerText(),/check/i);}
+    finally{await application.close();}
+  }
 });
