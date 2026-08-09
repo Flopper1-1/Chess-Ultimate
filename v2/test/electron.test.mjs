@@ -1,0 +1,158 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { mkdir, rename, rm } from "node:fs/promises";
+import { _electron as electron } from "playwright";
+import { build } from "esbuild";
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+
+let corePromise;
+function loadCore(){
+  return corePromise??=(async()=>{const output=await build({entryPoints:[path.join(root,"src/core/session.ts")],bundle:true,platform:"node",format:"esm",target:"node24",write:false});return import(`data:text/javascript;base64,${Buffer.from(output.outputFiles[0].contents).toString("base64")}`);})();
+}
+function stateHash(value){const text=JSON.stringify(value);let hash=2166136261;for(let index=0;index<text.length;index++){hash^=text.charCodeAt(index);hash=Math.imul(hash,16777619);}return(hash>>>0).toString(16).padStart(8,"0");}
+
+test("secure launcher opens and starts a Battle session", { timeout: 30_000 }, async () => {
+  const environment = Object.fromEntries(Object.entries(process.env).filter(([name]) => name !== "ELECTRON_RUN_AS_NODE"));
+  const application = await electron.launch({ args: [root], env: environment });
+  try {
+    const page = await application.firstWindow();
+    const failed=[];page.on("requestfailed",request=>failed.push(`${request.url()} ${request.failure()?.errorText}`));
+    await page.waitForSelector(".edition-card");
+    assert.equal(await page.locator(".edition-card").count(), 4);
+    assert.equal(await page.locator(".legacy-card").count(), 3);
+    const launcherScore=await page.evaluate(async()=>{
+      const response=await fetch("assets/audio/music/menu/the-crown-awaits.ogg"),context=new AudioContext();
+      const buffer=await context.decodeAudioData(await response.arrayBuffer()),channels=[];
+      for(let channel=0;channel<buffer.numberOfChannels;channel++){
+        const samples=buffer.getChannelData(channel);
+        channels.push(Math.abs(samples[0]-samples[samples.length-1]));
+      }
+      await context.close();
+      return {duration:buffer.duration,sampleRate:buffer.sampleRate,channelCount:buffer.numberOfChannels,boundaryStep:Math.max(...channels)};
+    });
+    assert.equal(launcherScore.channelCount,2);
+    assert.ok(launcherScore.sampleRate>=44_100);
+    assert.ok(Math.abs(launcherScore.duration-192)<1/48_000,`duration ${launcherScore.duration}`);
+    assert.ok(launcherScore.boundaryStep<.001,`decoded boundary ${launcherScore.boundaryStep}`);
+    const modeScores=await page.evaluate(async()=>{
+      const context=new AudioContext(),decoded=[];
+      for(const [mode,duration] of [["battle",120],["classic",48*4*60/104],["crown",144],["idle",192]])for(const file of ["atmosphere","pulse","crisis"]){const response=await fetch(`assets/audio/music/${mode}/${file}.ogg`),buffer=await context.decodeAudioData(await response.arrayBuffer());decoded.push({mode,duration:buffer.duration,expected:duration,channels:buffer.numberOfChannels});}
+      await context.close();return decoded;
+    });
+    assert.ok(modeScores.every(({duration,expected,channels})=>Math.abs(duration-expected)<1/48_000&&channels===2));
+    await page.locator('[data-id="battle"] button').first().click();
+    if(process.env.CHESS_VARIANT)await page.locator("#variantSelect").selectOption(process.env.CHESS_VARIANT);
+    await page.locator("#startButton").click();
+    await page.waitForSelector("#game:not(.hidden)");
+    await page.waitForTimeout(500);
+    assert.deepEqual(failed,[]);
+    if(process.env.CHESS_SCREENSHOT)await page.screenshot({path:process.env.CHESS_SCREENSHOT,fullPage:true});
+    assert.match(await page.locator("#statusText").innerText(), /court to move/i);
+    const bestMove = await page.evaluate(() => window.chessUltimate.bestMove(
+      "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      false,
+      100,
+      10,
+    ));
+    assert.match(bestMove, /^[a-h][1-8][a-h][1-8][qrbn]?$/);
+    const preferences = await application.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].webContents.getLastWebPreferences());
+    assert.equal(preferences.sandbox, true);
+    assert.equal(preferences.contextIsolation, true);
+    assert.equal(preferences.nodeIntegration, false);
+  } finally {
+    await application.close();
+  }
+});
+
+test("Joker Classic identity slice deals a tactile private hand",{timeout:30_000},async()=>{
+  const environment=Object.fromEntries(Object.entries(process.env).filter(([name])=>name!=="ELECTRON_RUN_AS_NODE")),application=await electron.launch({args:[root],env:environment});
+  try{
+    const page=await application.firstWindow();await page.locator('[data-id="joker-classic"] button').first().click();await page.locator("#opponentSelect").selectOption("local");await page.locator("#startButton").click();await page.waitForSelector('#game[data-mode="joker-classic"]:not(.hidden) canvas[data-ready="true"][data-sequence="0"]');
+    const cards=page.locator(".playing-card");assert.equal(await cards.count(),5);for(let index=0;index<5;index++)assert.match(await cards.nth(index).getAttribute("aria-label"),/movement card$/);
+    assert.match(await page.locator("#modePanel .eyebrow").innerText(),/your hand/i);if(process.env.CLASSIC_SLICE_SCREENSHOT)await page.screenshot({path:process.env.CLASSIC_SLICE_SCREENSHOT,fullPage:true});
+  }finally{await application.close();}
+});
+
+test("Joker Classic identity slice resolves a Joker ritual and capture reward",{timeout:30_000},async()=>{
+  const {openSession}=await loadCore(),fixture=openSession({mode:"joker-classic",seed:19,initialFen:"4k3/8/8/3p4/4P3/8/8/4K3 w - - 0 1"}).snapshot();
+  fixture.state.modeState.hands.w=["n","b","r","q","p"];fixture.state.modeState.jokers.w=["black_market"];fixture.checksum=stateHash(fixture.state);
+  const videoTarget=process.env.CLASSIC_REWARD_VIDEO,videoDir=videoTarget?path.dirname(videoTarget):undefined;if(videoDir)await mkdir(videoDir,{recursive:true});
+  const environment=Object.fromEntries(Object.entries(process.env).filter(([name])=>name!=="ELECTRON_RUN_AS_NODE")),application=await electron.launch({args:[root],env:environment,recordVideo:videoDir?{dir:videoDir,size:{width:1280,height:720}}:undefined});let video;
+  try{
+    const page=await application.firstWindow();video=page.video();await page.evaluate((snapshot)=>window.chessUltimate.saveJson("autosave-joker-classic",{snapshot,log:[],opponent:"local"}),fixture);await page.locator('[data-id="joker-classic"] button').nth(1).click();await page.waitForSelector('#game[data-mode="joker-classic"] canvas[data-ready="true"][data-sequence="0"]');
+    await page.getByRole("button",{name:"Invoke"}).click();await page.waitForSelector('.classic-reward');assert.match(await page.locator(".classic-reward").innerText(),/capture reward/i);await page.getByRole("button",{name:"Discard",exact:true}).click();await page.waitForSelector('.classic-reward',{state:"detached"});
+    await page.locator("canvas").focus();let cursor="a1";const press=(key)=>page.keyboard.press(key,{delay:20}),navigate=async(target)=>{const fileDelta="abcdefgh".indexOf(target[0])-"abcdefgh".indexOf(cursor[0]),rankDelta=Number(target[1])-Number(cursor[1]);for(let index=0;index<Math.abs(fileDelta);index++)await press(fileDelta>0?"ArrowRight":"ArrowLeft");for(let index=0;index<Math.abs(rankDelta);index++)await press(rankDelta>0?"ArrowUp":"ArrowDown");cursor=target;};
+    await navigate("e4");await press("Enter");await navigate("d5");await press("Enter");await page.waitForSelector('.classic-reward');await page.waitForSelector('canvas[data-sequence="3"]');assert.equal(await page.locator("#moveLog li").count(),1);assert.ok(await page.locator(".classic-reward .occult-card").isVisible());
+    if(process.env.CLASSIC_REWARD_SCREENSHOT)await page.locator(".game-layout").screenshot({path:process.env.CLASSIC_REWARD_SCREENSHOT});if(videoTarget)await page.waitForTimeout(10_000);
+  }finally{await application.close();if(videoTarget&&video){const recorded=await video.path();await rm(videoTarget,{force:true});await rename(recorded,videoTarget);}}
+});
+
+test("Crown identity slice crosses reward, shop, and King Decree",{timeout:30_000},async()=>{
+  const {openSession}=await loadCore(),fixture=openSession({mode:"crown-run",seed:19,modeOptions:{house:"ash"}}).snapshot();
+  Object.assign(fixture.state.modeState,{court:1,encounter:2,phase:"reward",favor:100,rewardOffers:["tactic-01","relic-01","tactic-02"],shopOffers:[],decree:null});fixture.state.status="complete";fixture.state.result="Trial won.";fixture.state.winner="w";fixture.checksum=stateHash(fixture.state);
+  const videoTarget=process.env.CROWN_SLICE_VIDEO,videoDir=videoTarget?path.dirname(videoTarget):undefined;if(videoDir)await mkdir(videoDir,{recursive:true});
+  const environment=Object.fromEntries(Object.entries(process.env).filter(([name])=>name!=="ELECTRON_RUN_AS_NODE")),application=await electron.launch({args:[root],env:environment,recordVideo:videoDir?{dir:videoDir,size:{width:1280,height:720}}:undefined});let video;
+  try{
+    const page=await application.firstWindow();video=page.video();await page.evaluate((snapshot)=>window.chessUltimate.saveJson("autosave-crown-run",{snapshot,log:[],opponent:"bot"}),fixture);await page.locator('[data-id="crown-run"] button').nth(1).click();await page.waitForSelector('#game[data-mode="crown-run"][data-house="ash"] .crown-offers');assert.equal(await page.locator(".crown-card").count(),3);
+    await page.locator(".crown-card button").first().click();await page.waitForSelector('.crown-card button:not([disabled])');assert.match(await page.locator("#modePanel").innerText(),/king's shop/i);await page.locator(".crown-card button:not([disabled])").first().click();await page.getByRole("button",{name:"Face the King"}).click();await page.waitForSelector('#game[data-crown-phase="boss"] .decree');await page.waitForSelector('canvas[data-sequence="3"]');assert.match(await page.locator(".decree").innerText(),/law|bells|throne|hand|blood|gate|king|coronation/i);
+    if(process.env.CROWN_SLICE_SCREENSHOT)await page.locator(".game-layout").screenshot({path:process.env.CROWN_SLICE_SCREENSHOT});if(videoTarget)await page.waitForTimeout(10_000);
+  }finally{await application.close();if(videoTarget&&video){const recorded=await video.path();await rm(videoTarget,{force:true});await rename(recorded,videoTarget);}}
+});
+
+test("Crown King victory secures a Crown and opens the next Court",{timeout:40_000},async()=>{
+  const {openSession}=await loadCore(),fixture=openSession({mode:"crown-run",seed:19,initialFen:"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",modeOptions:{house:"ash"}}).snapshot();Object.assign(fixture.state.modeState,{court:1,encounter:3,phase:"battle",decree:"decree-debt"});fixture.checksum=stateHash(fixture.state);
+  const environment=Object.fromEntries(Object.entries(process.env).filter(([name])=>name!=="ELECTRON_RUN_AS_NODE")),application=await electron.launch({args:[root],env:environment});
+  try{
+    const page=await application.firstWindow();await page.evaluate((snapshot)=>window.chessUltimate.saveJson("autosave-crown-run",{snapshot,log:[],opponent:"local"}),fixture);await page.locator('[data-id="crown-run"] button').nth(1).click();await page.waitForSelector('#game[data-crown-phase="boss"] canvas[data-sequence="0"]');await page.locator("#motionSelect").selectOption("fast");await page.locator("canvas").focus();let cursor="a1";const press=(key)=>page.keyboard.press(key,{delay:18}),navigate=async(target)=>{const fileDelta="abcdefgh".indexOf(target[0])-"abcdefgh".indexOf(cursor[0]),rankDelta=Number(target[1])-Number(cursor[1]);for(let index=0;index<Math.abs(fileDelta);index++)await press(fileDelta>0?"ArrowRight":"ArrowLeft");for(let index=0;index<Math.abs(rankDelta);index++)await press(rankDelta>0?"ArrowUp":"ArrowDown");cursor=target;},move=async(from,to)=>{const count=await page.locator("#moveLog li").count();await navigate(from);await press("Enter");await navigate(to);await press("Enter");await page.waitForFunction((expected)=>document.querySelectorAll("#moveLog li").length===expected,count+1);await page.waitForSelector(`canvas[data-sequence="${count+1}"]`);};
+    for(const [,from,to] of [["white","e2","e4"],["black","e7","e5"],["white","d1","h5"],["black","b8","c6"],["white","f1","c4"],["black","g8","f6"],["white","h5","f7"]])await move(from,to);await page.getByRole("button",{name:"Enter the next Court"}).waitFor();assert.equal(await page.locator('.stat:has-text("Crowns") strong').innerText(),"1");if(process.env.CROWN_VICTORY_SCREENSHOT)await page.locator(".game-layout").screenshot({path:process.env.CROWN_VICTORY_SCREENSHOT});
+  }finally{await application.close();}
+});
+
+test("Regicide Throne slice upgrades and resolves a Parallel Court",{timeout:30_000},async()=>{
+  const {openSession}=await loadCore(),fixture=openSession({mode:"regicide-eternal",seed:44,modeOptions:{doctrine:"aggressive"}}).snapshot();Object.assign(fixture.state.modeState,{seasonMatch:10,souls:5000,offlineAward:0,lastOfflineClaim:Date.now()-120*60_000});fixture.checksum=stateHash(fixture.state);
+  const videoTarget=process.env.IDLE_THRONE_VIDEO,videoDir=videoTarget?path.dirname(videoTarget):undefined;if(videoDir)await mkdir(videoDir,{recursive:true});
+  const environment=Object.fromEntries(Object.entries(process.env).filter(([name])=>name!=="ELECTRON_RUN_AS_NODE")),application=await electron.launch({args:[root],env:environment,recordVideo:videoDir?{dir:videoDir,size:{width:1280,height:720}}:undefined});let video;
+  try{
+    const page=await application.firstWindow();video=page.video();await page.evaluate((snapshot)=>window.chessUltimate.saveJson("autosave-regicide-eternal",{snapshot,log:[],opponent:"bot"}),fixture);await page.locator('[data-id="regicide-eternal"] button').nth(1).click();await page.waitForSelector('#game[data-mode="regicide-eternal"][data-idle-phase="throne-match"]');assert.equal(await page.locator('.stat:has-text("Offline Souls") strong').innerText(),"120");await page.locator('.idle-upgrades article:has-text("Parallel Courts") button').click();await page.getByRole("button",{name:"Resolve a Parallel Court"}).click();await page.waitForFunction(()=>document.querySelector("#modePanel")?.textContent?.includes("Parallel court"));assert.equal(await page.locator('.stat:has-text("Parallel courts") strong').innerText(),"1");assert.match(await page.locator("#modePanel").innerText(),/legal plies/i);if(process.env.IDLE_THRONE_SCREENSHOT)await page.locator(".game-layout").screenshot({path:process.env.IDLE_THRONE_SCREENSHOT});if(videoTarget)await page.waitForTimeout(10_000);
+  }finally{await application.close();if(videoTarget&&video){const recorded=await video.path();await rm(videoTarget,{force:true});await rename(recorded,videoTarget);}}
+});
+
+test("Regicide Ascension resets the season without losing permanent Crowns",{timeout:30_000},async()=>{
+  const {openSession}=await loadCore(),fixture=openSession({mode:"regicide-eternal",seed:52,modeOptions:{doctrine:"positional"}}).snapshot();Object.assign(fixture.state.modeState,{seasonMatch:11,souls:2500,upgrades:{library:2,treasury:1,hourglass:1,parallel:1}});fixture.state.status="complete";fixture.state.result="Throne match complete.";fixture.state.winner="w";fixture.checksum=stateHash(fixture.state);
+  const environment=Object.fromEntries(Object.entries(process.env).filter(([name])=>name!=="ELECTRON_RUN_AS_NODE")),application=await electron.launch({args:[root],env:environment});
+  try{
+    const page=await application.firstWindow();await page.evaluate((snapshot)=>window.chessUltimate.saveJson("autosave-regicide-eternal",{snapshot,log:[],opponent:"bot"}),fixture);await page.locator('[data-id="regicide-eternal"] button').nth(1).click();await page.waitForSelector('#game[data-idle-phase="ascension-ready"]');await page.getByRole("button",{name:"Ascend the throne"}).click();await page.waitForSelector('canvas[data-sequence="1"]');assert.equal(await page.locator('.stat:has-text("Crowns") strong').innerText(),"2");assert.equal(await page.locator('.stat:has-text("Ascensions") strong').innerText(),"1");assert.match(await page.locator("#modePanel").innerText(),/League Match/i);if(process.env.IDLE_ASCENSION_SCREENSHOT)await page.locator(".game-layout").screenshot({path:process.env.IDLE_ASCENSION_SCREENSHOT});
+  }finally{await application.close();}
+});
+
+test("legacy experiments remain packaged behind the permanent warning",{timeout:30_000},async()=>{
+  const environment=Object.fromEntries(Object.entries(process.env).filter(([name])=>name!=="ELECTRON_RUN_AS_NODE")),application=await electron.launch({args:[root],env:environment});
+  try{
+    const page=await application.firstWindow();await page.locator(".legacy-panel summary").click();await page.waitForSelector('.legacy-card[data-id="wilderness"]');await page.locator('.legacy-card[data-id="wilderness"] button').click();
+    assert.match(await page.locator("#legacyWarning").innerText(),/unfinished \/ broken/i);await page.locator("#legacyLaunch").click();await page.waitForURL(/legacy\/index3\.html$/);assert.match(await page.title(),/wilderness/i);
+  }finally{await application.close();}
+});
+
+test("Battle identity slice presents a local capture cinematically",{timeout:30_000},async()=>{
+  const videoTarget=process.env.BATTLE_SLICE_VIDEO,videoDir=videoTarget?path.dirname(videoTarget):undefined;if(videoDir)await mkdir(videoDir,{recursive:true});
+  const environment=Object.fromEntries(Object.entries(process.env).filter(([name])=>name!=="ELECTRON_RUN_AS_NODE")),application=await electron.launch({args:[root],env:environment,recordVideo:videoDir?{dir:videoDir,size:{width:1280,height:720}}:undefined});let video;
+  try{
+    const page=await application.firstWindow();video=page.video();page.setDefaultTimeout(5_000);
+    await page.locator('[data-id="battle"] button').first().click();
+    await page.locator("#opponentSelect").selectOption("local");
+    await page.locator("#startButton").click();
+    await page.waitForSelector('#game:not(.hidden) canvas[data-ready="true"][data-sequence="0"]');
+    await page.waitForTimeout(1_200);await page.locator("canvas").focus();let cursor="a1";const press=(key)=>page.keyboard.press(key,{delay:25});
+    const navigate=async(target)=>{const fileDelta="abcdefgh".indexOf(target[0])-"abcdefgh".indexOf(cursor[0]),rankDelta=Number(target[1])-Number(cursor[1]);for(let i=0;i<Math.abs(fileDelta);i++)await press(fileDelta>0?"ArrowRight":"ArrowLeft");for(let i=0;i<Math.abs(rankDelta);i++)await press(rankDelta>0?"ArrowUp":"ArrowDown");cursor=target;};
+    const move=async(from,to)=>{const count=await page.locator("#moveLog li").count();await navigate(from);await press("Enter");await navigate(to);await press("Enter");await page.waitForFunction((expected)=>document.querySelectorAll("#moveLog li").length===expected,count+1);await page.waitForSelector(`canvas[data-sequence="${count+1}"]`);};
+    await move("e2","e4");assert.equal(await page.locator("#moveLog li").count(),1);
+    await move("d7","d5");assert.equal(await page.locator("#moveLog li").count(),2);
+    const count=await page.locator("#moveLog li").count();await navigate("e4");await press("Enter");await navigate("d5");await press("Enter");await page.waitForFunction((expected)=>document.querySelectorAll("#moveLog li").length===expected,count+1);
+    await page.waitForSelector('#cinematicText.show[data-event="capture"]');
+    assert.equal(await page.locator("#cinematicText").innerText(),"PAWN BREAK");
+    if(process.env.BATTLE_SLICE_SCREENSHOT)await page.locator(".game-layout").screenshot({path:process.env.BATTLE_SLICE_SCREENSHOT});if(videoTarget)await page.waitForTimeout(10_000);
+  }finally{await application.close();if(videoTarget&&video){const recorded=await video.path();await rm(videoTarget,{force:true});await rename(recorded,videoTarget);}}
+});

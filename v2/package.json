@@ -1,0 +1,35 @@
+{
+  "name": "chess-ultimate",
+  "version": "2.0.0",
+  "description": "Chess Ultimate v2 — four original gothic chess modes in a secure 2.5D Electron application",
+  "main": "dist/main.cjs",
+  "scripts": {
+    "start": "npm run build:v2 && npm run stockfish:fetch && electron .",
+    "build:v2": "node scripts/build-v2.mjs",
+    "test:v2": "node scripts/test-v2.mjs",
+    "test:electron": "npm run build:v2 && node --test test/electron.test.mjs",
+    "test:packaged": "node --test test/packaged.test.mjs",
+    "test:server": "npm run build:v2 && node --test test/server.test.mjs",
+    "server": "npm run build:v2 && node dist/server.cjs",
+    "icon:render": "node scripts/render-icon.mjs",
+    "stockfish:fetch": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/fetch-stockfish.ps1",
+    "build": "npm run build:v2 && npm run stockfish:fetch && node scripts/do-build.js"
+  },
+  "dependencies": {
+    "better-sqlite3": "13.0.3",
+    "phaser": "4.2.1",
+    "ws": "8.21.2"
+  },
+  "devDependencies": {
+    "@electron/packager": "20.1.1",
+    "@playwright/test": "1.62.1",
+    "electron": "43.3.0",
+    "esbuild": "0.28.1",
+    "playwright": "1.62.1",
+    "typescript": "7.0.2"
+  },
+  "overrides": {
+    "brace-expansion": "5.0.9",
+    "undici": "7.29.0"
+  }
+}

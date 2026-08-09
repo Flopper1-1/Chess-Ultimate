@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; worker-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self'; connect-src 'self' wss: ws://localhost:*; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Chess Ultimate v2</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main id="launcher" class="launcher">
+    <header class="hero">
+      <p class="eyebrow">The throne awaits</p>
+      <h1>Chess Ultimate</h1>
+      <p>Four gothic ways to wage war across sixty-four squares.</p>
+    </header>
+    <section id="editionGrid" class="edition-grid" aria-label="Finished game modes"></section>
+    <details class="legacy-panel">
+      <summary>Legacy Experiments <span>unfinished and unsupported</span></summary>
+      <div id="legacyGrid" class="legacy-grid"></div>
+    </details>
+    <footer class="launcher-footer">
+      <button id="importButton" class="text-button">Import v1 data</button>
+      <button id="exportButton" class="text-button">Export v1 data</button>
+      <button class="text-button settings-button">Audio settings</button>
+      <span id="versionLabel"></span>
+    </footer>
+  </main>
+
+  <main id="game" class="game hidden">
+    <header class="game-header">
+      <button id="backButton" class="icon-button" aria-label="Return to launcher">←</button>
+      <div><p id="modeSubtitle" class="eyebrow"></p><h2 id="modeTitle"></h2></div>
+      <div class="header-actions">
+        <label>Presentation
+          <select id="motionSelect"><option value="full">Full</option><option value="fast">Fast</option><option value="low-vfx">Reduced VFX</option><option value="reduced">Reduced motion</option></select>
+        </label>
+        <button id="newGameButton">New game</button>
+        <button class="icon-button settings-button">Audio</button>
+      </div>
+    </header>
+    <section class="game-layout">
+      <div class="stage-shell">
+        <div class="stage-background" aria-hidden="true"><span class="moon"></span><span class="arch arch-left"></span><span class="arch arch-right"></span><span class="battle-machinery"></span><span class="battle-embers"></span><span class="classic-chandelier"></span><span class="classic-smoke"></span></div>
+        <div id="phaserRoot" class="phaser-root" aria-label="Interactive chess board"></div>
+        <div id="cinematicText" class="cinematic-text" aria-live="polite"></div>
+      </div>
+      <aside class="game-sidebar">
+        <section class="status-card"><p class="eyebrow">Court record</p><div id="statusText" class="status-text" role="status"></div><div id="turnBadge" class="turn-badge"></div></section>
+        <section id="modePanel" class="mode-panel"></section>
+        <section class="moves-card"><div class="panel-heading"><h3>Chronicle</h3><button id="saveButton" class="text-button">Save</button></div><ol id="moveLog" aria-label="Move history"></ol></section>
+        <section id="chatCard" class="moves-card hidden"><h3>Room chat</h3><ol id="chatLog" aria-label="Plain-text room chat"></ol><form id="chatForm"><label class="sr-only" for="chatInput">Chat message</label><div class="chat-row"><input id="chatInput" maxlength="300" autocomplete="off"><button>Send</button></div></form></section>
+      </aside>
+    </section>
+  </main>
+
+  <dialog id="setupDialog">
+    <form method="dialog" id="setupForm">
+      <p class="eyebrow">Prepare the court</p><h2 id="setupTitle">New game</h2>
+      <label id="variantLabel">Variant<select id="variantSelect"></select></label>
+      <fieldset id="modifierFields" class="hidden"><legend>Compatible modifiers</legend><div id="modifierChoices" class="modifier-choices"></div></fieldset>
+      <label id="opponentLabel">Opponent<select id="opponentSelect"><option value="bot">The Court AI</option><option value="local">Local opponent</option><option value="online">Private online room</option></select></label>
+      <fieldset id="onlineFields" class="hidden"><legend>Private room</legend><label>Server<input id="serverUrl" value="ws://localhost:8787/v2" spellcheck="false"></label><label>Room code <small>leave blank to create</small><input id="roomCode" maxlength="6" autocomplete="off" spellcheck="false"></label><label>Disconnect policy<select id="roomPolicy"><option value="bot">Bot after 60 seconds</option><option value="wait">Wait for player</option></select></label></fieldset>
+      <label id="houseLabel" class="hidden">House<select id="houseSelect"><option value="iron">House Iron</option><option value="ash">House Ash</option><option value="veils">House Veils</option></select></label>
+      <label id="doctrineLabel" class="hidden">Doctrine<select id="doctrineSelect"><option value="positional">Positional</option><option value="aggressive">Aggressive</option><option value="chaotic">Chaotic</option></select></label>
+      <menu><button value="cancel" class="text-button">Cancel</button><button value="start" id="startButton">Begin</button></menu>
+    </form>
+  </dialog>
+
+  <dialog id="legacyDialog"><form method="dialog"><h2>Legacy Experiment</h2><p id="legacyWarning"></p><menu><button value="cancel" class="text-button">Go back</button><button value="launch" id="legacyLaunch">Launch anyway</button></menu></form></dialog>
+  <dialog id="migrationDialog"><form method="dialog"><h2>Migration report</h2><p>The source export and every unsupported entry remain untouched. This import is keyed by content hash and will not run twice.</p><pre id="migrationReport"></pre><menu><button value="close">Keep archive and close</button></menu></form></dialog>
+  <dialog id="settingsDialog"><form method="dialog"><p class="eyebrow">The sound of the court</p><h2>Audio mixer</h2><label>Master<input data-bus="master" type="range" min="0" max="1" value="0.8" step="0.01"></label><label>Music<input data-bus="music" type="range" min="0" max="1" value="0.7" step="0.01"></label><label>Ambience<input data-bus="ambience" type="range" min="0" max="1" value="0.65" step="0.01"></label><label>Sound effects<input data-bus="sfx" type="range" min="0" max="1" value="0.85" step="0.01"></label><label>Interface<input data-bus="ui" type="range" min="0" max="1" value="0.7" step="0.01"></label><menu><button value="close">Done</button></menu></form></dialog>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="app.js"></script>
+</body>
+</html>

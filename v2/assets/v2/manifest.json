@@ -1,0 +1,559 @@
+{
+  "schemaVersion": 2,
+  "generatedBy": "scripts/refresh-asset-manifest.mjs",
+  "packagingPolicy": "Only files listed here are copied into the renderer build. Rejected generated art is excluded.",
+  "assets": [
+    {
+      "path": "audio/music/battle/atmosphere.ogg",
+      "status": "production-approved",
+      "source": "Chess Ultimate v2",
+      "generationMethod": "original three-mix hand-authored MIDI score rendered with MS Basic.sf3; three-pass circular render; 100 ms boundary microfade; FFmpeg libvorbis q7 encode",
+      "license": "original composition; MS Basic/MuseScore_General samples under MIT with bundled attribution",
+      "sha256": "db2a61f79134eaa2e0fb54ed490e1d81ba0b6f3c46c889fac20c607bbd303932"
+    },
+    {
+      "path": "audio/music/battle/crisis.ogg",
+      "status": "production-approved",
+      "source": "Chess Ultimate v2",
+      "generationMethod": "original three-mix hand-authored MIDI score rendered with MS Basic.sf3; three-pass circular render; 100 ms boundary microfade; FFmpeg libvorbis q7 encode",
+      "license": "original composition; MS Basic/MuseScore_General samples under MIT with bundled attribution",
+      "sha256": "d7815f419820df7f88aa60284de20d68f7cb211421d0c533bea735becdfdb65f"
+    },
+    {
+      "path": "audio/music/battle/pulse.ogg",
+      "status": "production-approved",
+      "source": "Chess Ultimate v2",
+      "generationMethod": "original three-mix hand-authored MIDI score rendered with MS Basic.sf3; three-pass circular render; 100 ms boundary microfade; FFmpeg libvorbis q7 encode",
+      "license": "original composition; MS Basic/MuseScore_General samples under MIT with bundled attribution",
+      "sha256": "9f813c0e90040b11e5896ca994a229e58f934dc3c1b2a9d3ee751702f13b7cac"
+    },
+    {
+      "path": "audio/music/classic/atmosphere.ogg",
+      "status": "production-approved",
+      "source": "Chess Ultimate v2",
+      "generationMethod": "original three-mix hand-authored swung MIDI score rendered with MS Basic.sf3; three-pass circular render; 100 ms boundary microfade; FFmpeg libvorbis q7 encode",
+      "license": "original composition; MS Basic/MuseScore_General samples under MIT with bundled attribution",
+      "sha256": "8af3d70d83d80f3910f6cbd8a1d2f591b231b8e90681e0c84887d90e57c5229c"
+    },
+    {
+      "path": "audio/music/classic/crisis.ogg",
+      "status": "production-approved",
+      "source": "Chess Ultimate v2",
+      "generationMethod": "original three-mix hand-authored swung MIDI score rendered with MS Basic.sf3; three-pass circular render; 100 ms boundary microfade; FFmpeg libvorbis q7 encode",
+      "license": "original composition; MS Basic/MuseScore_General samples under MIT with bundled attribution",
+      "sha256": "60bfd61db7c294d9aa285cad674a21e550a1a75c586e14a6215cfc6e06e89321"
+    },
+    {
+      "path": "audio/music/classic/pulse.ogg",
+      "status": "production-approved",
+      "source": "Chess Ultimate v2",
+      "generationMethod": "original three-mix hand-authored swung MIDI score rendered with MS Basic.sf3; three-pass circular render; 100 ms boundary microfade; FFmpeg libvorbis q7 encode",
+      "license": "original composition; MS Basic/MuseScore_General samples under MIT with bundled attribution",
+      "sha256": "a0dcd1f169916a064dfa80ebb13f13b6d2dc55f90cbe42c01e7bc9554f48d76d"
+    },
+    {
+      "path": "audio/music/crown/atmosphere.ogg",
+      "status": "production-approved",
+      "source": "Chess Ultimate v2",
+      "generationMethod": "original three-mix hand-authored dark-fantasy MIDI score rendered with MS Basic.sf3; three-pass circular render; 100 ms boundary microfade; FFmpeg libvorbis q7 encode",
+      "license": "original composition; MS Basic/MuseScore_General samples under MIT with bundled attribution",
+      "sha256": "88014e6f064278980c215094de21ba9f135bbfe304277e4b267dfdcd0d69ccea"
+    },
+    {
+      "path": "audio/music/crown/crisis.ogg",
+      "status": "production-approved",
+      "source": "Chess Ultimate v2",
+      "generationMethod": "original three-mix hand-authored dark-fantasy MIDI score rendered with MS Basic.sf3; three-pass circular render; 100 ms boundary microfade; FFmpeg libvorbis q7 encode",
+      "license": "original composition; MS Basic/MuseScore_General samples under MIT with bundled attribution",
+      "sha256": "66f2b0c83e1c09076c6552b0df6afd65b89ff2868438165c0e4d1f2f5c3c3059"
+    },
+    {
+      "path": "audio/music/crown/pulse.ogg",
+      "status": "production-approved",
+      "source": "Chess Ultimate v2",
+      "generationMethod": "original three-mix hand-authored dark-fantasy MIDI score rendered with MS Basic.sf3; three-pass circular render; 100 ms boundary microfade; FFmpeg libvorbis q7 encode",
+      "license": "original composition; MS Basic/MuseScore_General samples under MIT with bundled attribution",
+      "sha256": "b19b4a23859ce057109195d48b6f19fe61b858e64d1945eb284703aefab0c953"
+    },
+    {
+      "path": "audio/music/idle/atmosphere.ogg",
+      "status": "production-approved",
+      "source": "Chess Ultimate v2",
+      "generationMethod": "original three-mix hand-authored gothic ceremonial MIDI score rendered with MS Basic.sf3; three-pass circular render; 100 ms boundary microfade; FFmpeg libvorbis q7 encode",
+      "license": "original composition; MS Basic/MuseScore_General samples under MIT with bundled attribution",
+      "sha256": "1a5e48dd368c9a2c17dbabc63eee46547f37fc082b70c9b40bd19d716f63ef3c"
+    },
+    {
+      "path": "audio/music/idle/crisis.ogg",
+      "status": "production-approved",
+      "source": "Chess Ultimate v2",
+      "generationMethod": "original three-mix hand-authored gothic ceremonial MIDI score rendered with MS Basic.sf3; three-pass circular render; 100 ms boundary microfade; FFmpeg libvorbis q7 encode",
+      "license": "original composition; MS Basic/MuseScore_General samples under MIT with bundled attribution",
+      "sha256": "bc5decd83de9fbc9f37c9546e46b95d941d4756edb8f9729d83350c7f2e08d62"
+    },
+    {
+      "path": "audio/music/idle/pulse.ogg",
+      "status": "production-approved",
+      "source": "Chess Ultimate v2",
+      "generationMethod": "original three-mix hand-authored gothic ceremonial MIDI score rendered with MS Basic.sf3; three-pass circular render; 100 ms boundary microfade; FFmpeg libvorbis q7 encode",
+      "license": "original composition; MS Basic/MuseScore_General samples under MIT with bundled attribution",
+      "sha256": "384b08183b58333b2d2b6cb64aae4af070c62fe9e245c9182a2487e25f1fcba9"
+    },
+    {
+      "path": "audio/music/menu/MS-Basic-LICENSE.md",
+      "status": "production-approved",
+      "source": "MuseScore Studio 4.7.4 distribution",
+      "generationMethod": "license and attribution notice shipped with the sampled render",
+      "license": "original composition; MS Basic/MuseScore_General samples under MIT with bundled attribution",
+      "sha256": "ceec66d9f51f70c05732ff5f1381f15a3f98108daee5aa07d636b0da8fa28494"
+    },
+    {
+      "path": "audio/music/menu/the-crown-awaits.ogg",
+      "status": "production-approved",
+      "source": "Chess Ultimate v2",
+      "generationMethod": "original hand-authored MIDI rendered with MS Basic.sf3; three-pass circular render; 100 ms boundary microfade; FFmpeg libvorbis q7 encode",
+      "license": "original composition; MS Basic/MuseScore_General samples under MIT with bundled attribution",
+      "sha256": "d904f00dfc71ad69e305a1178c583e74968786f0384ba52f4d1115dc725be6b9"
+    },
+    {
+      "path": "audio/sfx/capture-bishop-1.wav",
+      "status": "production",
+      "source": "Chess Ultimate v2",
+      "generationMethod": "deterministic offline layered DSP rendered by scripts/render-sfx.mjs",
+      "license": "project-authored original asset",
+      "sha256": "b1b904a2c1a5dc5f2403c16405652fdb70c0c189bc8b8d197dcfb4068bbe9ebd"
+    },
+    {
+      "path": "audio/sfx/capture-bishop-2.wav",
+      "status": "production",
+      "source": "Chess Ultimate v2",
+      "generationMethod": "deterministic offline layered DSP rendered by scripts/render-sfx.mjs",
+      "license": "project-authored original asset",
+      "sha256": "89f25fe1690e6798c5cf06f44a06b5fbbbfa920f5f4989ee2a8bae55a0705401"
+    },
+    {
+      "path": "audio/sfx/capture-bishop-3.wav",
+      "status": "production",
+      "source": "Chess Ultimate v2",
+      "generationMethod": "deterministic offline layered DSP rendered by scripts/render-sfx.mjs",
+      "license": "project-authored original asset",
+      "sha256": "71f61558794fcba0da56729e1c64ab2b35c8567be3b588ddf01709218f224079"
+    },
+    {
+      "path": "audio/sfx/capture-bishop-4.wav",
+      "status": "production",
+      "source": "Chess Ultimate v2",
+      "generationMethod": "deterministic offline layered DSP rendered by scripts/render-sfx.mjs",
+      "license": "project-authored original asset",
+      "sha256": "20ba5c4a0aed6c8d889f1345d8259041dec17109bf1a25687dc9b0bb1d698e5b"
+    },
+    {
+      "path": "audio/sfx/capture-king-1.wav",
+      "status": "production",
+      "source": "Chess Ultimate v2",
+      "generationMethod": "deterministic offline layered DSP rendered by scripts/render-sfx.mjs",
+      "license": "project-authored original asset",
+      "sha256": "4c26399831c19e2e0324b3044763d8051434a628ae358eed6eb5e4df08e8cb64"
+    },
+    {
+      "path": "audio/sfx/capture-king-2.wav",
+      "status": "production",
+      "source": "Chess Ultimate v2",
+      "generationMethod": "deterministic offline layered DSP rendered by scripts/render-sfx.mjs",
+      "license": "project-authored original asset",
+      "sha256": "6510d02cf1ade87408b2773eb063f8207adcee02c1fc4b7f624ff36e20b5765d"
+    },
+    {
+      "path": "audio/sfx/capture-king-3.wav",
+      "status": "production",
+      "source": "Chess Ultimate v2",
+      "generationMethod": "deterministic offline layered DSP rendered by scripts/render-sfx.mjs",
+      "license": "project-authored original asset",
+      "sha256": "f670446506e1fdd74a627729bc41c7c95a94b6001656e75961decd0a3599d7ca"
+    },
+    {
+      "path": "audio/sfx/capture-king-4.wav",
+      "status": "production",
+      "source": "Chess Ultimate v2",
+      "generationMethod": "deterministic offline layered DSP rendered by scripts/render-sfx.mjs",
+      "license": "project-authored original asset",
+      "sha256": "b01914a2cdd72db532588ae2a5e065c50c0d4a8fdc5f4ab5d73ab1e6a975b2e6"
+    },
+    {
+      "path": "audio/sfx/capture-knight-1.wav",
+      "status": "production",
+      "source": "Chess Ultimate v2",
+      "generationMethod": "deterministic offline layered DSP rendered by scripts/render-sfx.mjs",
+      "license": "project-authored original asset",
+      "sha256": "7f2b384cfe5690d4a8cd88c0580d60ebefe44080c50307572e676e872c9e439d"
+    },
+    {
+      "path": "audio/sfx/capture-knight-2.wav",
+      "status": "production",
+      "source": "Chess Ultimate v2",
+      "generationMethod": "deterministic offline layered DSP rendered by scripts/render-sfx.mjs",
+      "license": "project-authored original asset",
+      "sha256": "f493d8b75ace0e27a4a2b76717e7bf4aef9bd574abf7769d9815496e60c2b4fb"
+    },
+    {
+      "path": "audio/sfx/capture-knight-3.wav",
+      "status": "production",
+      "source": "Chess Ultimate v2",
+      "generationMethod": "deterministic offline layered DSP rendered by scripts/render-sfx.mjs",
+      "license": "project-authored original asset",
+      "sha256": "084a3927fef64876eb7f2ed277d5a7b4201d5f32e1f08257f1a4d90564ffc26b"
+    },
+    {
+      "path": "audio/sfx/capture-knight-4.wav",
+      "status": "production",
+      "source": "Chess Ultimate v2",
+      "generationMethod": "deterministic offline layered DSP rendered by scripts/render-sfx.mjs",
+      "license": "project-authored original asset",
+      "sha256": "495626e33c1ed5f860c8fe759fddf19dc42e3fb3f89e9d8a2fa4bb99aa6ce9d4"
+    },
+    {
+      "path": "audio/sfx/capture-pawn-1.wav",
+      "status": "production",
+      "source": "Chess Ultimate v2",
+      "generationMethod": "deterministic offline layered DSP rendered by scripts/render-sfx.mjs",
+      "license": "project-authored original asset",
+      "sha256": "a3cf7f7377441089a97f288505265094173d27c0946d5e029b230d2ef2023367"
+    },
+    {
+      "path": "audio/sfx/capture-pawn-2.wav",
+      "status": "production",
+      "source": "Chess Ultimate v2",
+      "generationMethod": "deterministic offline layered DSP rendered by scripts/render-sfx.mjs",
+      "license": "project-authored original asset",
+      "sha256": "4c1d429281a72af5126444d3f6854f4e917ecd8abe1ecde1910fddadf71cf7e3"
+    },
+    {
+      "path": "audio/sfx/capture-pawn-3.wav",
+      "status": "production",
+      "source": "Chess Ultimate v2",
+      "generationMethod": "deterministic offline layered DSP rendered by scripts/render-sfx.mjs",
+      "license": "project-authored original asset",
+      "sha256": "27febe7002b3e3dff4633e69ca62c9635385ff1323124668e4542c87e44bae90"
+    },
+    {
+      "path": "audio/sfx/capture-pawn-4.wav",
+      "status": "production",
+      "source": "Chess Ultimate v2",
+      "generationMethod": "deterministic offline layered DSP rendered by scripts/render-sfx.mjs",
+      "license": "project-authored original asset",
+      "sha256": "817d8b5322e764555148c5bb9fd2628fa3b1c340f6c97aab909c21b917bcbded"
+    },
+    {
+      "path": "audio/sfx/capture-queen-1.wav",
+      "status": "production",
+      "source": "Chess Ultimate v2",
+      "generationMethod": "deterministic offline layered DSP rendered by scripts/render-sfx.mjs",
+      "license": "project-authored original asset",
+      "sha256": "66759ca57c9e220295b9a50d3b14d5081b926d462e0c1aa025bf7726718d22b2"
+    },
+    {
+      "path": "audio/sfx/capture-queen-2.wav",
+      "status": "production",
+      "source": "Chess Ultimate v2",
+      "generationMethod": "deterministic offline layered DSP rendered by scripts/render-sfx.mjs",
+      "license": "project-authored original asset",
+      "sha256": "87e524d6c90e5f2f3ebd76d200e616f1006bd4bb6fc675fdf9e430c53f61f3d3"
+    },
+    {
+      "path": "audio/sfx/capture-queen-3.wav",
+      "status": "production",
+      "source": "Chess Ultimate v2",
+      "generationMethod": "deterministic offline layered DSP rendered by scripts/render-sfx.mjs",
+      "license": "project-authored original asset",
+      "sha256": "9d616e5e65b1fb46eaf9aaf3b70a9941a6c77232dff71758fd17a000fb024bc2"
+    },
+    {
+      "path": "audio/sfx/capture-queen-4.wav",
+      "status": "production",
+      "source": "Chess Ultimate v2",
+      "generationMethod": "deterministic offline layered DSP rendered by scripts/render-sfx.mjs",
+      "license": "project-authored original asset",
+      "sha256": "d4bf53cbfae558971eb93542215b705baa10253fb67a209f227a787ea97b30de"
+    },
+    {
+      "path": "audio/sfx/capture-rook-1.wav",
+      "status": "production",
+      "source": "Chess Ultimate v2",
+      "generationMethod": "deterministic offline layered DSP rendered by scripts/render-sfx.mjs",
+      "license": "project-authored original asset",
+      "sha256": "41669e285ade050d1ee3dee8458b440bd5272fff8d00fc230c1b4eddf8cd8a97"
+    },
+    {
+      "path": "audio/sfx/capture-rook-2.wav",
+      "status": "production",
+      "source": "Chess Ultimate v2",
+      "generationMethod": "deterministic offline layered DSP rendered by scripts/render-sfx.mjs",
+      "license": "project-authored original asset",
+      "sha256": "2efa015727dfa114e5bf576885d316a3ab477585d04cfabe457768c12c37809b"
+    },
+    {
+      "path": "audio/sfx/capture-rook-3.wav",
+      "status": "production",
+      "source": "Chess Ultimate v2",
+      "generationMethod": "deterministic offline layered DSP rendered by scripts/render-sfx.mjs",
+      "license": "project-authored original asset",
+      "sha256": "24a7ff8905096bad4d7dec64581c6bf9f227912b6664a275a477cba39a06116c"
+    },
+    {
+      "path": "audio/sfx/capture-rook-4.wav",
+      "status": "production",
+      "source": "Chess Ultimate v2",
+      "generationMethod": "deterministic offline layered DSP rendered by scripts/render-sfx.mjs",
+      "license": "project-authored original asset",
+      "sha256": "9228d91a294fb6ae600cf0e19fc3dc4d3790228624dee06df1f1227f2f800887"
+    },
+    {
+      "path": "audio/sfx/card.wav",
+      "status": "production",
+      "source": "Chess Ultimate v2",
+      "generationMethod": "deterministic offline PCM composition rendered by scripts/render-audio.mjs",
+      "license": "project-authored original asset",
+      "sha256": "e4a78d50c0bdad74083165733c985c67296b8ed7978e06546d854f980810bfb1"
+    },
+    {
+      "path": "audio/sfx/check.wav",
+      "status": "production",
+      "source": "Chess Ultimate v2",
+      "generationMethod": "deterministic offline PCM composition rendered by scripts/render-audio.mjs",
+      "license": "project-authored original asset",
+      "sha256": "73c03f84288d6eda88d6c398fb572578e699f6c1c86142fdd0c524fd25f13933"
+    },
+    {
+      "path": "audio/sfx/checkmate.wav",
+      "status": "production",
+      "source": "Chess Ultimate v2",
+      "generationMethod": "deterministic offline PCM composition rendered by scripts/render-audio.mjs",
+      "license": "project-authored original asset",
+      "sha256": "1feb9f9e789eeb730342a83947e736ba4b6d6b0646bfa583f5d0750e091e1827"
+    },
+    {
+      "path": "audio/sfx/explosion.wav",
+      "status": "production",
+      "source": "Chess Ultimate v2",
+      "generationMethod": "deterministic offline PCM composition rendered by scripts/render-audio.mjs",
+      "license": "project-authored original asset",
+      "sha256": "b6c4dbf8ce588cf7ef963316170b0868361aeba54e314360356081fac0ca0024"
+    },
+    {
+      "path": "audio/sfx/move-bishop-1.wav",
+      "status": "production",
+      "source": "Chess Ultimate v2",
+      "generationMethod": "deterministic offline layered DSP rendered by scripts/render-sfx.mjs",
+      "license": "project-authored original asset",
+      "sha256": "f33d97f842e7db818e92ca96281a664def0f1c12f27971bd75e1eabd1343e7c4"
+    },
+    {
+      "path": "audio/sfx/move-bishop-2.wav",
+      "status": "production",
+      "source": "Chess Ultimate v2",
+      "generationMethod": "deterministic offline layered DSP rendered by scripts/render-sfx.mjs",
+      "license": "project-authored original asset",
+      "sha256": "d1ed84ea6a322b8fbc7aae24b6605b799eef2fc36273e61205d53579b3702e85"
+    },
+    {
+      "path": "audio/sfx/move-king-1.wav",
+      "status": "production",
+      "source": "Chess Ultimate v2",
+      "generationMethod": "deterministic offline layered DSP rendered by scripts/render-sfx.mjs",
+      "license": "project-authored original asset",
+      "sha256": "46646460aeb57ebc043ee9bc2d73b61c1a0f4ec814ad89dc349ba35b77863e37"
+    },
+    {
+      "path": "audio/sfx/move-king-2.wav",
+      "status": "production",
+      "source": "Chess Ultimate v2",
+      "generationMethod": "deterministic offline layered DSP rendered by scripts/render-sfx.mjs",
+      "license": "project-authored original asset",
+      "sha256": "0df12af77afc6b232ffd571bf0388eb6be59a7e6845f9bcab77992e4089083c9"
+    },
+    {
+      "path": "audio/sfx/move-knight-1.wav",
+      "status": "production",
+      "source": "Chess Ultimate v2",
+      "generationMethod": "deterministic offline layered DSP rendered by scripts/render-sfx.mjs",
+      "license": "project-authored original asset",
+      "sha256": "a09cc52a2358a989b4393aaec3237d8e7013ccec4f57b6fbdb713bb899c21e6c"
+    },
+    {
+      "path": "audio/sfx/move-knight-2.wav",
+      "status": "production",
+      "source": "Chess Ultimate v2",
+      "generationMethod": "deterministic offline layered DSP rendered by scripts/render-sfx.mjs",
+      "license": "project-authored original asset",
+      "sha256": "9f79975e5677f38d0fce5d2435831768a7b1a77f0b4652d46a9f464d2678b7ba"
+    },
+    {
+      "path": "audio/sfx/move-pawn-1.wav",
+      "status": "production",
+      "source": "Chess Ultimate v2",
+      "generationMethod": "deterministic offline layered DSP rendered by scripts/render-sfx.mjs",
+      "license": "project-authored original asset",
+      "sha256": "61ed8eb1d99218c3b9009c4eb47975607493966e1dba91d623173842f8034ffa"
+    },
+    {
+      "path": "audio/sfx/move-pawn-2.wav",
+      "status": "production",
+      "source": "Chess Ultimate v2",
+      "generationMethod": "deterministic offline layered DSP rendered by scripts/render-sfx.mjs",
+      "license": "project-authored original asset",
+      "sha256": "19a650b50f50f8d9daab6a6cc4d6cf1dc4b63cab8fbe1ec97f6d65769a962d98"
+    },
+    {
+      "path": "audio/sfx/move-queen-1.wav",
+      "status": "production",
+      "source": "Chess Ultimate v2",
+      "generationMethod": "deterministic offline layered DSP rendered by scripts/render-sfx.mjs",
+      "license": "project-authored original asset",
+      "sha256": "0a971e0062e4cdc2b203b4714187a681132208b8e759610cebc41ec6703f3800"
+    },
+    {
+      "path": "audio/sfx/move-queen-2.wav",
+      "status": "production",
+      "source": "Chess Ultimate v2",
+      "generationMethod": "deterministic offline layered DSP rendered by scripts/render-sfx.mjs",
+      "license": "project-authored original asset",
+      "sha256": "3871184e84896ac926a5f65bdfe9d87f85d3b533c23a213f6a543418ee721bb7"
+    },
+    {
+      "path": "audio/sfx/move-rook-1.wav",
+      "status": "production",
+      "source": "Chess Ultimate v2",
+      "generationMethod": "deterministic offline layered DSP rendered by scripts/render-sfx.mjs",
+      "license": "project-authored original asset",
+      "sha256": "f428b70244ca8ad74972c4d0e879e33795eafe3c3e1dd413b3279f91a184fd3f"
+    },
+    {
+      "path": "audio/sfx/move-rook-2.wav",
+      "status": "production",
+      "source": "Chess Ultimate v2",
+      "generationMethod": "deterministic offline layered DSP rendered by scripts/render-sfx.mjs",
+      "license": "project-authored original asset",
+      "sha256": "45a71e729ff64bf18ec2eb009935b265eb860af65d3ea16fcf48db253c01d62b"
+    },
+    {
+      "path": "audio/sfx/promotion.wav",
+      "status": "production",
+      "source": "Chess Ultimate v2",
+      "generationMethod": "deterministic offline PCM composition rendered by scripts/render-audio.mjs",
+      "license": "project-authored original asset",
+      "sha256": "5be6b0af9dfc05b872672dccbd6178ec6b9af98105a46de92966cb648a6f8596"
+    },
+    {
+      "path": "audio/sfx/royal.wav",
+      "status": "production",
+      "source": "Chess Ultimate v2",
+      "generationMethod": "deterministic offline PCM composition rendered by scripts/render-audio.mjs",
+      "license": "project-authored original asset",
+      "sha256": "3341172b6187832853ff7bc3e145b2a69dd941bbd90a977e2f441872c8e7b2ed"
+    },
+    {
+      "path": "audio/sfx/ui.wav",
+      "status": "production",
+      "source": "Chess Ultimate v2",
+      "generationMethod": "deterministic offline PCM composition rendered by scripts/render-audio.mjs",
+      "license": "project-authored original asset",
+      "sha256": "8938b9dd4774c48bf2825002692b5a5530bdaa6fabde1860ea05cb753848c7d0"
+    },
+    {
+      "path": "audio/sfx/victim-bishop-1.wav",
+      "status": "production",
+      "source": "Chess Ultimate v2",
+      "generationMethod": "deterministic offline PCM composition rendered by scripts/render-audio.mjs",
+      "license": "project-authored original asset",
+      "sha256": "098c362dca13894e69d5ee2777f5e5831992ba0946d50a1c49fe52dd132cf9b1"
+    },
+    {
+      "path": "audio/sfx/victim-bishop-2.wav",
+      "status": "production",
+      "source": "Chess Ultimate v2",
+      "generationMethod": "deterministic offline PCM composition rendered by scripts/render-audio.mjs",
+      "license": "project-authored original asset",
+      "sha256": "12a9033dfc9933b0fa7546de0f259872d47918240247579ff75d20611fb01f74"
+    },
+    {
+      "path": "audio/sfx/victim-king-1.wav",
+      "status": "production",
+      "source": "Chess Ultimate v2",
+      "generationMethod": "deterministic offline PCM composition rendered by scripts/render-audio.mjs",
+      "license": "project-authored original asset",
+      "sha256": "729f29ea34b0374d61d3c98fc0d55ff626670f64f1c878f18dd361bf933dc3f9"
+    },
+    {
+      "path": "audio/sfx/victim-king-2.wav",
+      "status": "production",
+      "source": "Chess Ultimate v2",
+      "generationMethod": "deterministic offline PCM composition rendered by scripts/render-audio.mjs",
+      "license": "project-authored original asset",
+      "sha256": "319e11f1df0cee7944e247796c6872bc4b2a6800045e7dc4e289f957c057e787"
+    },
+    {
+      "path": "audio/sfx/victim-knight-1.wav",
+      "status": "production",
+      "source": "Chess Ultimate v2",
+      "generationMethod": "deterministic offline PCM composition rendered by scripts/render-audio.mjs",
+      "license": "project-authored original asset",
+      "sha256": "4e518a98362fbd41124c7b0dce8e2d57ad31a112f43d699065dcfb89dd7aa26f"
+    },
+    {
+      "path": "audio/sfx/victim-knight-2.wav",
+      "status": "production",
+      "source": "Chess Ultimate v2",
+      "generationMethod": "deterministic offline PCM composition rendered by scripts/render-audio.mjs",
+      "license": "project-authored original asset",
+      "sha256": "00e70c9188080fd1976a4e778be47349c296f917f95038451b195d365ee7d6dc"
+    },
+    {
+      "path": "audio/sfx/victim-pawn-1.wav",
+      "status": "production",
+      "source": "Chess Ultimate v2",
+      "generationMethod": "deterministic offline PCM composition rendered by scripts/render-audio.mjs",
+      "license": "project-authored original asset",
+      "sha256": "4444e2ab7bbab49720660516766072447e2852421ce219eca7629dc6925838a0"
+    },
+    {
+      "path": "audio/sfx/victim-pawn-2.wav",
+      "status": "production",
+      "source": "Chess Ultimate v2",
+      "generationMethod": "deterministic offline PCM composition rendered by scripts/render-audio.mjs",
+      "license": "project-authored original asset",
+      "sha256": "c9d7428559575e233a1fca7e3f84ffc9b92d4d80e7dfa40ab89056f95ad9cf81"
+    },
+    {
+      "path": "audio/sfx/victim-queen-1.wav",
+      "status": "production",
+      "source": "Chess Ultimate v2",
+      "generationMethod": "deterministic offline PCM composition rendered by scripts/render-audio.mjs",
+      "license": "project-authored original asset",
+      "sha256": "396d5cd343c67d71330189727701eb4019782d5c0a55893f0b1e6c251b17bc7c"
+    },
+    {
+      "path": "audio/sfx/victim-queen-2.wav",
+      "status": "production",
+      "source": "Chess Ultimate v2",
+      "generationMethod": "deterministic offline PCM composition rendered by scripts/render-audio.mjs",
+      "license": "project-authored original asset",
+      "sha256": "94f93f80ea6eeddb7c724710be1a9450d0eb0ae9587b79a0a725d03cb63e7cfd"
+    },
+    {
+      "path": "audio/sfx/victim-rook-1.wav",
+      "status": "production",
+      "source": "Chess Ultimate v2",
+      "generationMethod": "deterministic offline PCM composition rendered by scripts/render-audio.mjs",
+      "license": "project-authored original asset",
+      "sha256": "a1e09bbbec102cdba02089cf08817fca7271a6364f8e7e6851cb0fdd618e8b8e"
+    },
+    {
+      "path": "audio/sfx/victim-rook-2.wav",
+      "status": "production",
+      "source": "Chess Ultimate v2",
+      "generationMethod": "deterministic offline PCM composition rendered by scripts/render-audio.mjs",
+      "license": "project-authored original asset",
+      "sha256": "8ecc2dec2fca04643a6d03dd9b7d468a7f6baa9cf64e508284d43246083bd79e"
+    }
+  ]
+}

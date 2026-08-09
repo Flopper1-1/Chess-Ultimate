@@ -1,0 +1,208 @@
+import { app, BrowserWindow, dialog, ipcMain, Menu, net, protocol, shell } from "electron";
+import { createHash } from "node:crypto";
+import { spawn } from "node:child_process";
+import { copyFile, mkdir, readFile, readdir, rename, rm, writeFile } from "node:fs/promises";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
+
+protocol.registerSchemesAsPrivileged([
+  { scheme: "app", privileges: { standard: true, secure: true, supportFetchAPI: true } },
+]);
+
+const LEGACY_FILES = new Map([
+  ["wilderness", "legacy/index3.html"],
+  ["terraria", "legacy/index4.html"],
+  ["kerbal", "legacy/index5.html"],
+]);
+const SAVE_NAME = /^[a-z0-9][a-z0-9._-]{0,79}$/i;
+const MAX_SAVE_BYTES = 5 * 1024 * 1024;
+let window: BrowserWindow | null = null;
+
+function appRoot(): string {
+  return path.resolve(__dirname, "..");
+}
+
+function rendererRoot(): string {
+  return path.join(__dirname, "renderer");
+}
+
+function saveRoot(): string {
+  return path.join(app.getPath("userData"), "v2");
+}
+
+function savePath(name: string): string {
+  if (!SAVE_NAME.test(name)) throw new Error("Invalid save name");
+  return path.join(saveRoot(), `${name}.json`);
+}
+
+function stockfishPath():string{return app.isPackaged
+  ? path.join(process.resourcesPath,"app.asar.unpacked","vendor","stockfish-18","stockfish-windows-x86-64-avx2.exe")
+  : path.join(appRoot(),"vendor","stockfish-18","stockfish-windows-x86-64-avx2.exe");}
+
+function stockfishBestMove(payload:{fen?:unknown;chess960?:unknown;moveTimeMs?:unknown;skill?:unknown}):Promise<string|null>{
+  if(!payload||typeof payload.fen!=="string"||payload.fen.length>200||!/^[prnbqkPRNBQK1-8a-hA-H/ w-]+\s+[wb]\s+[KQkqA-Ha-h-]+\s+(?:[a-h][36]|-)\s+\d+\s+\d+$/.test(payload.fen))throw new Error("Invalid analysis position");
+  const moveTime=Math.max(50,Math.min(3000,Number(payload.moveTimeMs)||350)),skill=Math.max(0,Math.min(20,Number(payload.skill)||12));
+  return new Promise((resolve)=>{
+    const engine=spawn(stockfishPath(),[],{windowsHide:true,stdio:["pipe","pipe","ignore"]});let output="",done=false;
+    const finish=(move:string|null)=>{if(done)return;done=true;clearTimeout(timer);engine.stdin.end();engine.kill();resolve(move);},timer=setTimeout(()=>finish(null),moveTime+4000);
+    engine.on("error",()=>finish(null));engine.on("exit",()=>finish(null));engine.stdout.setEncoding("utf8");engine.stdout.on("data",(chunk:string)=>{output=(output+chunk).slice(-16384);for(const line of output.split(/\r?\n/)){const match=/^bestmove\s+([a-h][1-8][a-h][1-8][qrbn]?)/.exec(line.trim());if(match){finish(match[1]!);return;}}});
+    engine.stdin.write(`uci\nsetoption name Threads value 1\nsetoption name Hash value 64\nsetoption name Skill Level value ${skill}\nsetoption name UCI_Chess960 value ${payload.chess960===true}\nucinewgame\nposition fen ${payload.fen}\ngo movetime ${moveTime}\n`);
+  });
+}
+
+async function atomicJsonWrite(file: string, value: unknown): Promise<void> {
+  const text = JSON.stringify(value, null, 2);
+  if (Buffer.byteLength(text) > MAX_SAVE_BYTES) throw new Error("Save exceeds 5 MB");
+  await mkdir(path.dirname(file), { recursive: true });
+  for (let index = 3; index > 1; index--) {
+    await rm(`${file}.bak${index}`, { force: true });
+    await rename(`${file}.bak${index - 1}`, `${file}.bak${index}`).catch((error: NodeJS.ErrnoException) => { if (error.code !== "ENOENT") throw error; });
+  }
+  await copyFile(file, `${file}.bak1`).catch((error: NodeJS.ErrnoException) => { if (error.code !== "ENOENT") throw error; });
+  const temporary = `${file}.${process.pid}.tmp`;
+  await writeFile(temporary, text, "utf8");
+  await rename(temporary, file);
+}
+
+async function loadV2(): Promise<void> {
+  if (!window || window.isDestroyed()) return;
+  await window.loadURL("app://bundle/index.html");
+}
+
+function createWindow(): void {
+  window = new BrowserWindow({
+    width: 1440,
+    height: 900,
+    minWidth: 960,
+    minHeight: 640,
+    backgroundColor: "#07050f",
+    icon: path.join(appRoot(), "icon.png"),
+    title: "Chess Ultimate v2",
+    show: false,
+    webPreferences: {
+      preload: path.join(__dirname, "preload.cjs"),
+      nodeIntegration: false,
+      contextIsolation: true,
+      sandbox: true,
+      webSecurity: true,
+      allowRunningInsecureContent: false,
+      backgroundThrottling: false,
+    },
+  });
+  window.once("ready-to-show", () => window?.show());
+  window.webContents.setWindowOpenHandler(({ url }) => {
+    if (/^https:\/\/(phaser\.io|github\.com)\//.test(url)) void shell.openExternal(url);
+    return { action: "deny" };
+  });
+  window.webContents.on("will-navigate", (event, url) => {
+    if (!url.startsWith("app://") && !url.startsWith("file://")) event.preventDefault();
+  });
+  void loadV2();
+}
+
+async function collectLegacyStorage(sourceFile: string): Promise<Record<string, unknown>> {
+  const collector = new BrowserWindow({
+    show: false,
+    webPreferences: { nodeIntegration: false, contextIsolation: true, sandbox: true },
+  });
+  try {
+    collector.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+    await collector.loadFile(sourceFile);
+    return await collector.webContents.executeJavaScript(`(() => {
+      const values = {};
+      for (let index = 0; index < localStorage.length; index += 1) {
+        const key = localStorage.key(index);
+        if (!key) continue;
+        const raw = localStorage.getItem(key);
+        try { values[key] = JSON.parse(raw); } catch { values[key] = raw; }
+      }
+      return values;
+    })()`);
+  } finally {
+    collector.destroy();
+  }
+}
+
+async function exportLegacy(): Promise<string | null> {
+  const source = await dialog.showOpenDialog(window!, {
+    title: "Select launcher.html from your Chess Ultimate v1 installation",
+    defaultPath: path.resolve(appRoot(), "..", "launcher.html"),
+    properties: ["openFile"],
+    filters: [{ name: "Chess Ultimate v1 launcher", extensions: ["html"] }],
+  });
+  if (source.canceled || !source.filePaths[0]) return null;
+  const values = await collectLegacyStorage(source.filePaths[0]);
+  const exportedAt = new Date().toISOString();
+  const payload = {
+    schemaVersion: 1,
+    exportedAt,
+    sourceVersion: "1.8.5-bridge",
+    checksum: createHash("sha256").update(JSON.stringify(values)).digest("hex"),
+    values,
+  };
+  const suggested = `migration-v1-${exportedAt.replace(/[:.]/g, "-")}.json`;
+  const selection = await dialog.showSaveDialog(window!, {
+    title: "Export Chess Ultimate v1 data",
+    defaultPath: path.join(app.getPath("documents"), suggested),
+    filters: [{ name: "Chess Ultimate migration", extensions: ["json"] }],
+  });
+  if (selection.canceled || !selection.filePath) return null;
+  await atomicJsonWrite(selection.filePath, payload);
+  return selection.filePath;
+}
+
+function registerIpc(): void {
+  ipcMain.handle("app:version", () => app.getVersion());
+  ipcMain.handle("app:close", () => app.quit());
+  ipcMain.handle("legacy:open", async (_event, id: string) => {
+    const file = LEGACY_FILES.get(id);
+    if (!file || !window) return false;
+    await window.loadFile(path.join(appRoot(), file));
+    return true;
+  });
+  ipcMain.handle("legacy:back", async () => { await loadV2(); return true; });
+  ipcMain.handle("save:write", async (_event, payload: { name?: unknown; value?: unknown }) => {
+    if (!payload || typeof payload.name !== "string") throw new Error("Invalid save request");
+    await atomicJsonWrite(savePath(payload.name), payload.value);
+  });
+  ipcMain.handle("save:read", async (_event, name: string) => {
+    const file = savePath(name);
+    let found = false, latestError: unknown = null;
+    for (const candidate of [file, `${file}.bak1`, `${file}.bak2`, `${file}.bak3`]) {
+      try { found = true; return JSON.parse(await readFile(candidate, "utf8")); }
+      catch (error: any) { if (error?.code !== "ENOENT") { found = true; latestError = error; } }
+    }
+    if (found && latestError) throw latestError;
+    return null;
+  });
+  ipcMain.handle("save:list", async () => {
+    try { return (await readdir(saveRoot())).filter((file) => file.endsWith(".json")).map((file) => file.slice(0, -5)); }
+    catch (error: any) { if (error?.code === "ENOENT") return []; throw error; }
+  });
+  ipcMain.handle("migration:export", exportLegacy);
+  ipcMain.handle("analysis:bestmove",(_event,payload)=>stockfishBestMove(payload));
+  ipcMain.handle("migration:import", async () => {
+    const selection = await dialog.showOpenDialog(window!, { properties: ["openFile"], filters: [{ name: "Chess Ultimate migration", extensions: ["json"] }] });
+    if (selection.canceled || !selection.filePaths[0]) return null;
+    const text = await readFile(selection.filePaths[0], "utf8");
+    if (Buffer.byteLength(text) > MAX_SAVE_BYTES) throw new Error("Migration file exceeds 5 MB");
+    return JSON.parse(text);
+  });
+}
+
+app.whenReady().then(async () => {
+  protocol.handle("app", (request) => {
+    const url = new URL(request.url);
+    const relative = decodeURIComponent(url.pathname.replace(/^\/+/, "")) || "index.html";
+    const resolved = path.resolve(rendererRoot(), relative);
+    if (!resolved.startsWith(`${rendererRoot()}${path.sep}`) && resolved !== path.join(rendererRoot(), "index.html")) {
+      return new Response("Not found", { status: 404 });
+    }
+    return net.fetch(pathToFileURL(resolved).toString());
+  });
+  Menu.setApplicationMenu(null);
+  registerIpc();
+  createWindow();
+});
+
+app.on("window-all-closed", () => app.quit());

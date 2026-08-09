@@ -1,0 +1,1233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>🚀 Kerbal Space Chess</title>
+  <style>
+    :root {
+      --bg: #050a14;
+      --panel: rgba(5,10,22,0.93);
+      --border: rgba(74,155,212,0.32);
+      --text: #c8dcf0;
+      --muted: #4a7a9a;
+      --accent: #4a9bd4;
+      --orange: #e87c2a;
+      --green: #3ec870;
+      --tile: clamp(26px, min(4.25vw, 4.55vh), 48px);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: rgba(5,10,20,0.7); }
+    ::-webkit-scrollbar-thumb { background: rgba(74,155,212,0.35); border-radius: 3px; }
+
+    body {
+      font-family: "Courier New", monospace;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ── Stars ── */
+    #stars {
+      position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden;
+    }
+    .star {
+      position: absolute; border-radius: 50%; background: #fff;
+      animation: twinkle var(--d,3s) ease-in-out infinite;
+      animation-delay: var(--e,0s);
+    }
+    @keyframes twinkle {
+      0%,100% { opacity: var(--lo,.15); }
+      50%      { opacity: var(--hi,.85); }
+    }
+
+    /* ── Titlebar ── */
+    .titlebar {
+      position: relative; z-index: 50;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 6px 14px;
+      background: rgba(3,7,16,0.97);
+      border-bottom: 1px solid var(--border);
+      -webkit-app-region: drag;
+      flex-shrink: 0;
+      gap: 10px;
+    }
+    .titlebar h1 {
+      font-size: clamp(0.8rem,1.6vw,1.1rem);
+      letter-spacing: .1em; text-transform: uppercase;
+      background: linear-gradient(135deg, #c8dcf0 30%, #4a9bd4 65%, #e87c2a 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+      font-weight: 700;
+    }
+    .tb-right { display: flex; gap: 8px; align-items: center; -webkit-app-region: no-drag; }
+    .tb-btn {
+      -webkit-app-region: no-drag;
+      background: rgba(74,155,212,0.1);
+      border: 1px solid var(--border);
+      color: var(--accent);
+      font-size: .7rem; font-weight: 700; letter-spacing: .06em;
+      padding: 4px 10px; border-radius: 14px; cursor: pointer;
+      transition: background .15s;
+    }
+    .tb-btn:hover { background: rgba(74,155,212,0.22); }
+    .tb-close {
+      width: 24px; height: 24px; border-radius: 50%;
+      border: none; background: rgba(255,255,255,.08); color: rgba(255,255,255,.5);
+      cursor: pointer; font-size: .72rem;
+      display: flex; align-items: center; justify-content: center;
+      transition: background .15s, color .15s;
+    }
+    .tb-close:hover { background: #e81123; color: #fff; }
+
+    /* ── App shell ── */
+    .app {
+      position: relative; z-index: 1;
+      flex: 1; display: flex; flex-direction: column;
+      min-height: 0; overflow: hidden;
+    }
+
+    /* ── Status bar ── */
+    .sbar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 4px 14px;
+      background: rgba(3,7,16,0.88);
+      border-bottom: 1px solid var(--border);
+      font-size: .72rem; letter-spacing: .05em;
+      flex-shrink: 0; gap: 10px; flex-wrap: wrap;
+    }
+    .sbar-turn { color: var(--accent); font-weight: 700; }
+    .sbar-ap   { color: var(--orange); font-weight: 700; }
+    .sbar-msg  { color: var(--text); flex: 1; text-align: center; }
+    .sbar-sci  { color: var(--green); }
+
+    /* ── Main layout ── */
+    .main {
+      flex: 1; display: flex; min-height: 0; overflow: hidden;
+    }
+
+    /* ── Sidebar ── */
+    .sidebar {
+      width: 220px; flex-shrink: 0;
+      background: var(--panel);
+      border-right: 1px solid var(--border);
+      display: flex; flex-direction: column;
+      overflow-y: auto; padding: 10px 8px; gap: 12px;
+    }
+    .sec-title {
+      font-size: .62rem; letter-spacing: .14em; text-transform: uppercase;
+      color: var(--accent); border-bottom: 1px solid var(--border);
+      padding-bottom: 3px; margin-bottom: 7px; font-weight: 700;
+    }
+    .sci-row { display: flex; flex-direction: column; gap: 3px; margin-bottom: 5px; }
+    .sci-label { display: flex; justify-content: space-between; font-size: .68rem; }
+    .sci-bar-wrap { height: 7px; background: rgba(255,255,255,.06); border-radius: 3px; overflow: hidden; }
+    .sci-bar { height: 100%; border-radius: 3px; transition: width .4s ease; }
+    .sci-bar.w { background: linear-gradient(90deg, #4a9bd4, #7ec8f0); }
+    .sci-bar.b { background: linear-gradient(90deg, #e87c2a, #f0aa60); }
+
+    .upg-btn {
+      display: block; width: 100%; margin-bottom: 4px;
+      padding: 5px 7px;
+      background: rgba(74,155,212,.08); border: 1px solid rgba(74,155,212,.22);
+      border-radius: 5px; color: var(--text); font-family: inherit;
+      font-size: .65rem; cursor: pointer; text-align: left; letter-spacing: .03em;
+      transition: background .15s, border-color .15s;
+    }
+    .upg-btn:hover:not(:disabled) { background: rgba(74,155,212,.18); border-color: var(--accent); }
+    .upg-btn:disabled { opacity: .4; cursor: default; }
+    .upg-btn.owned { background: rgba(74,155,212,.2); border-color: var(--accent); color: var(--accent); }
+
+    .act-btn {
+      display: block; width: 100%; margin-bottom: 4px;
+      padding: 6px 7px; border-radius: 6px;
+      border: 1px solid rgba(232,124,42,.35);
+      background: rgba(232,124,42,.08);
+      color: var(--text); font-family: inherit;
+      font-size: .72rem; cursor: pointer; letter-spacing: .05em; font-weight: 700;
+      transition: background .15s, border-color .15s;
+    }
+    .act-btn:hover:not(:disabled) { background: rgba(232,124,42,.2); border-color: var(--orange); }
+    .act-btn:disabled { opacity: .32; cursor: default; }
+
+    .pass-btn {
+      display: block; width: 100%; padding: 6px;
+      border-radius: 6px; border: 1px solid rgba(74,155,212,.35);
+      background: rgba(74,155,212,.07); color: var(--accent);
+      font-family: inherit; font-size: .72rem; font-weight: 700;
+      cursor: pointer; transition: background .15s; letter-spacing: .06em;
+    }
+    .pass-btn:hover { background: rgba(74,155,212,.18); }
+
+    .new-btn {
+      display: block; width: 100%; padding: 7px;
+      border-radius: 6px; border: 1px solid var(--border);
+      background: rgba(74,155,212,.1); color: var(--accent);
+      font-family: inherit; font-size: .72rem; font-weight: 700;
+      cursor: pointer; transition: background .15s; letter-spacing: .07em; margin-top: 2px;
+    }
+    .new-btn:hover { background: rgba(74,155,212,.2); }
+
+    .inertia-ind { font-size: .64rem; color: var(--muted); margin-top: 3px; min-height: 1.1em; }
+
+    .log-list {
+      list-style: none; font-size: .64rem; line-height: 1.65;
+      max-height: 150px; overflow-y: auto; color: var(--muted);
+    }
+    .log-list li:last-child { color: var(--text); }
+    .log-list li { border-bottom: 1px solid rgba(74,155,212,.04); padding: 1px 0; }
+
+    /* ── Boards area ── */
+    .boards-area {
+      flex: 1; display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      overflow: hidden; padding: 12px 10px; gap: 14px;
+    }
+
+    .scene-wrap {
+      position: relative; display: flex; flex-direction: column; align-items: center;
+      perspective: 1100px; perspective-origin: 50% 30%;
+    }
+    .scene-bg {
+      position: absolute; inset: -100px -60px; border-radius: 18px;
+      pointer-events: none; z-index: -1;
+      background:
+        radial-gradient(1px 1px at 8%  6%, rgba(255,255,255,.9) 0%,transparent 100%),
+        radial-gradient(2px 2px at 21% 14%, rgba(255,255,255,.7) 0%,transparent 100%),
+        radial-gradient(1px 1px at 35% 4%,  rgba(255,255,255,.8) 0%,transparent 100%),
+        radial-gradient(1px 1px at 50% 11%, rgba(255,255,255,.6) 0%,transparent 100%),
+        radial-gradient(2px 2px at 63% 2%,  rgba(255,255,255,.75) 0%,transparent 100%),
+        radial-gradient(1px 1px at 77% 17%, rgba(255,255,255,.65) 0%,transparent 100%),
+        radial-gradient(1px 1px at 90% 8%,  rgba(255,255,255,.55) 0%,transparent 100%),
+        radial-gradient(1px 1px at 4%  29%, rgba(255,255,255,.7) 0%,transparent 100%),
+        radial-gradient(1px 1px at 16% 41%, rgba(255,255,255,.5) 0%,transparent 100%),
+        radial-gradient(2px 2px at 29% 54%, rgba(255,255,255,.65) 0%,transparent 100%),
+        radial-gradient(1px 1px at 43% 37%, rgba(255,255,255,.8) 0%,transparent 100%),
+        radial-gradient(1px 1px at 57% 46%, rgba(255,255,255,.55) 0%,transparent 100%),
+        radial-gradient(1px 1px at 71% 32%, rgba(255,255,255,.7) 0%,transparent 100%),
+        radial-gradient(2px 2px at 84% 49%, rgba(255,255,255,.75) 0%,transparent 100%),
+        radial-gradient(1px 1px at 7%  68%, rgba(255,255,255,.6) 0%,transparent 100%),
+        radial-gradient(1px 1px at 19% 79%, rgba(255,255,255,.5) 0%,transparent 100%),
+        radial-gradient(1px 1px at 33% 89%, rgba(255,255,255,.6) 0%,transparent 100%),
+        radial-gradient(1px 1px at 48% 74%, rgba(255,255,255,.7) 0%,transparent 100%),
+        radial-gradient(1px 1px at 62% 87%, rgba(255,255,255,.55) 0%,transparent 100%),
+        radial-gradient(1px 1px at 75% 77%, rgba(255,255,255,.65) 0%,transparent 100%),
+        radial-gradient(1px 1px at 89% 84%, rgba(255,255,255,.45) 0%,transparent 100%),
+        linear-gradient(180deg, #020508 0%, #050d1a 50%, #030710 100%);
+    }
+    .scene-3d {
+      display: flex; flex-direction: column; align-items: center;
+      gap: 6px; transform-style: preserve-3d;
+      padding: 6px 18px 10px;
+    }
+    .board-plane {
+      display: flex; flex-direction: column; align-items: center; gap: 5px;
+      transform-style: preserve-3d;
+    }
+    .board-plane.surface { transform: rotateX(30deg) translateZ(-14px); }
+    .board-plane.orbit   { transform: rotateX(30deg) translateZ(14px); }
+
+    .plane-label {
+      font-size: .64rem; letter-spacing: .14em; text-transform: uppercase;
+      font-weight: 700; padding: 2px 8px; border-radius: 3px; white-space: nowrap;
+    }
+    .plane-label.s {
+      color: #6de880; background: rgba(25,80,35,.55);
+      border: 1px solid rgba(70,190,80,.3); text-shadow: 0 0 7px rgba(70,220,90,.5);
+    }
+    .plane-label.o {
+      color: #7ec8f0; background: rgba(8,35,72,.55);
+      border: 1px solid rgba(74,155,212,.35); text-shadow: 0 0 7px rgba(74,155,212,.6);
+    }
+
+    .board {
+      display: grid;
+      grid-template-columns: repeat(8, var(--tile));
+      grid-template-rows: repeat(8, var(--tile));
+      border: 2px solid var(--border); border-radius: 3px; overflow: hidden;
+      box-shadow: 0 0 28px rgba(74,155,212,.09);
+    }
+
+    .sq {
+      width: var(--tile); height: var(--tile);
+      display: flex; align-items: center; justify-content: center;
+      position: relative; cursor: pointer;
+      font-size: calc(var(--tile) * .62); line-height: 1;
+      user-select: none; transition: background .1s;
+    }
+    /* Surface colors */
+    .sq.sl { background: #2a5a8a; }
+    .sq.sd { background: #0e2035; }
+    .sq.sl.kerbin { background: #2a6e3a; }
+    .sq.sd.kerbin { background: #183e22; }
+    .sq.sl.mun   { background: #5c5248; }
+    .sq.sd.mun   { background: #332e2a; }
+    /* Orbit colors */
+    .sq.ol { background: #192650; }
+    .sq.od { background: #07101e; }
+
+    .sq.sel { outline: 3px solid var(--orange); outline-offset: -3px; z-index: 2; }
+    .sq.lm::after {
+      content: ""; position: absolute; inset: 0;
+      background: rgba(74,155,212,.38); border-radius: 1px; pointer-events: none;
+    }
+    .sq.lc::after {
+      content: ""; position: absolute; inset: 0;
+      background: rgba(220,60,60,.38); border-radius: 1px; pointer-events: none;
+    }
+    .sq.ih::after {
+      content: ""; position: absolute; inset: 0;
+      background: rgba(232,124,42,.22); border-radius: 1px; pointer-events: none;
+    }
+    .sq.check-sq { background: rgba(200,40,40,.45) !important; }
+
+    .pg {
+      font-size: calc(var(--tile) * .65); line-height: 1;
+      text-shadow: 0 1px 3px rgba(0,0,0,.85);
+      position: relative; z-index: 1; pointer-events: none;
+    }
+    .pg.wp { filter: drop-shadow(0 0 3px rgba(180,230,255,.65)); }
+    .pg.bp { filter: drop-shadow(0 0 3px rgba(255,110,60,.5)); }
+
+    .coord-r, .coord-f {
+      position: absolute; font-size: calc(var(--tile) * .2);
+      color: rgba(74,155,212,.45); line-height: 1; pointer-events: none; font-weight: 700; z-index: 3;
+    }
+    .coord-r { top: 1px; left: 2px; }
+    .coord-f { bottom: 1px; right: 2px; }
+
+    /* Legend */
+    .legend {
+      display: flex; gap: 14px; flex-wrap: wrap; justify-content: center;
+      font-size: .62rem; color: var(--muted); letter-spacing: .07em; margin-top: 6px;
+    }
+
+    /* ── Game Over Overlay ── */
+    .go-overlay {
+      display: none; position: fixed; inset: 0; z-index: 500;
+      background: rgba(3,7,16,.86); backdrop-filter: blur(4px);
+      align-items: center; justify-content: center; flex-direction: column; gap: 16px; text-align: center;
+    }
+    .go-overlay.show { display: flex; }
+    .go-title {
+      font-size: clamp(1.5rem,3.5vw,2.5rem); font-weight: 700;
+      letter-spacing: .1em; text-transform: uppercase;
+      background: linear-gradient(135deg, #4a9bd4, #e87c2a);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+    }
+    .go-result { font-size: .95rem; color: var(--text); max-width: 400px; }
+    .go-btn {
+      padding: 10px 28px; border-radius: 8px;
+      border: 1px solid var(--accent); background: rgba(74,155,212,.13);
+      color: var(--accent); font-family: inherit; font-size: .85rem; font-weight: 700;
+      letter-spacing: .09em; cursor: pointer; transition: background .15s;
+    }
+    .go-btn:hover { background: rgba(74,155,212,.26); }
+
+    @keyframes launch-anim {
+      0%   { transform: scale(1) translateY(0); opacity: 1; }
+      50%  { transform: scale(1.5) translateY(-10px); opacity: .7; }
+      100% { transform: scale(1) translateY(0); opacity: 1; }
+    }
+    .pg.launching { animation: launch-anim .4s ease-in-out; }
+  </style>
+</head>
+<body>
+
+<div id="stars"></div>
+
+<div class="titlebar">
+  <h1>🚀 Kerbal Space Chess</h1>
+  <div class="tb-right">
+    <button class="tb-btn" id="btnMenu">☰ Menu</button>
+    <button class="tb-close" id="btnClose" title="Close">✕</button>
+  </div>
+</div>
+
+<div class="app">
+  <div class="sbar">
+    <span class="sbar-turn" id="sTurn">White to move</span>
+    <span class="sbar-ap"   id="sAP">AP: 2</span>
+    <span class="sbar-msg"  id="sMsg">Select a piece on the surface or in orbit.</span>
+    <span class="sbar-sci"  id="sSci">Sci W:0 B:0</span>
+  </div>
+
+  <div class="main">
+    <div class="sidebar">
+      <!-- Science -->
+      <div>
+        <div class="sec-title">Science</div>
+        <div class="sci-row">
+          <div class="sci-label"><span>White</span><span id="sciWtxt">0/20</span></div>
+          <div class="sci-bar-wrap"><div class="sci-bar w" id="sciWbar" style="width:0%"></div></div>
+        </div>
+        <div class="sci-row">
+          <div class="sci-label"><span>Black</span><span id="sciBtxt">0/20</span></div>
+          <div class="sci-bar-wrap"><div class="sci-bar b" id="sciBbar" style="width:0%"></div></div>
+        </div>
+      </div>
+
+      <!-- Science Tree -->
+      <div>
+        <div class="sec-title">Science Tree</div>
+        <button class="upg-btn" id="upgFuel"   title="Launch costs 0 AP">🔧 Fuel Efficiency (5 sci)</button>
+        <button class="upg-btn" id="upgAlloys" title="+1 orbit range">⚙️ Advanced Alloys (8 sci)</button>
+        <button class="upg-btn" id="upgProbe"  title="Ignore orbital inertia">📡 Probe Core (12 sci)</button>
+      </div>
+
+      <!-- Actions -->
+      <div>
+        <div class="sec-title">Actions</div>
+        <button class="act-btn" id="btnLaunch" disabled>🚀 Launch to Orbit (1AP)</button>
+        <button class="act-btn" id="btnLand"   disabled>🌍 Land from Orbit (1AP)</button>
+        <div class="inertia-ind" id="iInd">No orbital piece selected</div>
+      </div>
+
+      <!-- Turn -->
+      <div>
+        <button class="pass-btn" id="btnPass">⏭ End Turn</button>
+        <button class="new-btn"  id="btnNew">↺ New Mission</button>
+      </div>
+
+      <!-- Log -->
+      <div style="flex:1">
+        <div class="sec-title">Mission Log</div>
+        <ul class="log-list" id="mLog"></ul>
+      </div>
+    </div>
+
+    <div class="boards-area">
+      <div class="scene-wrap">
+        <div class="scene-bg"></div>
+        <div class="scene-3d">
+          <!-- Orbit is "above" (rendered first = further back in Z) -->
+          <div class="board-plane orbit">
+            <div class="plane-label o">🛸 Low Orbit</div>
+            <div class="board" id="bOrbit"></div>
+          </div>
+          <!-- Surface is "below" -->
+          <div class="board-plane surface">
+            <div class="plane-label s">🌍 Kerbin Surface</div>
+            <div class="board" id="bSurface"></div>
+          </div>
+        </div>
+      </div>
+      <div class="legend">
+        <span>♔/♚ King (cannot launch)</span>
+        <span style="color:rgba(40,190,80,.7)">■ Kerbin zone (files a–d)</span>
+        <span style="color:rgba(180,150,100,.7)">■ Mun zone (files e–h, +1 sci/cap)</span>
+        <span style="color:rgba(74,155,212,.7)">■ Legal move</span>
+        <span style="color:rgba(220,60,60,.7)">■ Capture</span>
+        <span style="color:rgba(232,124,42,.7)">■ Inertia path</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="go-overlay" id="goOverlay">
+  <div class="go-title" id="goTitle">Mission End</div>
+  <div class="go-result" id="goResult"></div>
+  <button class="go-btn" id="goNew">🚀 Launch New Mission</button>
+</div>
+
+<script>
+"use strict";
+/* ================================================================
+   KERBAL SPACE CHESS — index5.html
+   Two-board chess: Kerbin Surface + Low Orbit.
+   Each turn: 2 Action Points (AP). Spend AP to:
+     • Move a piece on the surface (1 AP)
+     • Move a piece in orbit (1 AP)
+     • Launch a surface piece to orbit (1 AP, or 0 with Fuel Efficiency)
+     • Land an orbit piece to surface (1 AP)
+   Science: earn by captures, launches, Mun-zone captures.
+   Win: checkmate OR science victory (reach 20 sci first).
+   ================================================================ */
+
+// ── Stars ────────────────────────────────────────────────────────
+(function() {
+  const layer = document.getElementById("stars");
+  for (let i = 0; i < 180; i++) {
+    const s = document.createElement("div");
+    s.className = "star";
+    const sz = Math.random() < .15 ? 2 : 1;
+    s.style.cssText = `width:${sz}px;height:${sz}px;left:${(Math.random()*100).toFixed(1)}%;top:${(Math.random()*100).toFixed(1)}%;--d:${(2.5+Math.random()*4).toFixed(1)}s;--e:${(Math.random()*5).toFixed(1)}s;--lo:${(0.1+Math.random()*.2).toFixed(2)};--hi:${(0.65+Math.random()*.35).toFixed(2)}`;
+    layer.appendChild(s);
+  }
+})();
+
+// ── Audio ─────────────────────────────────────────────────────────
+let _actx = null;
+function actx() {
+  if (!_actx) try { _actx = new (window.AudioContext||window.webkitAudioContext)(); } catch(_) {}
+  return _actx;
+}
+function resumeAudio() { const c = actx(); if (c && c.state === "suspended") c.resume(); }
+
+let _ambGain = null;
+let _ambRunning = false;
+function startAmbient() {
+  const c = actx();
+  if (!c || _ambRunning) return;
+  _ambRunning = true;
+  try {
+    _ambGain = c.createGain(); _ambGain.gain.value = 0.028; _ambGain.connect(c.destination);
+    const o1 = c.createOscillator(); o1.type = "sine"; o1.frequency.value = 55;
+    const o2 = c.createOscillator(); o2.type = "sine"; o2.frequency.value = 110;
+    const g2 = c.createGain(); g2.gain.value = 0.4;
+    o1.connect(_ambGain); o2.connect(g2); g2.connect(_ambGain);
+    o1.start(); o2.start();
+    // Slow wobble
+    o1.frequency.setValueAtTime(55, c.currentTime);
+    o1.frequency.linearRampToValueAtTime(57, c.currentTime + 8);
+    o1.frequency.linearRampToValueAtTime(55, c.currentTime + 16);
+  } catch(_) {}
+}
+
+function blip(freq=880, dur=.09, vol=.11, type="square") {
+  const c = actx();
+  if (!c) return;
+  try {
+    resumeAudio();
+    const o = c.createOscillator(); const g = c.createGain();
+    o.type = type; o.frequency.value = freq;
+    g.gain.setValueAtTime(vol, c.currentTime);
+    g.gain.exponentialRampToValueAtTime(.0001, c.currentTime + dur);
+    o.connect(g); g.connect(c.destination);
+    o.start(); o.stop(c.currentTime + dur + .01);
+  } catch(_) {}
+}
+function sfxMove()    { blip(660, .06, .07); }
+function sfxCapture() { blip(330, .13, .11); setTimeout(()=>blip(220,.08,.07),80); }
+function sfxLaunch()  { blip(440,.1,.09); setTimeout(()=>blip(660,.12,.08),100); setTimeout(()=>blip(880,.08,.06),220); }
+function sfxLand()    { blip(880,.08,.07); setTimeout(()=>blip(440,.12,.09),90); }
+function sfxSci()     { blip(1320,.1,.07); }
+function sfxWin()     { [440,554,660,880].forEach((f,i)=>setTimeout(()=>blip(f,.3,.1,"sine"),i*80)); }
+function sfxLose()    { [440,415,392].forEach((f,i)=>setTimeout(()=>blip(f,.3,.09,"sine"),i*100)); }
+function sfxCheck()   { blip(220,.15,.12,"sawtooth"); setTimeout(()=>blip(185,.2,.1,"sawtooth"),100); }
+
+// ── Chess helpers ─────────────────────────────────────────────────
+const FILES = "abcdefgh";
+function sq(f,r) { return r*8+f; }
+function fileOf(i) { return i%8; }
+function rankOf(i) { return Math.floor(i/8); }
+function opp(c)    { return c==="w"?"b":"w"; }
+
+const DIRS = {
+  R: [[0,1],[0,-1],[1,0],[-1,0]],
+  B: [[1,1],[1,-1],[-1,1],[-1,-1]],
+  Q: [[0,1],[0,-1],[1,0],[-1,0],[1,1],[1,-1],[-1,1],[-1,-1]],
+  N: [[2,1],[2,-1],[-2,1],[-2,-1],[1,2],[1,-2],[-1,2],[-1,-2]],
+  K: [[0,1],[0,-1],[1,0],[-1,0],[1,1],[1,-1],[-1,1],[-1,-1]],
+};
+
+function pColor(p) { return p ? p[0] : null; }
+function pType(p)  { return p ? p[1] : null; }
+
+function initSurface() {
+  const b = new Array(64).fill(null);
+  const back = ["R","N","B","Q","K","B","N","R"];
+  for (let f=0;f<8;f++) {
+    b[sq(f,0)]="w"+back[f]; b[sq(f,1)]="wP";
+    b[sq(f,6)]="bP";        b[sq(f,7)]="b"+back[f];
+  }
+  return b;
+}
+
+function cloneB(b) { return b.slice(); }
+
+function genPseudo(board, color, ep) {
+  const moves = [];
+  for (let i=0;i<64;i++) {
+    const p=board[i];
+    if (!p||pColor(p)!==color) continue;
+    const t=pType(p);
+    if (t==="P") { genPawn(board,i,color,ep,moves); continue; }
+    const dirs=DIRS[t];
+    if (!dirs) continue;
+    const sliding=t==="R"||t==="B"||t==="Q";
+    if (sliding) {
+      for (const [df,dr] of dirs) {
+        let f=fileOf(i)+df, r=rankOf(i)+dr;
+        while(f>=0&&f<8&&r>=0&&r<8) {
+          const to=sq(f,r);
+          if (board[to]) {
+            if (pColor(board[to])!==color) moves.push({from:i,to,captured:board[to]});
+            break;
+          }
+          moves.push({from:i,to,captured:null});
+          f+=df; r+=dr;
+        }
+      }
+    } else {
+      for (const [df,dr] of dirs) {
+        const f=fileOf(i)+df, r=rankOf(i)+dr;
+        if (f<0||f>=8||r<0||r>=8) continue;
+        const to=sq(f,r);
+        if (board[to]&&pColor(board[to])===color) continue;
+        moves.push({from:i,to,captured:board[to]||null});
+      }
+    }
+  }
+  return moves;
+}
+
+function genPawn(board,from,color,ep,moves) {
+  const dir=color==="w"?1:-1;
+  const startR=color==="w"?1:6;
+  const promoR=color==="w"?7:0;
+  const f=fileOf(from), r=rankOf(from);
+  const r1=r+dir;
+  if (r1>=0&&r1<8) {
+    const t1=sq(f,r1);
+    if (!board[t1]) {
+      moves.push({from,to:t1,captured:null,promo:r1===promoR});
+      if (r===startR) {
+        const t2=sq(f,r+2*dir);
+        if (!board[t2]) moves.push({from,to:t2,captured:null,dpush:true});
+      }
+    }
+    for (const df of [-1,1]) {
+      const nf=f+df;
+      if (nf<0||nf>=8) continue;
+      const to=sq(nf,r1);
+      if (board[to]&&pColor(board[to])!==color)
+        moves.push({from,to,captured:board[to],promo:r1===promoR});
+      if (to===ep&&!board[to]) {
+        const capSq=sq(nf,r);
+        moves.push({from,to,captured:board[capSq],epCapSq:capSq});
+      }
+    }
+  }
+}
+
+function applyMove(board,move,ep) {
+  const nb=cloneB(board);
+  nb[move.to]=nb[move.from]; nb[move.from]=null;
+  if (move.epCapSq!=null) nb[move.epCapSq]=null;
+  if (move.promo) nb[move.to]=pColor(nb[move.to])+"Q";
+  return { board:nb, ep: move.dpush?move.to:-1 };
+}
+
+function applyCastle(board,move) {
+  const nb=cloneB(board);
+  const rank=move.from<8?0:7;
+  nb[move.to]=nb[move.from]; nb[move.from]=null;
+  if (move.castle==="k") {
+    nb[sq(5,rank)]=nb[sq(7,rank)]; nb[sq(7,rank)]=null;
+  } else {
+    nb[sq(3,rank)]=nb[sq(0,rank)]; nb[sq(0,rank)]=null;
+  }
+  return nb;
+}
+
+function findKing(board,color) {
+  for (let i=0;i<64;i++) if (board[i]===color+"K") return i;
+  return -1;
+}
+
+function isAttacked(board,sqIdx,byColor) {
+  const ms=genPseudo(board,byColor,-1);
+  return ms.some(m=>m.to===sqIdx);
+}
+
+function inCheck(board,color) {
+  const k=findKing(board,color);
+  return k>=0 && isAttacked(board,k,opp(color));
+}
+
+function genCastle(board,color,castling) {
+  const moves=[]; const rank=color==="w"?0:7; const oc=opp(color);
+  const kingIdx=sq(4,rank);
+  if (!board[kingIdx]||pType(board[kingIdx])!=="K") return moves;
+  if (color==="w") {
+    if (castling.wk&&!board[sq(5,rank)]&&!board[sq(6,rank)]
+        &&!isAttacked(board,sq(4,rank),oc)&&!isAttacked(board,sq(5,rank),oc)&&!isAttacked(board,sq(6,rank),oc))
+      moves.push({from:sq(4,rank),to:sq(6,rank),castle:"k"});
+    if (castling.wq&&!board[sq(3,rank)]&&!board[sq(2,rank)]&&!board[sq(1,rank)]
+        &&!isAttacked(board,sq(4,rank),oc)&&!isAttacked(board,sq(3,rank),oc)&&!isAttacked(board,sq(2,rank),oc))
+      moves.push({from:sq(4,rank),to:sq(2,rank),castle:"q"});
+  } else {
+    if (castling.bk&&!board[sq(5,rank)]&&!board[sq(6,rank)]
+        &&!isAttacked(board,sq(4,rank),oc)&&!isAttacked(board,sq(5,rank),oc)&&!isAttacked(board,sq(6,rank),oc))
+      moves.push({from:sq(4,rank),to:sq(6,rank),castle:"k"});
+    if (castling.bq&&!board[sq(3,rank)]&&!board[sq(2,rank)]&&!board[sq(1,rank)]
+        &&!isAttacked(board,sq(4,rank),oc)&&!isAttacked(board,sq(3,rank),oc)&&!isAttacked(board,sq(2,rank),oc))
+      moves.push({from:sq(4,rank),to:sq(2,rank),castle:"q"});
+  }
+  return moves;
+}
+
+function legalFrom(board,from,color,ep,castling) {
+  const p=board[from];
+  if (!p||pColor(p)!==color) return [];
+  const pseudo=genPseudo(board,color,ep).filter(m=>m.from===from);
+  const castles=genCastle(board,color,castling).filter(m=>m.from===from);
+  return [...pseudo,...castles].filter(m=>{
+    let nb;
+    if (m.castle) nb=applyCastle(board,m);
+    else nb=applyMove(board,m,ep).board;
+    return !inCheck(nb,color);
+  });
+}
+
+function allLegal(board,color,ep,castling) {
+  const all=[];
+  for (let i=0;i<64;i++) {
+    if (board[i]&&pColor(board[i])===color) all.push(...legalFrom(board,i,color,ep,castling));
+  }
+  return all;
+}
+
+function isCheckmate(board,color,ep,castling) {
+  return inCheck(board,color) && allLegal(board,color,ep,castling).length===0;
+}
+function isStalemate(board,color,ep,castling) {
+  return !inCheck(board,color) && allLegal(board,color,ep,castling).length===0;
+}
+
+// ── Zone helpers ──────────────────────────────────────────────────
+function inKerbin(idx) { return fileOf(idx) < 4; }
+function inMun(idx)    { return fileOf(idx) >= 4; }
+
+// ── Orbit move generation ─────────────────────────────────────────
+function orbitMoves(orbit,from,color,inertia,upgrades) {
+  const p=orbit[from];
+  if (!p||pColor(p)!==color) return [];
+  const t=pType(p);
+  if (t==="S") return []; // station immovable
+  const moves=[];
+  let dirs=DIRS[t] || DIRS.Q;
+  if (t==="P") dirs=DIRS.R; // pawns in orbit move like rooks
+  const iv=inertia[from];
+  const ignoreInertia=upgrades.probe || !iv;
+  for (const [df,dr] of dirs) {
+    // Inertia: can't move in opposite direction of last inertia
+    if (!ignoreInertia && iv && df===-iv.df && dr===-iv.dr) continue;
+    let f=fileOf(from)+df, r=rankOf(from)+dr, steps=0;
+    while(f>=0&&f<8&&r>=0&&r<8&&steps<8) {
+      const to=sq(f,r);
+      const occ=orbit[to];
+      if (occ) {
+        if (pColor(occ)!==color) moves.push({from,to,df,dr,capture:true});
+        break;
+      }
+      moves.push({from,to,df,dr,capture:false});
+      f+=df; r+=dr; steps++;
+    }
+  }
+  return moves;
+}
+
+// ── Game State ────────────────────────────────────────────────────
+var G=null;
+const SCI_WIN=20;
+
+function newGame() {
+  G = {
+    surface: initSurface(),
+    orbit: new Array(64).fill(null),
+    ep: -1,
+    castling: {wk:true,wq:true,bk:true,bq:true},
+    turn: "w",
+    ap: 2,
+    science: {w:0,b:0},
+    upgrades: {w:{fuel:false,alloys:false,probe:false},b:{fuel:false,alloys:false,probe:false}},
+    inertia: {},
+    selSurf: null,
+    selOrbit: null,
+    legalSurf: [],
+    legalOrbit: [],
+    log: [],
+    over: false,
+    gameOver: false,
+    gameOverMsg: "",
+    botColor: "b",
+  };
+  window.G = G;
+  document.getElementById("goOverlay").classList.remove("show");
+  renderAll(); updateUI();
+  log("Mission started. Godspeed, Kerbals! You play White.");
+}
+
+// ── Science ───────────────────────────────────────────────────────
+function addSci(color, n, reason) {
+  G.science[color] = Math.min(G.science[color]+n, SCI_WIN+5);
+  log(`${color==="w"?"White":"Black"} +${n} science (${reason})`);
+  sfxSci();
+  checkSciWin();
+}
+
+function checkSciWin() {
+  if (G.over) return;
+  if (G.science.w>=SCI_WIN) { gameOver("Science Victory! White launches to the Mun! 🔬", true); return; }
+  if (G.science.b>=SCI_WIN) { gameOver("Science Victory! Black launches to the Mun! 🔬", false); }
+}
+
+function gameOver(msg, playerWon) {
+  G.over=true;
+  G.gameOver=true;
+  G.gameOverMsg=msg;
+  document.getElementById("goTitle").textContent = playerWon?"Mission Complete! 🎉":"Mission Failed.";
+  document.getElementById("goResult").textContent = msg;
+  document.getElementById("goOverlay").classList.add("show");
+  if (playerWon) sfxWin(); else sfxLose();
+}
+
+// ── Selection ─────────────────────────────────────────────────────
+function clearSel() {
+  G.selSurf=null; G.selOrbit=null;
+  G.legalSurf=[]; G.legalOrbit=[];
+}
+
+function selSurface(idx) {
+  clearSel();
+  const p=G.surface[idx];
+  if (!p||pColor(p)!==G.turn) return;
+  G.selSurf=idx;
+  G.legalSurf=legalFrom(G.surface,idx,G.turn,G.ep,G.castling);
+  updateUI();
+}
+
+function selOrbit(idx) {
+  clearSel();
+  const p=G.orbit[idx];
+  if (!p||pColor(p)!==G.turn) return;
+  G.selOrbit=idx;
+  G.legalOrbit=orbitMoves(G.orbit,idx,G.turn,G.inertia,G.upgrades[G.turn]);
+  updateUI();
+}
+
+// ── AP / Turn ─────────────────────────────────────────────────────
+function useAP(cost=1) {
+  G.ap-=cost;
+  if (G.ap<=0) endTurn();
+  else { renderAll(); updateUI(); }
+}
+
+function endTurn() {
+  G.turn=opp(G.turn); G.ap=2; clearSel();
+  // Check for game-over conditions for new active player
+  if (isCheckmate(G.surface,G.turn,G.ep,G.castling)) {
+    const winner=G.turn==="w"?"Black":"White";
+    addSci(opp(G.turn),10,"checkmate");
+    gameOver(`${winner} wins by checkmate! ☠️`, G.turn===G.botColor);
+    return;
+  }
+  if (isStalemate(G.surface,G.turn,G.ep,G.castling)) {
+    gameOver("Stalemate — draw.", true);
+    return;
+  }
+  renderAll(); updateUI();
+  // Bot move
+  if (!G.over && G.turn===G.botColor) {
+    setTimeout(doBotTurn, 600);
+  }
+}
+
+// ── Surface move ──────────────────────────────────────────────────
+function doSurfMove(move) {
+  const from=move.from, to=move.to;
+  const fp=G.surface[from];
+  const tp=G.surface[to];
+  const color=pColor(fp);
+  let nb, newEp=-1;
+
+  if (move.castle) {
+    nb=applyCastle(G.surface,move);
+    if (color==="w"){G.castling.wk=false;G.castling.wq=false;}
+    else {G.castling.bk=false;G.castling.bq=false;}
+    log(`${color==="w"?"White":"Black"} castles ${move.castle==="k"?"kingside":"queenside"}`);
+  } else {
+    const r=applyMove(G.surface,move,G.ep);
+    nb=r.board; newEp=r.ep;
+    // Update castling rights
+    if (fp==="wK"){G.castling.wk=false;G.castling.wq=false;}
+    if (fp==="bK"){G.castling.bk=false;G.castling.bq=false;}
+    if (fp==="wR"&&from===sq(0,0)) G.castling.wq=false;
+    if (fp==="wR"&&from===sq(7,0)) G.castling.wk=false;
+    if (fp==="bR"&&from===sq(0,7)) G.castling.bq=false;
+    if (fp==="bR"&&from===sq(7,7)) G.castling.bk=false;
+    if (tp) {
+      let sci=0;
+      if (inMun(to)) sci+=1;
+      if (sci>0) addSci(color,sci,"Mun capture");
+      sfxCapture();
+      log(`${color==="w"?"White":"Black"} captures ${coordName(to)}`);
+    } else {
+      sfxMove();
+      log(`${color==="w"?"White":"Black"} moves to ${coordName(to)}`);
+    }
+  }
+
+  G.surface=nb; G.ep=newEp; clearSel();
+
+  // Check check
+  if (inCheck(G.surface,opp(color))) {
+    sfxCheck();
+    log(`${opp(color)==="w"?"White":"Black"} is in check!`);
+  }
+
+  useAP(1);
+}
+
+// ── Orbit move ────────────────────────────────────────────────────
+function doOrbitMove(move) {
+  const fp=G.orbit[move.from];
+  const color=pColor(fp);
+  if (G.orbit[move.to]) {
+    addSci(color,3,"orbit capture");
+    sfxCapture();
+    log(`${color==="w"?"White":"Black"} captures in orbit`);
+  } else {
+    sfxMove();
+    log(`${color==="w"?"White":"Black"} moves in orbit ${coordName(move.from)}→${coordName(move.to)}`);
+  }
+  G.orbit[move.to]=G.orbit[move.from];
+  G.orbit[move.from]=null;
+  G.inertia[move.to]={df:move.df,dr:move.dr};
+  delete G.inertia[move.from];
+  clearSel(); useAP(1);
+}
+
+// ── Launch / Land ─────────────────────────────────────────────────
+function doLaunch(surfIdx) {
+  const p=G.surface[surfIdx];
+  if (!p||pColor(p)!==G.turn) { setMsg("Select your surface piece first."); return; }
+  if (pType(p)==="K") { setMsg("Cannot launch the King into orbit!"); return; }
+  const cost=G.upgrades[G.turn].fuel?0:1;
+  if (G.ap<cost) { setMsg(`Need ${cost} AP to launch.`); return; }
+
+  // Find orbit square: prefer same file, then any empty
+  const f=fileOf(surfIdx);
+  let dest=-1;
+  for (let r=3;r>=0;r--) { const c=sq(f,r); if (!G.orbit[c]){dest=c;break;} }
+  if (dest<0) for (let i=0;i<64;i++) { if (!G.orbit[i]){dest=i;break;} }
+  if (dest<0) { setMsg("Orbit is full!"); return; }
+
+  sfxLaunch();
+  G.orbit[dest]=p; G.surface[surfIdx]=null;
+  G.inertia[dest]=null; // starts with no inertia
+  addSci(G.turn,1,"launch");
+  log(`${G.turn==="w"?"White":"Black"} launches ${pGlyph(p)} to orbit ${coordName(dest)}`);
+  clearSel();
+  if (cost>0) useAP(cost);
+  else { renderAll(); updateUI(); }
+}
+
+function doLand(orbitIdx) {
+  const p=G.orbit[orbitIdx];
+  if (!p||pColor(p)!==G.turn) { setMsg("Select your orbit piece first."); return; }
+  if (G.ap<1) { setMsg("Need 1 AP to land."); return; }
+
+  // Find surface square: prefer same file near home rank
+  const f=fileOf(orbitIdx);
+  const homeRank=G.turn==="w"?0:7;
+  let dest=-1;
+  for (let r=homeRank; G.turn==="w"?r<8:r>=0; G.turn==="w"?r++:r--) {
+    const c=sq(f,r); if (!G.surface[c]){dest=c;break;}
+  }
+  if (dest<0) for (let i=0;i<64;i++) { if (!G.surface[i]){dest=i;break;} }
+  if (dest<0) { setMsg("Surface is full!"); return; }
+
+  sfxLand();
+  G.surface[dest]=p; G.orbit[orbitIdx]=null;
+  delete G.inertia[orbitIdx];
+  log(`${G.turn==="w"?"White":"Black"} lands ${pGlyph(p)} at ${coordName(dest)}`);
+  clearSel(); useAP(1);
+}
+
+// ── Bot AI ────────────────────────────────────────────────────────
+function doBotTurn() {
+  if (G.over||G.turn!==G.botColor) return;
+
+  let apLeft=G.ap;
+  let moved=false;
+
+  // Try to make up to 2 moves (1 AP each)
+  for (let pass=0;pass<2&&apLeft>0;pass++) {
+    const legal=allLegal(G.surface,G.botColor,G.ep,G.castling);
+    if (legal.length===0) break;
+
+    // Score moves: captures > checks > normal
+    let best=null, bestScore=-Infinity;
+    for (const m of legal) {
+      let score=Math.random();
+      if (m.captured) {
+        const vals={P:1,N:3,B:3,R:5,Q:9,K:0};
+        score+=5+(vals[pType(m.captured)]||1)*2;
+      }
+      if (m.castle) score+=2;
+      // Check if move gives check
+      let nb;
+      if (m.castle) nb=applyCastle(G.surface,m);
+      else nb=applyMove(G.surface,m,G.ep).board;
+      if (inCheck(nb,"w")) score+=4;
+      if (score>bestScore) { bestScore=score; best=m; }
+    }
+
+    if (!best) break;
+
+    // Execute the move (silently update state)
+    const fp=G.surface[best.from];
+    const tp=G.surface[best.to];
+    if (best.castle) {
+      G.surface=applyCastle(G.surface,best);
+      G.castling.bk=false; G.castling.bq=false;
+      log(`Black castles ${best.castle==="k"?"kingside":"queenside"}`);
+    } else {
+      const r=applyMove(G.surface,best,G.ep);
+      G.surface=r.board; G.ep=r.ep;
+      if (fp==="bK") { G.castling.bk=false; G.castling.bq=false; }
+      if (fp==="bR"&&best.from===sq(0,7)) G.castling.bq=false;
+      if (fp==="bR"&&best.from===sq(7,7)) G.castling.bk=false;
+      if (tp) {
+        let sci=0; if (inMun(best.to)) sci+=1;
+        if (sci>0) addSci(G.botColor,sci,"Mun capture");
+        sfxCapture();
+        log(`Black captures at ${coordName(best.to)}`);
+      } else {
+        sfxMove();
+        log(`Black moves to ${coordName(best.to)}`);
+      }
+    }
+    if (inCheck(G.surface,"w")) { sfxCheck(); log("White is in check!"); }
+    apLeft--;
+    moved=true;
+  }
+
+  // Occasionally launch/land orbit piece (20% chance per remaining AP)
+  const orbitPieces=[];
+  for (let i=0;i<64;i++) if (G.orbit[i]&&pColor(G.orbit[i])===G.botColor) orbitPieces.push(i);
+  if (apLeft>0&&orbitPieces.length>0&&Math.random()<.4) {
+    const pick=orbitPieces[Math.floor(Math.random()*orbitPieces.length)];
+    const om=orbitMoves(G.orbit,pick,G.botColor,G.inertia,G.upgrades[G.botColor]);
+    if (om.length>0) {
+      const mv=om[Math.floor(Math.random()*om.length)];
+      G.orbit[mv.to]=G.orbit[mv.from]; G.orbit[mv.from]=null;
+      G.inertia[mv.to]={df:mv.df,dr:mv.dr}; delete G.inertia[mv.from];
+      if (mv.capture) { G.science[G.botColor]+=3; sfxCapture(); log("Black captures in orbit"); }
+      else { sfxMove(); log(`Black moves in orbit`); }
+      apLeft--;
+    }
+  }
+
+  // Check win conditions
+  G.turn="w"; G.ap=2; clearSel();
+  if (isCheckmate(G.surface,"w",G.ep,G.castling)) {
+    gameOver("Checkmate — Black wins! Mission failed. ☠️", false); renderAll(); return;
+  }
+  if (isStalemate(G.surface,"w",G.ep,G.castling)) {
+    gameOver("Stalemate — draw.", true); renderAll(); return;
+  }
+  checkSciWin();
+  if (!G.over) renderAll();
+  updateUI();
+}
+
+// ── Coord name ────────────────────────────────────────────────────
+function coordName(idx) { return FILES[fileOf(idx)]+(rankOf(idx)+1); }
+
+// ── Piece glyph ───────────────────────────────────────────────────
+const WG={K:"♔",Q:"♕",R:"♖",B:"♗",N:"♘",P:"♙"};
+const BG={K:"♚",Q:"♛",R:"♜",B:"♝",N:"♞",P:"♟"};
+function pGlyph(p) {
+  if (!p) return "";
+  return pColor(p)==="w"?(WG[pType(p)]||"?"):(BG[pType(p)]||"?");
+}
+
+// ── Render ────────────────────────────────────────────────────────
+function renderBoard(elId, squares, selIdx, legals, isOrbit) {
+  const el=document.getElementById(elId); el.innerHTML="";
+  const lmSet=new Set(legals.filter(m=>!m.capture&&!m.captured).map(m=>m.to));
+  const lcSet=new Set(legals.filter(m=>m.capture||m.captured).map(m=>m.to));
+  const ihSet=new Set();
+  if (isOrbit&&selIdx!=null) {
+    const iv=G.inertia[selIdx];
+    if (iv) {
+      let f=fileOf(selIdx)+iv.df, r=rankOf(selIdx)+iv.dr, s=0;
+      while(f>=0&&f<8&&r>=0&&r<8&&s<3) {
+        ihSet.add(sq(f,r)); f+=iv.df; r+=iv.dr; s++;
+      }
+    }
+  }
+  for (let r=7;r>=0;r--) {
+    for (let f=0;f<8;f++) {
+      const idx=sq(f,r);
+      const div=document.createElement("div");
+      const light=(f+r)%2!==0;
+      let cls="sq ";
+      if (isOrbit) {
+        cls+=light?"ol":"od";
+      } else {
+        cls+=light?"sl":"sd";
+        cls+=inKerbin(idx)?" kerbin":" mun";
+      }
+      if (idx===selIdx) cls+=" sel";
+      if (lcSet.has(idx)) cls+=" lc";
+      else if (lmSet.has(idx)) cls+=" lm";
+      if (ihSet.has(idx)&&!lmSet.has(idx)&&!lcSet.has(idx)) cls+=" ih";
+      // Check highlight
+      if (!isOrbit&&squares[idx]&&pType(squares[idx])==="K"&&inCheck(squares,pColor(squares[idx]))) {
+        cls+=" check-sq";
+      }
+      div.className=cls; div.dataset.idx=idx;
+
+      const p=squares[idx];
+      if (p) {
+        const sp=document.createElement("span");
+        sp.className="pg "+(pColor(p)==="w"?"wp":"bp");
+        sp.textContent=pGlyph(p);
+        div.appendChild(sp);
+      }
+      if (f===0) { const rc=document.createElement("span"); rc.className="coord-r"; rc.textContent=r+1; div.appendChild(rc); }
+      if (r===0) { const fc=document.createElement("span"); fc.className="coord-f"; fc.textContent=FILES[f]; div.appendChild(fc); }
+
+      div.addEventListener("click",()=>handleClick(isOrbit,idx));
+      el.appendChild(div);
+    }
+  }
+}
+
+function renderAll() {
+  renderBoard("bSurface",G.surface,G.selSurf,G.legalSurf,false);
+  renderBoard("bOrbit",  G.orbit,  G.selOrbit,G.legalOrbit,true);
+}
+
+// ── UI update ─────────────────────────────────────────────────────
+function updateUI() {
+  if (!G) return;
+  const t=G.turn, isBot=t===G.botColor;
+  document.getElementById("sTurn").textContent=(t==="w"?"White":"Black")+" to move"+(isBot?" (Bot thinking…)":"");
+  document.getElementById("sAP").textContent=`AP: ${G.ap}`;
+  document.getElementById("sSci").textContent=`Sci W:${G.science.w} B:${G.science.b}`;
+
+  const sw=Math.min(G.science.w/SCI_WIN*100,100);
+  const sb=Math.min(G.science.b/SCI_WIN*100,100);
+  document.getElementById("sciWbar").style.width=sw+"%";
+  document.getElementById("sciBbar").style.width=sb+"%";
+  document.getElementById("sciWtxt").textContent=`${G.science.w}/${SCI_WIN}`;
+  document.getElementById("sciBtxt").textContent=`${G.science.b}/${SCI_WIN}`;
+
+  const upgs=G.upgrades[t], sci=G.science[t];
+  const uF=document.getElementById("upgFuel"),uA=document.getElementById("upgAlloys"),uP=document.getElementById("upgProbe");
+  uF.disabled=upgs.fuel||sci<5; uA.disabled=upgs.alloys||sci<8; uP.disabled=upgs.probe||sci<12;
+  if (upgs.fuel)   { uF.classList.add("owned"); uF.textContent="✅ Fuel Efficiency"; }   else { uF.classList.remove("owned"); uF.textContent="🔧 Fuel Efficiency (5 sci)"; }
+  if (upgs.alloys) { uA.classList.add("owned"); uA.textContent="✅ Advanced Alloys"; }  else { uA.classList.remove("owned"); uA.textContent="⚙️ Advanced Alloys (8 sci)"; }
+  if (upgs.probe)  { uP.classList.add("owned"); uP.textContent="✅ Probe Core"; }        else { uP.classList.remove("owned"); uP.textContent="📡 Probe Core (12 sci)"; }
+
+  const hasSurf=G.selSurf!=null, hasOrbit=G.selOrbit!=null;
+  const launchCost=G.upgrades[t].fuel?0:1;
+  document.getElementById("btnLaunch").disabled=!hasSurf||G.ap<launchCost||isBot;
+  document.getElementById("btnLand").disabled=!hasOrbit||G.ap<1||isBot;
+  document.getElementById("btnLaunch").textContent=`🚀 Launch to Orbit (${launchCost}AP)`;
+  document.getElementById("btnPass").disabled=isBot;
+
+  const iInd=document.getElementById("iInd");
+  if (hasOrbit) {
+    const iv=G.inertia[G.selOrbit];
+    if (iv&&iv.df!=null) {
+      const nm={"0,1":"N","0,-1":"S","1,0":"E","-1,0":"W","1,1":"NE","1,-1":"SE","-1,1":"NW","-1,-1":"SW"};
+      iInd.textContent=`Inertia: ${nm[`${iv.df},${iv.dr}`]||"?"} — cannot reverse`;
+    } else iInd.textContent="Inertia: none (free movement)";
+  } else iInd.textContent="No orbital piece selected";
+}
+
+// ── Log / Message ─────────────────────────────────────────────────
+function log(msg) {
+  G.log.push(msg);
+  if (G.log.length>60) G.log.shift();
+  const ul=document.getElementById("mLog");
+  ul.innerHTML=G.log.map(l=>`<li>${l}</li>`).join("");
+  ul.scrollTop=ul.scrollHeight;
+}
+function setMsg(msg) { document.getElementById("sMsg").textContent=msg; }
+
+// ── Click handler ─────────────────────────────────────────────────
+function handleClick(isOrbit,idx) {
+  if (G.over||G.turn===G.botColor) return;
+  startAmbient(); resumeAudio();
+
+  if (isOrbit) {
+    if (G.selOrbit!=null) {
+      const lm=G.legalOrbit.find(m=>m.to===idx);
+      if (lm) { doOrbitMove(lm); return; }
+    }
+    const p=G.orbit[idx];
+    if (p&&pColor(p)===G.turn) { selOrbit(idx); renderAll(); }
+    else { clearSel(); renderAll(); updateUI(); }
+  } else {
+    if (G.selSurf!=null) {
+      const lm=G.legalSurf.find(m=>m.to===idx);
+      if (lm) { doSurfMove(lm); return; }
+    }
+    const p=G.surface[idx];
+    if (p&&pColor(p)===G.turn) { selSurface(idx); renderAll(); }
+    else { clearSel(); renderAll(); updateUI(); }
+  }
+}
+
+// ── Button wiring ─────────────────────────────────────────────────
+document.getElementById("btnClose").addEventListener("click",()=>{
+  if (window.electronAPI) window.electronAPI.closeApp();
+});
+document.getElementById("btnMenu").addEventListener("click",()=>{
+  if (window.electronAPI) window.electronAPI.backToMenu();
+});
+document.getElementById("btnLaunch").addEventListener("click",()=>{
+  if (G.selSurf!=null) doLaunch(G.selSurf);
+  else setMsg("Select a surface piece first, then click Launch.");
+});
+document.getElementById("btnLand").addEventListener("click",()=>{
+  if (G.selOrbit!=null) doLand(G.selOrbit);
+  else setMsg("Select an orbit piece first, then click Land.");
+});
+document.getElementById("btnPass").addEventListener("click",()=>{
+  if (G.over||G.turn===G.botColor) return;
+  log(`${G.turn==="w"?"White":"Black"} ends turn.`);
+  clearSel(); endTurn();
+});
+document.getElementById("btnNew").addEventListener("click",()=>newGame());
+document.getElementById("goNew").addEventListener("click",()=>newGame());
+
+document.getElementById("upgFuel").addEventListener("click",()=>{
+  if (!G.upgrades[G.turn].fuel&&G.science[G.turn]>=5) {
+    G.science[G.turn]-=5; G.upgrades[G.turn].fuel=true;
+    log(`${G.turn==="w"?"White":"Black"} unlocked Fuel Efficiency!`); sfxSci(); updateUI();
+  }
+});
+document.getElementById("upgAlloys").addEventListener("click",()=>{
+  if (!G.upgrades[G.turn].alloys&&G.science[G.turn]>=8) {
+    G.science[G.turn]-=8; G.upgrades[G.turn].alloys=true;
+    log(`${G.turn==="w"?"White":"Black"} unlocked Advanced Alloys!`); sfxSci(); updateUI();
+  }
+});
+document.getElementById("upgProbe").addEventListener("click",()=>{
+  if (!G.upgrades[G.turn].probe&&G.science[G.turn]>=12) {
+    G.science[G.turn]-=12; G.upgrades[G.turn].probe=true;
+    log(`${G.turn==="w"?"White":"Black"} unlocked Probe Core!`); sfxSci(); updateUI();
+  }
+});
+
+document.addEventListener("keydown",e=>{
+  if (e.key==="Escape") { clearSel(); renderAll(); updateUI(); }
+  if ((e.key==="n"||e.key==="N") && G.turn !== G.botColor) newGame();
+});
+
+window.doSurfaceMove = doSurfMove;
+window.doOrbitMove = doOrbitMove;
+window.legalMovesFrom = legalFrom;
+window.allLegal = allLegal;
+window.orbitMoves = orbitMoves;
+window.newGame = newGame;
+window.renderAll = renderAll;
+window.G = G;
+
+// ── Boot ──────────────────────────────────────────────────────────
+newGame();
+</script>
+</body>
+</html>

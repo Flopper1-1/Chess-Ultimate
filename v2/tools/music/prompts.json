@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 1,
+  "model": "acestep-v15-xl-sft",
+  "lmModel": "acestep-5Hz-lm-4B",
+  "themes": [
+    {
+      "id": "menu",
+      "title": "The Crown Awaits",
+      "bpm": 60,
+      "key": "D minor",
+      "duration": 64,
+      "seeds": [2026080901, 2026080902, 2026080903],
+      "prompt": "Instrumental royal gothic orchestral title theme for a dark chess game, pipe organ, low strings, ceremonial bells, distant wordless choir used only as texture, memorable restrained crown motif, mysterious and elegant, spacious mix, no lyrics, no trailer braams"
+    },
+    {
+      "id": "battle",
+      "title": "Iron Cathedral",
+      "bpm": 96,
+      "key": "E minor",
+      "duration": 60,
+      "seeds": [2026080911, 2026080912, 2026080913],
+      "prompt": "Instrumental gothic industrial orchestral battle music for tactical chess, mechanical cathedral atmosphere, low strings, sharp war drums, metallic percussion, controlled distorted bass pulse, restrained wordless choir, forceful edit-like rhythm with space for impacts, no lyrics, no generic heroic trailer melody"
+    },
+    {
+      "id": "classic",
+      "title": "The Velvet Ossuary",
+      "bpm": 104,
+      "key": "C minor",
+      "duration": 60,
+      "seeds": [2026080921, 2026080922, 2026080923],
+      "prompt": "Instrumental occult noir jazz for a forbidden royal card room, upright bass, brushed drums, vibraphone, muted brass, sparse harpsichord, smoky velvet atmosphere, clever dangerous groove, tactile and mysterious, no vocals, no cheerful swing, no modern pop"
+    },
+    {
+      "id": "crown",
+      "title": "Road to the Broken Crown",
+      "bpm": 80,
+      "key": "A minor",
+      "duration": 60,
+      "seeds": [2026080931, 2026080932, 2026080933],
+      "prompt": "Instrumental dark royal adventure music for a chess roguelike campaign, damaged noble crown motif, expressive strings, frame drums, low brass, restrained wordless choir, ruined palace atmosphere, strategic and ominous with forward motion, no lyrics, no triumphant fantasy cliche"
+    },
+    {
+      "id": "idle",
+      "title": "The Obsidian Court",
+      "bpm": 60,
+      "key": "F minor",
+      "duration": 64,
+      "seeds": [2026080941, 2026080942, 2026080943],
+      "prompt": "Instrumental slow gothic court ambience for an immortal chess dynasty, pipe organ, bowed strings, distant wordless choir, ritual bells, subtle clockwork percussion, vast stone throne room, meditative and ancient, suitable for a long seamless loop, no lyrics, no horror jump scares"
+    }
+  ]
+}

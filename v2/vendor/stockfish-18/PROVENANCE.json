@@ -1,0 +1,12 @@
+{
+  "name": "Stockfish",
+  "version": "18",
+  "releaseDate": "2026-01-31",
+  "source": "https://github.com/official-stockfish/Stockfish/releases/tag/sf_18",
+  "distribution": "stockfish-windows-x64-avx2.zip",
+  "downloadUrl": "https://github.com/official-stockfish/Stockfish/releases/download/sf_18/stockfish-windows-x86-64-avx2.zip",
+  "distributionSha256": "6f6c272ebd6ea594377715235c8a7326f75940ef4f4f856f45106028fe6ae900",
+  "executableSha256": "c86215fa1977d53b82ed854540a4c7b025be4cd042276c85ba3de53fb9118911",
+  "license": "GPL-3.0",
+  "notes": "The packaged distribution includes Copying.txt and the corresponding complete source under src/. Stockfish runs as a separate UCI process."
+}

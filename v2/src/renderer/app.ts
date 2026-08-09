@@ -1,0 +1,244 @@
+import Phaser from "phaser";
+import { activeActors, actorForTurn, openSession, sessionFen, VARIANT_MODIFIERS, type ActorId, type GameCommand, type GameSession, type SaveV2, type SemanticEvent, type SessionView, type VariantId } from "../core/session";
+import { EDITIONS, FINISHED_EDITIONS, LEGACY_EDITIONS, LEGACY_WARNING, type EditionDefinition, type ModeId } from "../shared/modes";
+import { BoardScene } from "./board-scene";
+import { OnlineRoom } from "./online";
+import { CROWN_RELICS, CROWN_TACTICS, ROYAL_DECREES } from "../core/crown-content";
+import { JOKERS, LUCK_CARDS } from "../core/joker-content";
+import { inspectLegacyExport } from "../shared/migration";
+import { AudioDirector, type AudioBus } from "./audio";
+
+const VARIANTS: Array<[VariantId,string]> = [
+  ["standard","Standard Chess"],["chess960","Chess960"],["three_check","Three-Check"],["atomic","Atomic"],["king_of_the_hill","King of the Hill"],["fog_of_war","Fog of War"],["antichess","Antichess"],["crazyhouse","Crazyhouse"],["four_player_teams","Four-Player Teams"],["four_player_ffa","Four-Player FFA"],["bughouse","Bughouse"],["chaturaji","Chaturaji"],["setup_chess","Setup Chess"],["petrified","Petrified"],["superchess","Superchess"],
+];
+const MODE_COPY: Record<ModeId,string> = {
+  battle:"Every current ruleset, rebuilt around one deterministic engine.",
+  "joker-classic":"Five cards decide which pieces may answer the call.",
+  "crown-run":"Three Courts. Nine trials. One Crown.",
+  "regicide-eternal":"Rule the Obsidian Court and watch a dynasty rise forever.",
+};
+
+const elements = {
+  launcher: document.querySelector<HTMLElement>("#launcher")!, game: document.querySelector<HTMLElement>("#game")!,
+  editionGrid: document.querySelector<HTMLElement>("#editionGrid")!, legacyGrid: document.querySelector<HTMLElement>("#legacyGrid")!,
+  setup: document.querySelector<HTMLDialogElement>("#setupDialog")!, setupForm: document.querySelector<HTMLFormElement>("#setupForm")!, setupTitle: document.querySelector<HTMLElement>("#setupTitle")!,
+  variant: document.querySelector<HTMLSelectElement>("#variantSelect")!, variantLabel: document.querySelector<HTMLElement>("#variantLabel")!, opponentLabel: document.querySelector<HTMLElement>("#opponentLabel")!, houseLabel: document.querySelector<HTMLElement>("#houseLabel")!, doctrineLabel: document.querySelector<HTMLElement>("#doctrineLabel")!,
+  opponent: document.querySelector<HTMLSelectElement>("#opponentSelect")!, house: document.querySelector<HTMLSelectElement>("#houseSelect")!, doctrine: document.querySelector<HTMLSelectElement>("#doctrineSelect")!,
+  onlineFields: document.querySelector<HTMLElement>("#onlineFields")!, serverUrl: document.querySelector<HTMLInputElement>("#serverUrl")!, roomCode: document.querySelector<HTMLInputElement>("#roomCode")!, roomPolicy: document.querySelector<HTMLSelectElement>("#roomPolicy")!,
+  modifierFields:document.querySelector<HTMLElement>("#modifierFields")!,modifierChoices:document.querySelector<HTMLElement>("#modifierChoices")!,
+  title: document.querySelector<HTMLElement>("#modeTitle")!, subtitle: document.querySelector<HTMLElement>("#modeSubtitle")!, status: document.querySelector<HTMLElement>("#statusText")!, turn: document.querySelector<HTMLElement>("#turnBadge")!, modePanel: document.querySelector<HTMLElement>("#modePanel")!, moveLog: document.querySelector<HTMLOListElement>("#moveLog")!,
+  cinematic: document.querySelector<HTMLElement>("#cinematicText")!, motion: document.querySelector<HTMLSelectElement>("#motionSelect")!, toast: document.querySelector<HTMLElement>("#toast")!,
+  legacyDialog: document.querySelector<HTMLDialogElement>("#legacyDialog")!, legacyWarning: document.querySelector<HTMLElement>("#legacyWarning")!, legacyLaunch: document.querySelector<HTMLButtonElement>("#legacyLaunch")!,
+  migrationDialog: document.querySelector<HTMLDialogElement>("#migrationDialog")!, migrationReport: document.querySelector<HTMLElement>("#migrationReport")!,
+  chatCard:document.querySelector<HTMLElement>("#chatCard")!,chatLog:document.querySelector<HTMLOListElement>("#chatLog")!,chatForm:document.querySelector<HTMLFormElement>("#chatForm")!,chatInput:document.querySelector<HTMLInputElement>("#chatInput")!,
+};
+
+let requestedMode: ModeId = "battle", pendingLegacy: string | null = null, session: GameSession | null = null;
+let viewer: ActorId = "white", opponent = "bot", log: string[] = [], botTimer: number | null = null, idleTimer: number | null = null;
+let onlineRoom: OnlineRoom | null = null, remoteView: SessionView | null = null;
+let idleBusy=false;
+let pendingDrop:"p"|"n"|"b"|"r"|"q"|null=null;
+const botWorker=new Worker("bot-worker.js"),botRequests=new Map<string,(command:GameCommand|null)=>void>();
+botWorker.addEventListener("message",(event:MessageEvent<{id:string;command:GameCommand|null}>)=>{botRequests.get(event.data.id)?.(event.data.command);botRequests.delete(event.data.id);});
+async function requestBot(snapshot:SaveV2,actor:ActorId):Promise<GameCommand|null>{
+  const candidate=openSession(snapshot),view=candidate.view(actor),fen=sessionFen(candidate);
+  if(fen&&snapshot.state.mode==="battle"&&(view.variant==="standard"||view.variant==="chess960")){
+    const uci=await window.chessUltimate.bestMove(fen,view.variant==="chess960",350,12),match=uci&&/^([a-h][1-8])([a-h][1-8])([qrbn])?$/.exec(uci);
+    if(match&&view.legalMoves.some((move)=>move.from===match[1]&&move.to===match[2]&&(!move.promotion||move.promotion===(match[3]??"q"))))return{type:"move",from:match[1]!,to:match[2]!,promotion:(match[3] as "q"|"r"|"b"|"n")??"q"};
+  }
+  const id=crypto.randomUUID();return new Promise((resolve)=>{botRequests.set(id,resolve);botWorker.postMessage({id,snapshot,actor});});
+}
+const boardScene = new BoardScene();
+const audioDirector = new AudioDirector();
+new Phaser.Game({ type: Phaser.AUTO, width: 800, height: 800, parent: "phaserRoot", transparent: true, antialias: true, scene: boardScene, input:{gamepad:true}, render: { pixelArt: false } });
+boardScene.bind((from,to) => from?submitMove(from,to):submitDrop(to));
+window.addEventListener("pointerdown",()=>void audioDirector.unlock(),{once:true});
+document.addEventListener("click",()=>audioDirector.ui());
+for(const control of document.querySelectorAll<HTMLInputElement>("[data-bus]"))control.addEventListener("input",()=>audioDirector.setVolume(control.dataset.bus as AudioBus,Number(control.value)));
+for(const trigger of document.querySelectorAll(".settings-button"))trigger.addEventListener("click",()=>document.querySelector<HTMLDialogElement>("#settingsDialog")!.showModal());
+
+function button(label: string, onClick: () => void): HTMLButtonElement { const value=document.createElement("button");value.type="button";value.textContent=label;value.addEventListener("click",onClick);return value; }
+function editionCard(edition: EditionDefinition): HTMLElement {
+  const card=document.createElement("article");card.className=edition.status==="legacy"?"legacy-card":"edition-card";card.dataset.id=edition.id;
+  const title=document.createElement("h2");title.textContent=edition.title;const subtitle=document.createElement("p");subtitle.textContent=edition.status==="legacy"?edition.subtitle:MODE_COPY[edition.id as ModeId];
+  card.append(title,subtitle,button(edition.status==="legacy"?"Inspect":"Enter",()=>edition.status==="legacy"?warnLegacy(edition):openSetup(edition.id as ModeId)));
+  if(edition.status!=="legacy"){const resume=button("Continue",()=>void continueMode(edition.id as ModeId));resume.className="text-button";card.append(resume);}return card;
+}
+for(const edition of FINISHED_EDITIONS) elements.editionGrid.append(editionCard(edition));
+for(const edition of LEGACY_EDITIONS) elements.legacyGrid.append(editionCard(edition));
+elements.legacyWarning.textContent=LEGACY_WARNING;
+elements.variant.append(...VARIANTS.map(([value,label])=>{const option=document.createElement("option");option.value=value;option.textContent=label;return option;}));
+
+function openSetup(mode: ModeId): void {
+  requestedMode=mode;const edition=EDITIONS.find(({id})=>id===mode)!;elements.setupTitle.textContent=edition.title;
+  elements.variantLabel.classList.toggle("hidden",mode!=="battle");elements.opponentLabel.classList.toggle("hidden",mode==="crown-run"||mode==="regicide-eternal");
+  elements.houseLabel.classList.toggle("hidden",mode!=="crown-run");elements.doctrineLabel.classList.toggle("hidden",mode!=="regicide-eternal");elements.setup.showModal();
+  updateOnlineFields();renderModifierChoices();
+}
+
+function updateOnlineFields():void{elements.onlineFields.classList.toggle("hidden",elements.opponent.value!=="online"||!(requestedMode==="battle"||requestedMode==="joker-classic"));}
+elements.opponent.addEventListener("change",updateOnlineFields);
+elements.variant.addEventListener("change",renderModifierChoices);
+function renderModifierChoices():void{const allowed=VARIANT_MODIFIERS[elements.variant.value as VariantId];elements.modifierFields.classList.toggle("hidden",requestedMode!=="battle"||!allowed.length);elements.modifierChoices.replaceChildren(...allowed.map((id)=>{const label=document.createElement("label"),input=document.createElement("input");input.type="checkbox";input.value=id;label.append(input,document.createTextNode(VARIANTS.find(([value])=>value===id)?.[1]??id));return label;}));}
+
+elements.setup.addEventListener("close",()=>{if(elements.setup.returnValue!=="start")return;startMode(requestedMode);});
+elements.setupForm.addEventListener("submit",()=>{ elements.setup.returnValue="start"; });
+document.querySelector("#backButton")!.addEventListener("click",showLauncher);
+document.querySelector("#newGameButton")!.addEventListener("click",()=>openSetup(requestedMode));
+document.querySelector("#saveButton")!.addEventListener("click",()=>void save());
+document.querySelector("#importButton")!.addEventListener("click",()=>void importLegacy());
+document.querySelector("#exportButton")!.addEventListener("click",()=>void exportLegacy());
+elements.motion.addEventListener("change",()=>boardScene.setMotion(elements.motion.value as any));
+elements.chatForm.addEventListener("submit",(event)=>{event.preventDefault();const text=elements.chatInput.value.trim();if(text&&onlineRoom){onlineRoom.chat(text);elements.chatInput.value="";}});
+void window.chessUltimate?.appVersion().then((version)=>{document.querySelector("#versionLabel")!.textContent=`v${version}`;});
+
+function startMode(mode: ModeId): void {
+  clearLoops();requestedMode=mode;opponent=elements.opponent.value;viewer="white";log=[];
+  const edition=EDITIONS.find(({id})=>id===mode)!;elements.title.textContent=edition.title;elements.subtitle.textContent=edition.subtitle;
+  const variant=(mode==="battle"?elements.variant.value:"standard") as VariantId;
+  const modifiers=[...elements.modifierChoices.querySelectorAll<HTMLInputElement>('input:checked')].map(({value})=>value as VariantId);
+  if(opponent==="online"&&(mode==="battle"||mode==="joker-classic")){void startOnline(mode,variant,modifiers);return;}
+  if(mode==="crown-run"||mode==="regicide-eternal")opponent="bot";
+  session=openSession({mode,variant,modifiers,seed:crypto.getRandomValues(new Uint32Array(1))[0],modeOptions:{house:elements.house.value,doctrine:elements.doctrine.value}});
+  if(session.view("public").boardSize===14)viewer="blue";
+  void audioDirector.setMode(mode);
+  elements.launcher.classList.add("hidden");elements.game.classList.remove("hidden");elements.game.dataset.mode=mode;refresh([]);void save(false);
+  if(mode==="regicide-eternal") idleTimer=window.setInterval(idleStep,700);
+}
+
+function showLauncher(): void { clearLoops();elements.game.classList.add("hidden");elements.launcher.classList.remove("hidden");void audioDirector.setMode("menu"); }
+function clearLoops(): void { if(botTimer)clearTimeout(botTimer);if(idleTimer)clearInterval(idleTimer);botTimer=idleTimer=null;idleBusy=false;onlineRoom?.close();onlineRoom=null;remoteView=null;elements.chatCard.classList.add("hidden");elements.chatLog.replaceChildren(); }
+
+function submitMove(from:string,to:string): void {
+  if(onlineRoom&&remoteView){onlineRoom.command(remoteView.sequence,{type:"move",from,to,promotion:"q"});return;}
+  if(!session)return;const actor:ActorId=viewer,view=session.view(actor);const command={type:"move" as const,from,to,promotion:"q" as const};
+  const result=session.submit(actor,crypto.randomUUID(),view.sequence,command);
+  if(!result.accepted){toast(result.error??"Move rejected");return;}log.push(`${from}–${to}`);advanceLocalViewer(actor);refresh(result.events);void save(false);scheduleBot();
+}
+function submitDrop(to:string):void{
+  if(!pendingDrop)return;const command={type:"drop" as const,piece:pendingDrop,to};
+  if(onlineRoom&&remoteView){onlineRoom.command(remoteView.sequence,command);pendingDrop=null;return;}
+  if(!session)return;const actor=viewer,result=session.submit(actor,crypto.randomUUID(),session.view(actor).sequence,command);if(!result.accepted){toast(result.error??"Drop rejected");return;}log.push(`${pendingDrop.toUpperCase()}@${to}`);pendingDrop=null;advanceLocalViewer(actor);refresh(result.events);void save(false);scheduleBot();
+}
+
+function advanceLocalViewer(actor:ActorId):void{
+  if(!session||opponent!=="local")return;const seats=["white","black","red","blue","green","yellow"] as ActorId[],active=activeActors(session),start=seats.indexOf(actor);viewer=seats.find((seat,index)=>index>start&&active.includes(seat))??seats.find((seat)=>active.includes(seat))??actor;
+}
+
+function classicCommand(command:GameCommand):void{
+  if(onlineRoom&&remoteView){onlineRoom.command(remoteView.sequence,command);return;}
+  if(!session)return;const actor=viewer,result=session.submit(actor,crypto.randomUUID(),session.view(actor).sequence,command);if(!result.accepted){toast("The court rejected that choice.");return;}advanceLocalViewer(actor);refresh(result.events);void save(false);scheduleBot();
+}
+
+function scheduleBot(): void {
+  if(!session||opponent!=="bot"||session.view("public").status==="complete")return;
+  const actor=activeActors(session).find((candidate)=>candidate!==viewer);if(!actor)return;
+  botTimer=window.setTimeout(async()=>{if(!session)return;const sequence=session.view("public").sequence,command=await requestBot(session.snapshot(),actor);if(!session||session.view("public").sequence!==sequence||!command)return;const result=session.submit(actor,crypto.randomUUID(),sequence,command);if(result.accepted){log.push(command.type==="move"?`${command.from}–${command.to}`:command.type==="drop"?`${command.piece}@${command.to}`:"AI command");refresh(result.events);void save(false);scheduleBot();}},350);
+}
+
+async function idleStep(): Promise<void> {
+  if(idleBusy||!session||requestedMode!=="regicide-eternal")return;idleBusy=true;const view=session.view("public");
+  if(view.status==="complete"){
+    const state=view.modeState as any;if(state.seasonMatch>10){idleBusy=false;return;}
+    const next=session.submit("system",crypto.randomUUID(),view.sequence,{type:"idle-next-match"});if(next.accepted){log=[];refresh(next.events);void save(false);}idleBusy=false;return;
+  }
+  const actor=actorForTurn(view.turn),command=await requestBot(session.snapshot(),actor);if(!session||session.view("public").sequence!==view.sequence||!command){idleBusy=false;return;}
+  const result=session.submit(actor,crypto.randomUUID(),view.sequence,command);if(result.accepted){log.push(command.type==="move"?`${command.from}–${command.to}`:command.type==="drop"?`${command.piece}@${command.to}`:"Court decree");refresh(result.events);void save(false);}idleBusy=false;
+}
+
+function refresh(events: SemanticEvent[]): void {
+  const view=session?.view(viewer)??remoteView;if(!view)return;if(view.mode==="crown-run"){elements.game.dataset.house=String((view.modeState as any).house??"iron");elements.game.dataset.crownPhase=String((view.modeState as any).decree?"boss":(view.modeState as any).phase??"battle");}else{delete elements.game.dataset.house;delete elements.game.dataset.crownPhase;}if(view.mode==="regicide-eternal")elements.game.dataset.idlePhase=idleMatchKind(Number((view.modeState as any).seasonMatch)).toLowerCase().replaceAll(" ","-");else delete elements.game.dataset.idlePhase;void boardScene.play(events,view);const sideName=turnName(view);elements.status.textContent=view.result??`${sideName} court to move.`;elements.turn.textContent=view.status==="complete"?"The chronicle is sealed":`${sideName} to move`;
+  const pendingClassic=view.mode==="joker-classic"&&Object.values((view.modeState as any).pendingRewards??{}).some(Boolean);
+  const crownBoss=view.mode==="crown-run"&&Boolean((view.modeState as any).decree),idleMatch=view.mode==="regicide-eternal"?Number((view.modeState as any).seasonMatch):0,intensity=view.status==="complete"?0:events.some(({type})=>type==="check"||type==="game-over")||crownBoss||idleMatch===10?1:events.some(({type})=>type==="joker")?0.9:idleMatch>=8?0.68:pendingClassic?0.62:events.some(({type})=>type==="capture")?0.45:0.2;
+  elements.moveLog.replaceChildren(...log.map((move)=>{const item=document.createElement("li");item.textContent=move;return item;}));renderModePanel(view);playCinematics(events);audioDirector.playEvents(events);audioDirector.setIntensity(intensity);
+}
+
+function renderModePanel(view:SessionView):void {
+  elements.modePanel.replaceChildren();
+  const heading=document.createElement("p");heading.className="eyebrow";heading.textContent=view.mode==="joker-classic"?"Your hand":view.mode==="crown-run"?"The run":view.mode==="regicide-eternal"?"Dynasty":"Rules of war";elements.modePanel.append(heading);
+  if(view.mode==="joker-classic"){
+    const state=view.modeState as any,color=viewer==="black"?"b":"w",hand=document.createElement("div");hand.className="card-hand";for(const piece of (Array.isArray(state.hands[color])?state.hands[color]:[]))hand.append(pieceCard(String(piece)));elements.modePanel.append(hand);
+    if(state.jokers[color].length){const title=document.createElement("p"),row=document.createElement("div");title.className="classic-subhead";title.textContent=`Jokers · ${state.jokers[color].length}/5`;row.className="joker-row";for(const id of state.jokers[color]){const definition=JOKERS.find((item)=>item.id===id),card=occultCard(definition?.name??"Hidden Courtier",definition?.description??"Its oath is concealed.",definition?.rarity??"common","J");if(id==="black_market"){const invoke=button("Invoke",()=>classicCommand({type:"classic-joker",jokerId:id}));invoke.disabled=state.hands[color].length<4||Boolean(state.pendingRewards?.w||state.pendingRewards?.b)||view.turn!==color;card.append(invoke);}row.append(card);}elements.modePanel.append(title,row);}
+    if(state.luck[color].length){const title=document.createElement("p"),row=document.createElement("div");title.className="classic-subhead";title.textContent="Luck omens";row.className="joker-row";for(const id of state.luck[color]){const definition=LUCK_CARDS.find((item)=>item.id===id);row.append(occultCard(definition?.name??id,definition?.description??"",definition?.rarity??"common","♣"));}elements.modePanel.append(title,row);}
+    const reward=state.pendingRewards?.[color];
+    if(reward){
+      const definition=reward.kind==="joker"?JOKERS.find((item)=>item.id===reward.id):LUCK_CARDS.find((item)=>item.id===reward.id),panel=document.createElement("section"),title=document.createElement("p"),actions=document.createElement("div");
+      panel.className="classic-reward";title.className="classic-subhead";title.textContent="Capture reward";actions.className="reward-actions";panel.append(title,occultCard(definition?.name??"Unknown Omen",definition?.description??"Its purpose is hidden.",definition?.rarity??reward.rarity,reward.kind==="joker"?"J":"♣"));
+      const duplicate=reward.kind==="joker"&&state.jokers[color].includes(reward.id)&&!definition?.stackable;
+      if(reward.kind==="luck"||(state.jokers[color].length<5&&!duplicate))actions.append(button("Keep",()=>classicCommand({type:"classic-reward",action:"keep"})));
+      if(reward.kind==="joker"&&!duplicate&&state.jokers[color].length>=5)state.jokers[color].forEach((id:string,index:number)=>actions.append(button(`Replace ${JOKERS.find((item)=>item.id===id)?.name??`slot ${index+1}`}`,()=>classicCommand({type:"classic-reward",action:"keep",replaceIndex:index}))));
+      actions.append(button("Discard",()=>classicCommand({type:"classic-reward",action:"discard"})));panel.append(actions);elements.modePanel.append(panel);
+    }
+  }else if(view.mode==="crown-run"){
+    const state=view.modeState as any;elements.modePanel.append(stats([["House",state.house],["Court",state.court],["Encounter",`${state.encounter}/9`],["Phase",state.phase],["Favor",state.favor],["Crowns",state.crowns]]));
+    const decree=ROYAL_DECREES.find(({id})=>id===state.decree);if(decree){const text=document.createElement("p");text.className="decree";text.textContent=`${decree.name}: ${decree.description}`;elements.modePanel.append(text);}
+    if(state.phase==="reward"){const title=document.createElement("p"),offers=document.createElement("div");title.textContent="Choose one deterministic reward:";offers.className="crown-offers";state.rewardOffers.forEach((id:string,index:number)=>offers.append(crownCard(id,"Claim",()=>crownCommand({type:"crown-reward",choice:index}))));elements.modePanel.append(title,offers);}
+    if(state.phase==="shop"){const title=document.createElement("p"),offers=document.createElement("div");title.textContent="The King's shop:";offers.className="crown-offers";for(const id of state.shopOffers){const cost=id.startsWith("tactic-")?12:24,card=crownCard(id,`${cost} Favor`,()=>crownCommand({type:"crown-purchase",itemId:id}));card.querySelector("button")!.toggleAttribute("disabled",state.favor<cost);offers.append(card);}elements.modePanel.append(title,offers,button("Face the King",()=>crownCommand({type:"crown-continue"})));}
+    if(state.phase==="court-cleared")elements.modePanel.append(button("Enter the next Court",()=>crownCommand({type:"crown-continue"})));
+    if(state.tactics.length){const title=document.createElement("p");title.textContent="Tactics (limited use):";elements.modePanel.append(title);for(const id of state.tactics)elements.modePanel.append(button(contentName(id),()=>crownCommand({type:"crown-tactic",tacticId:id})));}
+  }else if(view.mode==="regicide-eternal"){
+    const state=view.modeState as any,summary=state.parallelSummary??{};elements.modePanel.append(stats([["Doctrine",state.doctrine],[idleMatchKind(state.seasonMatch),`${Math.min(state.seasonMatch,10)}/10`],["Souls",state.souls],["Crowns",state.crowns],["Ascensions",state.ascensions],["Offline Souls",state.offlineAward??0]]));
+    const trees=document.createElement("div");trees.className="idle-upgrades";for(const tree of ["library","treasury","hourglass","parallel"] as const){const level=state.upgrades[tree],cost=50*(level+1)*(level+1),card=document.createElement("article"),title=document.createElement("b"),copy=document.createElement("small"),buy=button(`${cost} Souls`,()=>upgradeIdle(tree));title.textContent=`${idleTreeName(tree)} · ${level}`;copy.textContent=idleTreeDescription(tree);buy.disabled=state.souls<cost||(tree==="parallel"?level>=3:level>=20);card.append(title,copy,buy);trees.append(card);}elements.modePanel.append(trees);
+    if(state.upgrades.parallel>0){elements.modePanel.append(stats([["Parallel courts",summary.completed??0],["Last result",summary.lastResult??"Awaiting decree"],["Legal plies",summary.lastMoves??0]]),button("Resolve a Parallel Court",parallelIdle));}
+    if(state.seasonMatch>10&&view.status==="complete"){const ascend=button("Ascend the throne",ascendIdle);elements.modePanel.append(ascend);}
+  }else{elements.modePanel.append(stats([["Variant",view.variant.replaceAll("_"," ")],["Sequence",view.sequence],["Checks",`${view.checksGiven.w} / ${view.checksGiven.b}`]]));if(view.variant==="bughouse")elements.modePanel.append(bughouseCompanion(view));}
+  const reserveColor=viewer==="white"||viewer==="red"?"w":"b",reserve=view.reserves[reserveColor];for(const piece of ["p","n","b","r","q"] as const)if(reserve[piece]>0)elements.modePanel.append(button(`Deploy ${piece.toUpperCase()} · ${reserve[piece]}`,()=>{pendingDrop=piece;toast(`Choose an empty square for ${piece.toUpperCase()}.`);}));
+  const identity=onlineRoom?.details();if(identity)elements.modePanel.append(stats([["Room",identity.room],["Seat",identity.actor]]));
+}
+
+function stats(rows:Array<[string,unknown]>):HTMLElement{const grid=document.createElement("div");grid.className="stat-grid";for(const [label,value] of rows){const box=document.createElement("div");box.className="stat";const strong=document.createElement("strong");strong.textContent=String(value);box.append(strong,document.createTextNode(label));grid.append(box);}return grid;}
+function pieceCard(piece:string):HTMLElement{const names:Record<string,string>={p:"Pawn",n:"Knight",b:"Bishop",r:"Rook",q:"Queen",k:"King"},glyphs:Record<string,string>={p:"♟",n:"♞",b:"♝",r:"♜",q:"♛",k:"♚"},kind=piece.toLowerCase(),card=document.createElement("span"),corner=document.createElement("small"),sigil=document.createElement("strong"),name=document.createElement("span");card.className="playing-card";card.dataset.piece=kind;card.setAttribute("aria-label",`${names[kind]??kind} movement card`);corner.textContent=piece.toUpperCase();sigil.textContent=glyphs[kind]??piece.toUpperCase();name.textContent=names[kind]??kind;card.append(corner,sigil,name);return card;}
+function occultCard(name:string,description:string,rarity:string,sigil:string):HTMLElement{const card=document.createElement("article"),mark=document.createElement("strong"),body=document.createElement("div"),title=document.createElement("b"),copy=document.createElement("small");card.className="occult-card";card.dataset.rarity=rarity;mark.textContent=sigil;title.textContent=name;copy.textContent=description;body.append(title,copy);card.append(mark,body);return card;}
+function bughouseCompanion(view:SessionView):HTMLElement{const wrap=document.createElement("section"),title=document.createElement("p"),grid=document.createElement("div"),pieces:Record<string,string>={K:"♔",Q:"♕",R:"♖",B:"♗",N:"♘",P:"♙",k:"♚",q:"♛",r:"♜",b:"♝",n:"♞",p:"♟"};title.textContent=`You are at Board ${String(view.modeState.board)} · Partner board`;grid.className="mini-board";grid.setAttribute("role","img");grid.setAttribute("aria-label","Current position on the other Bughouse board");for(const [index,piece] of ((view.modeState.otherBoard as Array<string|null>)??[]).entries()){const square=document.createElement("span");square.className=(Math.floor(index/8)+index%8)%2?"dark":"light";square.textContent=piece?pieces[piece]??"":"";grid.append(square);}wrap.append(title,grid);return wrap;}
+function turnName(view:SessionView):string{return view.boardSize===14?({b:"Blue",g:"Green",r:"Red",y:"Yellow"} as Record<string,string>)[view.turn]:view.turn==="w"?"Ivory":"Obsidian";}
+function upgradeIdle(tree:"library"|"treasury"|"hourglass"|"parallel"):void{if(!session)return;const result=session.submit("white",crypto.randomUUID(),session.view("public").sequence,{type:"idle-upgrade",tree});if(!result.accepted)toast("The treasury cannot afford that yet.");else{refresh(result.events);void save(false);}}
+function parallelIdle():void{if(!session)return;const result=session.submit("system",crypto.randomUUID(),session.view("public").sequence,{type:"idle-parallel"});if(!result.accepted)toast("Unlock a Parallel Court first.");else{refresh(result.events);void save(false);}}
+function ascendIdle():void{if(!session)return;const result=session.submit("white",crypto.randomUUID(),session.view("public").sequence,{type:"idle-ascend"});if(!result.accepted)toast("Complete the Throne match before Ascension.");else{log=[];refresh(result.events);void save(false);}}
+function idleMatchKind(match:number):string{return match>10?"Ascension Ready":match===10?"Throne Match":match>=8?"Rival House":"League Match";}
+function idleTreeName(tree:"library"|"treasury"|"hourglass"|"parallel"):string{return({library:"The Black Library",treasury:"Soul Treasury",hourglass:"Graven Hourglass",parallel:"Parallel Courts"})[tree];}
+function idleTreeDescription(tree:"library"|"treasury"|"hourglass"|"parallel"):string{return({library:"Deeper watched-court preparation.",treasury:"More Souls from victories and captures.",hourglass:"Faster courts and a stronger offline yield.",parallel:"Unlock up to three headless legal courts."})[tree];}
+function contentName(id:string):string{return CROWN_TACTICS.find((item)=>item.id===id)?.name??CROWN_RELICS.find((item)=>item.id===id)?.name??id;}
+function crownCard(id:string,action:string,onClick:()=>void):HTMLElement{const tactic=CROWN_TACTICS.find((item)=>item.id===id),relic=CROWN_RELICS.find((item)=>item.id===id),card=document.createElement("article"),mark=document.createElement("strong"),body=document.createElement("div"),title=document.createElement("b"),copy=document.createElement("small");card.className="crown-card";mark.textContent=tactic?"T":"R";title.textContent=tactic?.name??relic?.name??id;copy.textContent=tactic?`${tactic.effect} · power ${tactic.power}`:`Favor earned ×${relic?.favorMultiplier.toFixed(2)??"1.00"}`;body.append(title,copy);card.append(mark,body,button(action,onClick));return card;}
+function crownCommand(command:GameCommand):void{if(!session)return;const result=session.submit("white",crypto.randomUUID(),session.view("public").sequence,command);if(!result.accepted)toast(result.error==="insufficient-currency"?"Not enough Favor.":"That choice is no longer available.");else{refresh(result.events);void save(false);}}
+
+function playCinematics(events:SemanticEvent[]):void{
+  const supported=["capture","card-reward","joker","card-choice","run-choice","upgrade","parallel","season","check","promotion","explosion","game-over","boss-decree","tactic","prestige"],queue=events.filter((event)=>supported.includes(event.type));if(!queue.length)return;const mover=events.find((event)=>event.type==="move"),pieceNames:Record<string,string>={p:"PAWN BREAK",n:"KNIGHT STRIKE",b:"BISHOP'S JUDGMENT",r:"ROOK IMPACT",q:"QUEEN'S WRATH",k:"ROYAL EXECUTION"},hold=elements.motion.value==="fast"?420:elements.motion.value==="low-vfx"?600:900;
+  queue.forEach((important,index)=>window.setTimeout(()=>{elements.cinematic.dataset.event=important.type;elements.cinematic.textContent=important.type==="capture"?pieceNames[mover?.piece.toLowerCase()??"p"]:important.type==="game-over"?important.result:important.type==="boss-decree"||important.type==="tactic"?important.name:important.type==="run-choice"?contentName(important.id):important.type==="upgrade"?idleTreeName(important.tree):important.type==="parallel"?"PARALLEL COURT SEALED":important.type==="season"?idleMatchKind(important.match):important.type==="card-reward"||important.type==="card-choice"||important.type==="joker"?(JOKERS.find(({id})=>id===important.id)?.name??LUCK_CARDS.find(({id})=>id===important.id)?.name??"Reward"):important.type.toUpperCase();elements.cinematic.classList.add("show");window.setTimeout(()=>elements.cinematic.classList.remove("show"),hold*.72);},index*hold));
+}
+function toast(message:string):void{elements.toast.textContent=message;elements.toast.classList.add("show");window.setTimeout(()=>elements.toast.classList.remove("show"),1800);}
+
+async function save(notify=true):Promise<void>{if(!session)return;await window.chessUltimate.saveJson(`autosave-${requestedMode}`,{snapshot:session.snapshot(),log,opponent});if(notify)toast("Chronicle saved");}
+async function startOnline(mode:ModeId,variant:VariantId,modifiers:VariantId[]):Promise<void>{
+  session=null;remoteView=null;elements.launcher.classList.add("hidden");elements.game.classList.remove("hidden");elements.game.dataset.mode=mode;elements.status.textContent="Contacting the court server…";elements.chatCard.classList.remove("hidden");void audioDirector.setMode(mode);
+  const roomCode=elements.roomCode.value.trim().toUpperCase();
+  try{
+    const savedSeat=roomCode?await window.chessUltimate.readJson<{room:string;token:string}>(`online-seat-${roomCode}`):null;
+    const request=savedSeat?.token?{type:"resume" as const,room:roomCode,token:savedSeat.token}:roomCode?{type:"join" as const,room:roomCode}:{type:"create" as const,spec:{mode,variant,modifiers,seed:crypto.getRandomValues(new Uint32Array(1))[0]},policy:elements.roomPolicy.value==="wait"?"wait" as const:"bot" as const};
+    onlineRoom=new OnlineRoom(elements.serverUrl.value.trim(),request,{
+      state:(view,events,identity)=>{viewer=identity.actor;remoteView=view;for(const event of events)if(event.type==="move")log.push(`${event.from}–${event.to}`);refresh(events);},
+      status:(message)=>{elements.status.textContent=message;toast(message);},
+      chat:(actor,text)=>{const item=document.createElement("li");item.textContent=`${actor}: ${text}`;elements.chatLog.append(item);},
+    });
+    await onlineRoom.connected();const identity=onlineRoom.details();if(identity)await window.chessUltimate.saveJson(`online-seat-${identity.room}`,identity);
+  }catch(error){onlineRoom?.close();onlineRoom=null;toast(error instanceof Error?error.message:"Online connection failed");showLauncher();}
+}
+async function continueMode(mode:ModeId):Promise<void>{
+  const saved=await window.chessUltimate.readJson<{snapshot:Parameters<typeof openSession>[0];log?:string[];opponent?:string}>(`autosave-${mode}`);
+  if(!saved){toast("No chronicle exists for this mode yet.");return;}
+  try{clearLoops();requestedMode=mode;session=openSession(saved.snapshot);log=Array.isArray(saved.log)?saved.log:[];opponent=saved.opponent??"bot";const publicView=session.view("public");viewer=publicView.boardSize===14?(opponent==="local"?actorForTurn(publicView.turn,true):"blue"):opponent==="local"&&publicView.turn==="b"?"black":"white";const edition=EDITIONS.find(({id})=>id===mode)!;elements.title.textContent=edition.title;elements.subtitle.textContent=edition.subtitle;elements.launcher.classList.add("hidden");elements.game.classList.remove("hidden");elements.game.dataset.mode=mode;void audioDirector.setMode(mode);refresh([]);if(mode==="regicide-eternal")idleTimer=window.setInterval(idleStep,700);else scheduleBot();}
+  catch{toast("That chronicle is corrupt. Its backups remain available.");}
+}
+async function importLegacy():Promise<void>{
+  const data=await window.chessUltimate.importLegacy();if(!data)return;
+  try{
+    const inspected=inspectLegacyExport(data),ledger=await window.chessUltimate.readJson<{hashes:string[]}>("migration-ledger")??{hashes:[]};
+    if(ledger.hashes.includes(inspected.report.hash)){toast("That exact v1 export was already imported.");return;}
+    await window.chessUltimate.saveJson(`migration-v1-${inspected.report.hash}`,inspected.export);
+    await window.chessUltimate.saveJson(`migration-report-${inspected.report.hash}`,inspected.report);
+    ledger.hashes.push(inspected.report.hash);await window.chessUltimate.saveJson("migration-ledger",ledger);
+    elements.migrationReport.textContent=JSON.stringify(inspected.report,null,2);elements.migrationDialog.showModal();
+  }catch(error){toast(error instanceof Error?error.message:"Migration import failed");}
+}
+async function exportLegacy():Promise<void>{const path=await window.chessUltimate?.exportLegacy();if(path)toast("Legacy data exported.");}
+function warnLegacy(edition:EditionDefinition):void{pendingLegacy=edition.id;elements.legacyDialog.showModal();}
+elements.legacyDialog.addEventListener("close",()=>{if(elements.legacyDialog.returnValue==="launch"&&pendingLegacy)void window.chessUltimate?.openLegacy(pendingLegacy);pendingLegacy=null;});

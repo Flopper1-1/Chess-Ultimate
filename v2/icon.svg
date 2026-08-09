@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#07131b"/>
+      <stop offset="0.5" stop-color="#0b0b12"/>
+      <stop offset="1" stop-color="#1b0c08"/>
+    </linearGradient>
+    <linearGradient id="steel" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#70e5ff"/>
+      <stop offset="0.48" stop-color="#f4ead0"/>
+      <stop offset="0.52" stop-color="#f4ead0"/>
+      <stop offset="1" stop-color="#ff7a3d"/>
+    </linearGradient>
+    <filter id="glow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="12" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+
+  <rect width="1024" height="1024" rx="184" fill="url(#bg)"/>
+  <path d="M88 342V182q0-94 94-94h160M936 342V182q0-94-94-94H682M88 682v160q0 94 94 94h160M936 682v160q0 94-94 94H682"
+        fill="none" stroke="url(#steel)" stroke-width="24" stroke-linecap="square"/>
+
+  <g opacity="0.24" fill="none" stroke-width="18">
+    <circle cx="512" cy="512" r="332" stroke="#72e6ff" stroke-dasharray="390 1696" transform="rotate(122 512 512)"/>
+    <circle cx="512" cy="512" r="332" stroke="#ff7138" stroke-dasharray="390 1696" transform="rotate(-58 512 512)"/>
+  </g>
+
+  <g stroke="#090b11" stroke-width="24" stroke-linejoin="round">
+    <path d="M268 694L720 252l48 48-452 442z" fill="#ff7438"/>
+    <path d="M756 224l53-9-9 53-45 45-44-44z" fill="#ffd09a"/>
+    <path d="M756 706L304 264l-48 48 452 442z" fill="#70e5ff"/>
+    <path d="M268 236l-53-9 9 53 45 45 44-44z" fill="#d8f8ff"/>
+  </g>
+
+  <g filter="url(#glow)" stroke="#080a10" stroke-width="26" stroke-linejoin="round">
+    <path d="M346 278h95v88h142v-88h95v88h82v112H264V366h82z" fill="url(#steel)"/>
+    <path d="M326 478h372l-46 88H372z" fill="#e9dec4"/>
+    <path d="M389 552h246l39 234H350z" fill="url(#steel)"/>
+    <path d="M320 786h384l56 88H264z" fill="#e9dec4"/>
+    <path d="M415 610h194M400 694h224" fill="none" stroke="#11131b" stroke-width="22"/>
+  </g>
+
+  <path d="M512 119l24 54 59 7-44 40 12 58-51-30-51 30 12-58-44-40 59-7z"
+        fill="#d6b55a" stroke="#080a10" stroke-width="18"/>
+</svg>

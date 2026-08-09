@@ -1,0 +1,25 @@
+node_modules/
+dist/
+dist-test/
+server-data/
+dist-pkg/
+build-out*/
+build-fresh/
+build-release/
+pkg-out/
+screenshots/
+*.log
+*.zip
+.vscode/
+.DS_Store
+Thumbs.db
+tmp/
+AGENTS.md
+Chess Ultimate Idea Board.txt
+!assets/v2/audio/sfx/**/*.wav
+!assets/v2/audio/**/*.ogg
+assets/v2/audio/music/**/*.wav
+assets/v2/pieces/
+assets/v2/environments/
+review/
+vendor/stockfish-18/*.exe

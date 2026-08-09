@@ -1,0 +1,73 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { activeActors, chooseBotCommand, openSession } from "../src/core/session";
+import { JOKERS, LUCK_CARDS } from "../src/core/joker-content";
+
+function stateHash(value:unknown):string{const text=JSON.stringify(value);let hash=2166136261;for(let index=0;index<text.length;index++){hash^=text.charCodeAt(index);hash=Math.imul(hash,16777619);}return(hash>>>0).toString(16).padStart(8,"0");}
+function altered(session:ReturnType<typeof openSession>,change:(state:any)=>void){const save:any=session.snapshot();change(save.state);save.checksum=stateHash(save.state);return openSession(save);}
+
+test("Classic preserves legacy IDs under original royal-occult identities", () => {
+  assert.equal(JOKERS.length, 39);
+  assert.equal(LUCK_CARDS.length, 4);
+  assert.ok(JOKERS.some(({id})=>id==="wilson"));
+  assert.doesNotMatch(JOKERS.map(({name,description})=>`${name} ${description}`).join(" "),/Wilson|Woodie|Warly|Walter|Wigfrid|Don't Starve/i);
+});
+
+test("Classic capture rewards are server-replay deterministic", () => {
+  const fen="4k3/8/8/3p4/4P3/8/8/4K3 w - - 0 1";
+  let seed=1,first;
+  do { first=openSession({mode:"joker-classic",seed:seed++,initialFen:fen}); } while(!(first.view("white").modeState.hands as any).w.includes("p"));
+  const chosenSeed=seed-1,second=openSession({mode:"joker-classic",seed:chosenSeed,initialFen:fen});
+  const one=first.submit("white","capture",0,{type:"move",from:"e4",to:"d5"});
+  const two=second.submit("white","capture",0,{type:"move",from:"e4",to:"d5"});
+  assert.equal(one.accepted,true);assert.equal(two.accepted,true);
+  assert.deepEqual(one.events,two.events);
+  assert.ok(one.events.some(({type})=>type==="card-reward"));
+});
+
+test("Classic capture reward is private, resumable, and blocks play until chosen",()=>{
+  const fen="4k3/8/8/3p4/4P3/8/8/4K3 w - - 0 1";let seed=1,session;
+  do{session=openSession({mode:"joker-classic",seed:seed++,initialFen:fen});}while(!(session.view("white").modeState.hands as any).w.includes("p"));
+  assert.equal(session.submit("white","capture",0,{type:"move",from:"e4",to:"d5"}).accepted,true);
+  const white=session.view("white").modeState as any,black=session.view("black").modeState as any,publicMode=session.view("public").modeState as any;
+  assert.ok(white.pendingRewards.w);assert.equal(black.pendingRewards.w,null);assert.equal(publicMode.pendingRewards.w,null);assert.deepEqual(activeActors(session),["white"]);
+  assert.equal(session.submit("black","skip-choice",1,{type:"move",from:"e8",to:"e7"}).error,"illegal-command");
+  const restored=openSession(session.snapshot());assert.deepEqual((restored.view("white").modeState as any).pendingRewards.w,white.pendingRewards.w);
+  const choice=chooseBotCommand(restored,"white");assert.equal(choice?.type,"classic-reward");assert.equal(restored.submit("white","choice",1,choice!).accepted,true);assert.equal((restored.view("white").modeState as any).pendingRewards.w,null);assert.deepEqual(activeActors(restored),["black"]);
+});
+
+test("Classic reward can replace a full Joker slot",()=>{
+  const fen="4k3/8/8/3p4/4P3/8/8/4K3 w - - 0 1";let seed=1,session;
+  do{session=openSession({mode:"joker-classic",seed:seed++,initialFen:fen});}while(!(session.view("white").modeState.hands as any).w.includes("p"));
+  assert.equal(session.submit("white","capture",0,{type:"move",from:"e4",to:"d5"}).accepted,true);const reward=(session.view("white").modeState as any).pendingRewards.w;
+  if(reward.kind!=="joker")return;
+  session=altered(session,state=>{state.modeState.jokers.w=JOKERS.filter(({id,stackable})=>id!==reward.id||stackable).slice(0,5).map(({id})=>id);});
+  assert.equal(session.submit("white","keep-full",1,{type:"classic-reward",action:"keep"}).accepted,false);
+  assert.equal(session.submit("white","replace",1,{type:"classic-reward",action:"keep",replaceIndex:0}).accepted,true);assert.equal((session.view("white").modeState as any).jokers.w[0],reward.id);
+});
+
+test("Black Market trades four cards for one deterministic Joker reward",()=>{
+  const make=()=>altered(openSession({mode:"joker-classic",seed:18}),state=>{state.modeState.hands.w=["p","n","b","r","q"];state.modeState.jokers.w=["black_market"];});const first=make(),second=make();
+  const one=first.submit("white","market",0,{type:"classic-joker",jokerId:"black_market"}),two=second.submit("white","market",0,{type:"classic-joker",jokerId:"black_market"});
+  assert.equal(one.accepted,true);assert.deepEqual(one.events,two.events);assert.ok(one.events.some(({type})=>type==="joker"));assert.equal((first.view("white").modeState as any).hands.w.length,1);assert.equal((first.view("white").modeState as any).pendingRewards.w.kind,"joker");assert.equal(first.view("white").legalMoves.length,0);
+});
+
+test("Classic deals its normal draw after both courts have moved",()=>{
+  let seed=1,session;do{session=openSession({mode:"joker-classic",seed:seed++});}while(!(session.view("white").modeState.hands as any).w.includes("p")||!(session.view("black").modeState.hands as any).b.includes("p"));
+  assert.equal(session.submit("white","white-pawn",0,{type:"move",from:"e2",to:"e4"}).accepted,true);assert.equal((session.view("white").modeState.hands as any).w.length,4);
+  assert.equal(session.submit("black","black-pawn",1,{type:"move",from:"e7",to:"e5"}).accepted,true);const hands=session.view("white").modeState.hands as any;assert.equal(hands.w.length,5);assert.equal((session.view("black").modeState.hands as any).b.length,5);
+});
+
+test("Classic checklist and Opening Theory preserve their legacy lifetimes",()=>{
+  let session=altered(openSession({mode:"joker-classic",seed:4,initialFen:"4k3/8/8/8/8/8/4R3/4K3 w - - 0 1"}),state=>{state.modeState.hands.w=["r"];state.modeState.jokers.w=["checklist"];});
+  assert.equal(session.submit("white","check",0,{type:"move",from:"e2",to:"e7"}).accepted,true);assert.equal((session.view("white").modeState as any).checklistStacks.w,1);
+  session=altered(openSession({mode:"joker-classic",seed:7}),state=>{state.modeState.hands.w=[];state.modeState.jokers.w=["opening_theory"];state.modeState.openingFree.w=1;});
+  assert.equal(session.submit("white","theory",0,{type:"move",from:"e2",to:"e4"}).accepted,true);const mode=session.view("white").modeState as any;assert.equal(mode.openingFree.w,0);assert.deepEqual(mode.jokers.w,[]);
+});
+
+test("Classic movement Jokers add their intended captures and Ghost Queen expires",()=>{
+  const withJoker=(fen:string,hand:string,joker:string)=>altered(openSession({mode:"joker-classic",seed:2,initialFen:fen}),state=>{state.modeState.hands.w=[hand];state.modeState.jokers.w=[joker];});
+  const bunny=withJoker("4k3/8/8/8/8/4p3/3P4/2B1K3 w - - 0 1","b","bunny_bishop");assert.ok(bunny.view("white").legalMoves.some(({from,to})=>from==="c1"&&to==="e3"));
+  const wolfgang=withJoker("4k3/8/8/4p3/3R4/8/8/4K3 w - - 0 1","r","wolfgang");assert.ok(wolfgang.view("white").legalMoves.some(({from,to})=>from==="d4"&&to==="e5"));
+  const ghost=withJoker("4k3/8/8/8/3r4/8/3P4/3QK3 w - - 0 1","q","ghost_queen");assert.ok(ghost.view("white").legalMoves.some(({from,to})=>from==="d1"&&to==="d4"));assert.equal(ghost.submit("white","ghost",0,{type:"move",from:"d1",to:"d4"}).accepted,true);assert.ok(!(ghost.view("white").modeState as any).jokers.w.includes("ghost_queen"));
+});
