@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "generatedBy": "scripts/refresh-asset-manifest.mjs",
-  "packagingPolicy": "Only files listed here are copied into the renderer build. Rejected generated art is excluded.",
+  "packagingPolicy": "Only files listed here are copied into the renderer build. Rejected generated art is excluded; unapproved art is limited to the explicit carved-gothic Knight/Pawn proof vectors.",
   "assets": [
     {
       "path": "audio/music/battle/atmosphere.ogg",
@@ -554,6 +554,70 @@
       "generationMethod": "deterministic offline PCM composition rendered by scripts/render-audio.mjs",
       "license": "project-authored original asset",
       "sha256": "8ecc2dec2fca04643a6d03dd9b7d468a7f6baa9cf64e508284d43246083bd79e"
+    },
+    {
+      "path": "pieces/cburnett/LICENSE-BSD-3-CLAUSE.md",
+      "status": "production-notice",
+      "source": "Chess Ultimate v2 provenance records",
+      "generationMethod": "license/provenance documentation",
+      "license": "BSD-3-Clause; bundled notice and provenance",
+      "sha256": "e4b1be493042ce5e370bfef6463a8575c329748bada48cd654732a7604392c8e"
+    },
+    {
+      "path": "pieces/cburnett/PROVENANCE.json",
+      "status": "production-notice",
+      "source": "Chess Ultimate v2 provenance records",
+      "generationMethod": "license/provenance documentation",
+      "license": "BSD-3-Clause; bundled notice and provenance",
+      "sha256": "a376836b275b08323594bf116ca416709c19265ef3e2cae4d45fa38a70697173"
+    },
+    {
+      "path": "pieces/proof/knight-base.svg",
+      "status": "production-candidate",
+      "source": "Chess Ultimate v2 authored vector geometry; Cburnett retained as an audited proportion reference",
+      "generationMethod": "manually drawn and layered SVG; no generative image model",
+      "license": "project-authored original asset",
+      "sha256": "8b5585bee7a5ccecc7e46f393d732de1bab695d316f70add8aeb4a2371af4731"
+    },
+    {
+      "path": "pieces/proof/knight-detail.svg",
+      "status": "production-candidate",
+      "source": "Chess Ultimate v2 authored vector geometry; Cburnett retained as an audited proportion reference",
+      "generationMethod": "manually drawn and layered SVG; no generative image model",
+      "license": "project-authored original asset",
+      "sha256": "e8eff478e68475f383104c23d0c719b3464edd007721214e8f9cd17ecb01a8a6"
+    },
+    {
+      "path": "pieces/proof/knight-head.svg",
+      "status": "production-candidate",
+      "source": "Chess Ultimate v2 authored vector geometry; Cburnett retained as an audited proportion reference",
+      "generationMethod": "manually drawn and layered SVG; no generative image model",
+      "license": "project-authored original asset",
+      "sha256": "96e15892161689bc46383d42d9f8ab2a608a17eef7cf7cdbc13cbf7de2c38724"
+    },
+    {
+      "path": "pieces/proof/pawn-base.svg",
+      "status": "production-candidate",
+      "source": "Chess Ultimate v2 authored vector geometry; Cburnett retained as an audited proportion reference",
+      "generationMethod": "manually drawn and layered SVG; no generative image model",
+      "license": "project-authored original asset",
+      "sha256": "905fc8f9c3b875f0d3adb6fdb5e48b30af0cec712a1b380b7e6dc995042959cc"
+    },
+    {
+      "path": "pieces/proof/pawn-body.svg",
+      "status": "production-candidate",
+      "source": "Chess Ultimate v2 authored vector geometry; Cburnett retained as an audited proportion reference",
+      "generationMethod": "manually drawn and layered SVG; no generative image model",
+      "license": "project-authored original asset",
+      "sha256": "f9d3ae9cfc347f8dcd12ecffe5bbbef384d77e346a819936d9946ef7bb9409b4"
+    },
+    {
+      "path": "pieces/proof/pawn-head.svg",
+      "status": "production-candidate",
+      "source": "Chess Ultimate v2 authored vector geometry; Cburnett retained as an audited proportion reference",
+      "generationMethod": "manually drawn and layered SVG; no generative image model",
+      "license": "project-authored original asset",
+      "sha256": "b76769bf33c5821ebad59d127927de654911164bf7860b982b536c319b4a06d8"
     }
   ]
 }

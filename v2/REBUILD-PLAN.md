@@ -49,7 +49,7 @@ The existing v2 is a useful technical prototype, not a nearly finished game.
 | Core session | Deterministic command/sequence/save seam used by local play, bots, server, Crown, and Regicide | Strong foundation |
 | Standard chess | Legal play, canonical perft through depth three, castling, promotion, en passant, repetition, and fifty-move fixtures | Verified core |
 | Battle | Every advertised base can open; four-player and Bughouse have dedicated state | Broad skeleton, not parity |
-| Classic | 39 legacy Joker IDs and four Luck IDs are mapped; hands, gating, rewards, several passives, Black Market, four card-engine actives, and four targeted rites work | Mechanically partial |
+| Classic | 39 legacy Joker IDs and four Luck IDs are mapped; hands, gating, rewards, several passives, Black Market, four card-engine actives, four targeted rites, and the Webber/Wormwood/Wurt hazard family work | Mechanically partial |
 | Crown | One scripted first-Court loop demonstrates Trial, reward, shop, boss Decree, victory, Crown award, and exact resume | Identity prototype only |
 | Regicide | Watched chess, one deterministic parallel result, upgrade purchase, offline Souls, Throne labeling, and Ascension reset exist | Identity prototype only |
 | Bots | Stockfish bridge for Standard/Chess960 and deterministic internal search for other rules | Foundation; strength/tuning incomplete |
@@ -58,11 +58,11 @@ The existing v2 is a useful technical prototype, not a nearly finished game.
 | Migration | Input classification, achievement fixture, malformed-entry handling | Export/conversion UI incomplete |
 | Music | Authored scores exist for menu and all four modes | Best accepted presentation asset so far |
 | SFX | Class pools and semantic stingers exist | Usable prototype; needs mix and stronger source layers |
-| Art/UI | A Herald vector prototype, code-drawn environments, mode palettes, cards, and semantic event choreography | Animation engineering is reusable; production look is rejected |
+| Art/UI | Herald remains rejected for four classes; the first flat-neon Cburnett Pawn/Knight proof was also rejected and replaced with a darker project-authored carved-gothic candidate | Replacement Knight/Pawn proof; not yet approved |
 
 Current verification on August 9, 2026:
 
-- `npm run test:v2`: **36 passing**.
+- `npm run test:v2`: **38 passing**.
 - `npm run build:v2`: **passing**.
 - Most recent Electron suite: **14 passing scenarios**.
 - Most recent server suite: **one broad passing integration scenario**.
@@ -91,11 +91,11 @@ The answer is not another batch of generated images. It is a small authored visu
 
 First select one license-compatible, human-designed Staunton/gothic chess set by checking its source files, author, license, attribution requirements, and redistribution terms. Do not select by screenshot alone. Preserve the unmodified source and license in the asset provenance folder.
 
-Then create six production vector masters by deliberately editing and separating that geometry into:
+Then create six production vector masters by manually drawing or deliberately editing and separating that geometry into:
 
 - body silhouette;
 - face/crown/class landmark;
-- weapon or power layer;
+- transient weapon or power layer used only during action;
 - rim-light mask;
 - damage/break mask;
 - ground contact shadow;
@@ -241,11 +241,13 @@ Rules:
 
 ### Gate 1 — Battle art reset and impact benchmark
 
-**Status: timing benchmark implemented; visual direction rejected and reopened.** The current Herald renderer proves that semantic events can drive Knight capture, Rook heavy capture/checkmate, promotion, check, and all four presentation presets. Its event timing, tests, and capture pipeline stay. Its piece shapes and environment are not the production look. The 15.6-second recording at `review/battle-herald-acceptance.webm` is reference evidence, not approval.
+**Status: second Knight/Pawn replacement candidate implemented; approval remains.** The first direct Cburnett layer proof was rejected for flat neon tint, token-like Pawn anatomy, and permanently attached spears. Cburnett remains an audited BSD-3-Clause proportion reference with exact upstream bytes, published SHA-1 values, revisions, contributors, import script, and checksums under `assets/v2/pieces/cburnett`. The replacement uses manually drawn carved-gothic SVG geometry, shared plinths, sculpted material gradients, restrained side color, no idle weapon, and no disc aura. The tested Knight dive articulates its head and produces its attack only through transient VFX and contact-scheduled SFX. The remaining four classes and Iron Cathedral still use rejected prototype art.
 
 - Amend the art bible with the no-generated-art rules and the exact lessons from the original Unicode/CSS presentation.
-- Audit three established human-designed chess sets for license, readability, layerability, and gothic compatibility; choose one base.
-- Replace the current Herald shapes with the six edited layered vector masters while keeping the tested event choreography.
+- **Done:** audit Cburnett, Noto Symbols, and Skak against primary sources; select and import Cburnett under BSD-3-Clause.
+- **Rejected:** the first flat-neon Cburnett-derived Knight/Pawn proof.
+- **In approval:** prove the manually drawn carved-gothic Knight and Pawn at board scale with no permanent weapon or full-body aura.
+- Replace the remaining four Herald shapes only after that proof is approved.
 - Rebuild the Iron Cathedral around a strong board plane, grounded pieces, clear materials, and restrained depth.
 - Retune the movement/capture/victim sound stack around exact contact frames.
 - Record the title-free acceptance still and clip.
@@ -267,7 +269,7 @@ Rules:
 
 ### Gate 3 — Joker's Gambit Classic parity
 
-**Status: in progress with two completed active families.** Black Market remains reusable. Cloning/Mirror Scribe, Terror/Dread Visage, Wes/Silent Fool, and Wickerbottom/Forbidden Archivist execute through `submit()`, use saved RNG, resume exactly, and have UI/golden coverage. Warly, Wigfrid, Winona, and Wendy now use authoritative board-target commands for protection, transmutation, catapults, and haunting with deterministic expiry/resume coverage. Passive hazards and the remaining active families are incomplete.
+**Status: in progress with two completed active families and one completed hazard family.** Black Market remains reusable. Cloning/Mirror Scribe, Terror/Dread Visage, Wes/Silent Fool, and Wickerbottom/Forbidden Archivist execute through `submit()`, use saved RNG, resume exactly, and have UI/golden coverage. Warly, Wigfrid, Winona, and Wendy use authoritative board-target commands for protection, transmutation, catapults, and haunting. Webber webs, Wormwood flower shields, and Wurt tentacles now preserve the original placement, capture, protection, delay, ordering, and save/resume behavior; plain board markers and an accessible DOM summary expose active hazards. The remaining active/passive families are incomplete.
 
 - Complete every remaining passive Joker, including Heavy Rook, Webber, Wormwood, Wurt, occult privacy, flowers, webs, tentacles, catapults, and haunted pieces.
 - Complete the remaining active Jokers with deterministic target commands: Woodie, Wortox, WX78, Maxwell, and Wanda.
@@ -356,23 +358,24 @@ Work proceeds in two narrow lanes so mechanics continue without mass-producing r
 ### Lane A — production identity
 
 1. **Done:** preserve the deterministic renderer, semantic-event choreography, four presentation presets, and accepted MIDI score identities.
-2. **Now:** audit and import one human-designed, license-verified chess silhouette base; record provenance before editing it.
-3. Build one Ivory and one Obsidian Knight plus one Pawn at real board size.
-4. Put only those three pieces into the existing tested capture fixture.
-5. Remaster that one capture with anticipation, weapon arc, victim reaction, hit-stop, camera impulse, debris, and the five-layer SFX stack.
-6. Approve a still first, then Full/Fast/Reduced VFX/Reduced Motion clips.
-7. Only after approval, finish the other four classes and propagate the kit to Classic, Crown, and Regicide.
+2. **Done:** audit and import Cburnett from Wikimedia Commons under BSD-3-Clause with byte verification and packaged provenance.
+3. **Rejected:** the first flat-neon Knight/Pawn vector layers and permanently attached spears.
+4. **Done:** replace them with manually drawn carved-gothic SVG layers, shared plinths, sculpted material, and no idle weapon or aura.
+5. **Done:** put only those classes into the existing deterministic capture fixture.
+6. **In approval:** the capture has anticipation, head articulation, victim reaction, hit-stop, camera impulse, debris, and contact-scheduled class/victim SFX; source-layer remastering remains if review exposes a weak component.
+7. **Now:** approve the title-free still and the Full/Fast/Reduced VFX/Reduced Motion behavior. The current still is `screenshots/carved-gothic-knight-proof.png`; the replacement Full clip is the next review artifact (review files stay outside packaging).
+8. Only after approval, finish the other four classes and propagate the kit to Classic, Crown, and Regicide.
 
 ### Lane B — Classic rules parity
 
 1. **Done:** card gating, private hands, deterministic capture rewards, replacement, Black Market, the four card-engine actives, and the four targeted rites.
-2. **Next:** implement and golden-test Webber webs, Wormwood flowers, and Wurt tentacles as one capture-hazard family.
-3. Implement Woodie and Wortox as one movement/teleport family.
+2. **Done:** implement and golden-test Webber webs, Wormwood flowers, and Wurt tentacles as one capture-hazard family.
+3. **Next:** implement Woodie and Wortox as one movement/teleport family.
 4. Implement WX78, Maxwell, and Wanda as one timed-state family.
 5. Finish Heavy Rook and every remaining passive, then run a catalog-to-fixture coverage audit.
 6. Add bot decisions, private online views, invalid-target tests, save/resume at each duration boundary, and tactile UI/SFX only after the rules are stable.
 
-No environment batch, portrait batch, complete card skin batch, or remaining five piece classes begins before the Knight-versus-Pawn proof is approved. Mechanic work may continue because it does not lock in rejected art.
+No environment batch, portrait batch, complete card skin batch, or remaining four piece classes begins before the Knight-versus-Pawn proof is approved. Mechanic work may continue because it does not lock in rejected art.
 
 ## 10. Definition of done
 

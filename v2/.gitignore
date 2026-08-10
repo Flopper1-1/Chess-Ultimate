@@ -19,7 +19,11 @@ Chess Ultimate Idea Board.txt
 !assets/v2/audio/sfx/**/*.wav
 !assets/v2/audio/**/*.ogg
 assets/v2/audio/music/**/*.wav
-assets/v2/pieces/
+assets/v2/pieces/*
+!assets/v2/pieces/cburnett/
+!assets/v2/pieces/cburnett/**
+!assets/v2/pieces/proof/
+!assets/v2/pieces/proof/**
 assets/v2/environments/
 review/
 vendor/stockfish-18/*.exe

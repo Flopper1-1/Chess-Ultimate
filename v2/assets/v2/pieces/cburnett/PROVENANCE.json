@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "importedAt": "2026-08-09",
+  "selectedLicense": "BSD-3-Clause",
+  "author": "Cburnett",
+  "contributors": ["Antonsusi", "Apathor", "TomFryers"],
+  "notice": "LICENSE-BSD-3-CLAUSE.md",
+  "upstream": [
+    {
+      "path": "upstream/Chess_nlt45.svg",
+      "sourcePage": "https://commons.wikimedia.org/wiki/File:Chess_nlt45.svg",
+      "pageRevision": 1122094287,
+      "fileUrl": "https://upload.wikimedia.org/wikipedia/commons/7/70/Chess_nlt45.svg",
+      "fileTimestamp": "2021-12-13T19:17:11Z",
+      "upstreamSha1": "3a2253429c0e39863b3f5ecf447209dccecdc337",
+      "sha256": "5486791207156f7ae8b8678187648df45085d726334c2862e73b077dea00641e"
+    },
+    {
+      "path": "upstream/Chess_plt45.svg",
+      "sourcePage": "https://commons.wikimedia.org/wiki/File:Chess_plt45.svg",
+      "pageRevision": 1218934628,
+      "fileUrl": "https://upload.wikimedia.org/wikipedia/commons/4/45/Chess_plt45.svg",
+      "fileTimestamp": "2020-12-11T12:45:42Z",
+      "upstreamSha1": "09d59e2770fcee23722ac53b26e875f76d2c1eb1",
+      "sha256": "cc7de30708dcec8f4d593a89d10893d5f9c063682039a1c441e86c44cf2096db"
+    }
+  ],
+  "derivatives": [
+    {
+      "paths": ["../proof/knight-base.svg", "../proof/knight-head.svg", "../proof/knight-detail.svg"],
+      "changes": "Separated the original Knight into base, head, and detail layers; increased game-scale outline weight; added authored rim and facial accents."
+    },
+    {
+      "paths": ["../proof/pawn-base.svg", "../proof/pawn-body.svg", "../proof/pawn-head.svg"],
+      "changes": "Redrew the continuous Pawn into overlapping base, body, and head layers while retaining the Cburnett resting silhouette; added authored rim accents."
+    }
+  ]
+}

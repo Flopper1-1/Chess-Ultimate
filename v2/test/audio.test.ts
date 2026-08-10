@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import test from "node:test";
 import { intensityGains, SCORES } from "../src/renderer/scores";
+import { eventContactDelay } from "../src/renderer/audio";
 
 test("adaptive score definitions cover every finished mode", () => {
   assert.deepEqual(Object.keys(SCORES).sort(), ["battle","crown-run","joker-classic","menu","regicide-eternal"]);
@@ -36,11 +37,18 @@ test("music intensity uses bounded equal-power crossfades", () => {
   }
 });
 
+test("semantic audio contact follows each presentation preset",()=>{
+  assert.equal(eventContactDelay("full",true),450);assert.equal(eventContactDelay("full",false),360);
+  assert.equal(eventContactDelay("fast",true),150);assert.equal(eventContactDelay("low-vfx",true),220);assert.equal(eventContactDelay("reduced",true),0);
+});
+
 test("the production asset manifest excludes rejected art and verifies every audio checksum", () => {
   const assetRoot=path.resolve("assets/v2"),manifest=JSON.parse(readFileSync(path.join(assetRoot,"manifest.json"),"utf8"));
   assert.equal(manifest.schemaVersion,2);
   assert.ok(manifest.assets.length>0);
-  assert.ok(manifest.assets.every((asset:{path:string})=>asset.path.startsWith("audio/")));
+  assert.ok(manifest.assets.every((asset:{path:string})=>asset.path.startsWith("audio/")||asset.path.startsWith("pieces/")));
+  assert.deepEqual(manifest.assets.filter((asset:{status:string})=>asset.status==="production-candidate").map((asset:{path:string})=>asset.path).sort(),["pieces/proof/knight-base.svg","pieces/proof/knight-detail.svg","pieces/proof/knight-head.svg","pieces/proof/pawn-base.svg","pieces/proof/pawn-body.svg","pieces/proof/pawn-head.svg"]);
+  assert.ok(manifest.assets.every((asset:{path:string})=>!asset.path.endsWith(".png")));
   assert.ok(manifest.assets.every((asset:{path:string;status:string})=>!asset.path.match(/^audio\/music\/.*\.wav$/)&&asset.status!=="temporary-review-placeholder"));
   assert.equal(manifest.assets.find((asset:{path:string})=>asset.path==="audio/music/menu/the-crown-awaits.ogg")?.status,"production-approved");
   assert.equal(manifest.assets.filter((asset:{path:string;status:string})=>asset.path.startsWith("audio/music/battle/")&&asset.status==="production-approved").length,3);
@@ -55,6 +63,7 @@ test("the production asset manifest excludes rejected art and verifies every aud
   assert.ok(vorbis>=0);
   assert.equal(launcher[vorbis+11],2);
   assert.equal(launcher.readUInt32LE(vorbis+12),48_000);
+  const provenance=JSON.parse(readFileSync(path.join(assetRoot,"pieces/cburnett/PROVENANCE.json"),"utf8"));assert.equal(provenance.selectedLicense,"BSD-3-Clause");for(const source of provenance.upstream){const bytes=readFileSync(path.join(assetRoot,"pieces/cburnett",source.path));assert.equal(createHash("sha1").update(bytes).digest("hex"),source.upstreamSha1);assert.equal(createHash("sha256").update(bytes).digest("hex"),source.sha256);}
 });
 
 test("piece-class SFX pools are 48 kHz stereo with safe peak headroom", () => {

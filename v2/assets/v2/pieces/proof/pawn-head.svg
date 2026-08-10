@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <defs><radialGradient id="stone" cx="35%" cy="25%" r="70%"><stop offset="0" stop-color="#fff"/><stop offset=".55" stop-color="#b7bbbf"/><stop offset="1" stop-color="#50565c"/></radialGradient></defs>
+  <circle cx="32" cy="14" r="9" fill="url(#stone)" stroke="#07090b" stroke-width="2.4"/>
+  <path d="M27 11c2-2 5-3 8-2" fill="none" stroke="#fff" stroke-opacity=".62" stroke-width="1.5" stroke-linecap="round"/>
+</svg>

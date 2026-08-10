@@ -53,10 +53,32 @@ for (const absolute of (await filesUnder(audioRoot)).sort()) {
   });
 }
 
+const pieceFiles=[
+  "pieces/cburnett/LICENSE-BSD-3-CLAUSE.md",
+  "pieces/cburnett/PROVENANCE.json",
+  "pieces/proof/knight-base.svg",
+  "pieces/proof/knight-detail.svg",
+  "pieces/proof/knight-head.svg",
+  "pieces/proof/pawn-base.svg",
+  "pieces/proof/pawn-body.svg",
+  "pieces/proof/pawn-head.svg",
+];
+for(const relative of pieceFiles){
+  const bytes=await readFile(path.join(assetRoot,relative)),metadata=relative.endsWith(".svg");
+  assets.push({
+    path:relative,
+    status:metadata?"production-candidate":"production-notice",
+    source:metadata?"Chess Ultimate v2 authored vector geometry; Cburnett retained as an audited proportion reference":"Chess Ultimate v2 provenance records",
+    generationMethod:metadata?"manually drawn and layered SVG; no generative image model":"license/provenance documentation",
+    license:metadata?"project-authored original asset":"BSD-3-Clause; bundled notice and provenance",
+    sha256:createHash("sha256").update(bytes).digest("hex"),
+  });
+}
+
 const manifest = {
   schemaVersion: 2,
   generatedBy: "scripts/refresh-asset-manifest.mjs",
-  packagingPolicy: "Only files listed here are copied into the renderer build. Rejected generated art is excluded.",
+  packagingPolicy: "Only files listed here are copied into the renderer build. Rejected generated art is excluded; unapproved art is limited to the explicit carved-gothic Knight/Pawn proof vectors.",
   assets,
 };
 await writeFile(path.join(assetRoot, "manifest.json"), `${JSON.stringify(manifest, null, 2)}\n`, "utf8");

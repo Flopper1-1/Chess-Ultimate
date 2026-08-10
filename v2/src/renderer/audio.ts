@@ -3,9 +3,11 @@ import { intensityGains, SCORES, type ScoreId } from "./scores";
 
 export type AudioBus = "master" | "music" | "ambience" | "sfx" | "ui";
 type LayerName = "calm" | "active" | "crisis";
+export type PresentationPreset = "full" | "fast" | "low-vfx" | "reduced";
 interface PlayingLayer { source: AudioBufferSourceNode; gain: GainNode; }
 
 const DEFAULT_VOLUMES: Record<AudioBus, number> = { master:.8, music:.7, ambience:.65, sfx:.85, ui:.7 };
+export function eventContactDelay(preset:PresentationPreset,capture:boolean):number{return preset==="reduced"?0:preset==="fast"?150:preset==="low-vfx"?220:capture?450:360;}
 
 export class AudioDirector {
   private context: AudioContext | null = null;
@@ -69,16 +71,16 @@ export class AudioDirector {
     const node = this.buses[bus]; if (node && this.context) node.gain.setTargetAtTime(volume,this.context.currentTime,.03);
   }
 
-  playEvents(events: readonly SemanticEvent[]): void {
-    let movedPiece = "p";
+  playEvents(events: readonly SemanticEvent[],preset:PresentationPreset="full"): void {
+    let movedPiece = "p";const contact=eventContactDelay(preset,events.some(({type})=>type==="capture"||type==="explosion"));
     for (const event of events) {
       if (event.type === "move") { movedPiece = event.piece.toLowerCase(); void this.playVariation(`move-${movedPiece}`,2); }
-      else if (event.type === "capture") { this.duckMusic(); void this.playVariation(`capture-${movedPiece}`,4);void this.playVariation(`victim-${event.piece.toLowerCase()}`,2); }
-      else if (event.type === "check") { this.duckMusic(.55); void this.play("check"); }
-      else if (event.type === "game-over") { this.duckMusic(.28,1200); void this.play("checkmate"); }
+      else if (event.type === "capture") { this.duckMusic(.42,420,Math.max(0,contact-40)); void this.playVariation(`capture-${movedPiece}`,4,contact);void this.playVariation(`victim-${event.piece.toLowerCase()}`,2,contact); }
+      else if (event.type === "check") { this.duckMusic(.55,420,contact); void this.play("check","sfx",contact+70); }
+      else if (event.type === "game-over") { this.duckMusic(.28,1200,contact); void this.play("checkmate","sfx",contact+180); }
       else if (event.type === "card" || event.type === "card-reward" || event.type === "card-choice" || event.type === "joker" || event.type === "run-choice" || event.type === "tactic") void this.play("card");
-      else if (event.type === "promotion") { this.duckMusic(.5); void this.play("promotion"); }
-      else if (event.type === "explosion") { this.duckMusic(.3,800); void this.play("explosion"); }
+      else if (event.type === "promotion") { this.duckMusic(.5,420,contact); void this.play("promotion","sfx",contact); }
+      else if (event.type === "explosion") { this.duckMusic(.3,800,Math.max(0,contact-40)); void this.play("explosion","sfx",contact); }
       else if (event.type === "prestige" || event.type === "boss-decree") { this.duckMusic(.4,900); void this.play("royal"); }
       else if(event.type==="upgrade"||event.type==="parallel")void this.play("card");
     }
@@ -86,7 +88,7 @@ export class AudioDirector {
 
   ui(): void { void this.play("ui","ui"); }
 
-  private playVariation(name:string,count:number):Promise<void>{const next=(this.variation.get(name)??0)%count+1;this.variation.set(name,next);return this.play(`${name}-${next}`);}
+  private playVariation(name:string,count:number,delayMs=0):Promise<void>{const next=(this.variation.get(name)??0)%count+1;this.variation.set(name,next);return this.play(`${name}-${next}`,"sfx",delayMs);}
 
   private applyIntensity(at: number, duration: number): void {
     const gains = this.layers.active || this.layers.crisis ? intensityGains(this.intensity) : { calm:1, active:0, crisis:0 };
@@ -96,16 +98,16 @@ export class AudioDirector {
     }
   }
 
-  private duckMusic(level = .42, duration = 420): void {
+  private duckMusic(level = .42, duration = 420, delayMs=0): void {
     if (!this.context || !this.buses.music) return;
-    const node = this.buses.music.gain, now = this.context.currentTime, restore = this.volumes.music;
-    node.cancelScheduledValues(now); node.setTargetAtTime(restore*level,now,.018);
-    window.clearTimeout(this.duckTimer); this.duckTimer = window.setTimeout(() => node.setTargetAtTime(restore,this.context!.currentTime,.12),duration);
+    const node = this.buses.music.gain, now = this.context.currentTime+delayMs/1000, restore = this.volumes.music;
+    node.cancelScheduledValues(now);node.setValueAtTime(node.value,now);node.setTargetAtTime(restore*level,now,.018);
+    window.clearTimeout(this.duckTimer); this.duckTimer = window.setTimeout(() => node.setTargetAtTime(restore,this.context!.currentTime,.12),delayMs+duration);
   }
 
-  private async play(name: string, bus: AudioBus = "sfx"): Promise<void> {
+  private async play(name: string, bus: AudioBus = "sfx",delayMs=0): Promise<void> {
     if (!this.context || this.context.state !== "running") return;
-    try { const source = this.context.createBufferSource(); source.buffer = await this.load(`assets/audio/sfx/${name}.wav`); source.connect(this.buses[bus]!);while(this.voices.length>=24)this.voices.shift()?.stop();this.voices.push(source);source.onended=()=>{const index=this.voices.indexOf(source);if(index>=0)this.voices.splice(index,1);};source.start(); } catch {}
+    const startAt=this.context.currentTime+delayMs/1000;try { const source = this.context.createBufferSource(); source.buffer = await this.load(`assets/audio/sfx/${name}.wav`); source.connect(this.buses[bus]!);while(this.voices.length>=24)this.voices.shift()?.stop();this.voices.push(source);source.onended=()=>{const index=this.voices.indexOf(source);if(index>=0)this.voices.splice(index,1);};source.start(Math.max(this.context.currentTime,startAt)); } catch {}
   }
 
   private async load(url: string): Promise<AudioBuffer> {

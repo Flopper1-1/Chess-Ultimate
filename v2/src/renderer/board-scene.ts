@@ -26,9 +26,11 @@ export class BoardScene extends Phaser.Scene {
   private frameMode="";
 
   constructor() { super("board"); }
-  preload():void{}
+  preload():void{
+    for(const name of ["knight-base","knight-head","knight-detail","pawn-base","pawn-body","pawn-head"])this.load.svg(`proof-${name}`,`assets/pieces/proof/${name}.svg`);
+  }
   create(): void {
-    this.drawFrame();const canvas=this.game.canvas;canvas.tabIndex=0;canvas.setAttribute("role","application");canvas.setAttribute("aria-label","Chess board. Use arrow keys to choose a square and Enter to select or move.");canvas.addEventListener("pointerdown",()=>canvas.focus());
+    this.drawFrame();const canvas=this.game.canvas;canvas.tabIndex=0;canvas.dataset.pieceKit="carved-gothic-knight-pawn-proof";canvas.setAttribute("role","application");canvas.setAttribute("aria-label","Chess board. Use arrow keys to choose a square and Enter to select or move.");canvas.addEventListener("pointerdown",()=>canvas.focus());
     this.input.keyboard?.on("keydown",(event:KeyboardEvent)=>{if(event.key==="ArrowUp")this.moveCursor(0,-1);else if(event.key==="ArrowDown")this.moveCursor(0,1);else if(event.key==="ArrowLeft")this.moveCursor(-1,0);else if(event.key==="ArrowRight")this.moveCursor(1,0);else if(event.key==="Enter"||event.key===" ")this.chooseSquare(this.keyboardSquare);else return;event.preventDefault();});
     this.input.gamepad?.on("down",(_pad:Phaser.Input.Gamepad.Gamepad,_button:Phaser.Input.Gamepad.Button,index:number)=>{if(index===0)this.chooseSquare(this.keyboardSquare);else if(index===12)this.moveCursor(0,-1);else if(index===13)this.moveCursor(0,1);else if(index===14)this.moveCursor(-1,0);else if(index===15)this.moveCursor(1,0);});
     this.ready=true;canvas.dataset.ready="true";if(this.view){this.renderPosition();if(this.animationsPending===0)canvas.dataset.sequence=String(this.view.sequence);}
@@ -61,7 +63,8 @@ export class BoardScene extends Phaser.Scene {
     for (const object of this.boardObjects) object.destroy();
     this.boardObjects.clear(); this.squares.clear(); this.pieces.clear();
     if (!this.view) return;this.drawFrame();
-    const legal = new Set(this.view.legalMoves.map((move) => `${move.from ?? "drop"}:${move.to}`)),palette=this.boardPalette();
+    const legal = new Set(this.view.legalMoves.map((move) => `${move.from ?? "drop"}:${move.to}`)),palette=this.boardPalette(),effects=this.view.mode==="joker-classic"?(this.view.modeState.effects as any):null;
+    if(effects)this.game.canvas.dataset.classicEffects=`${effects.webs?.length??0}:${effects.flowers?.length??0}:${effects.tentacles?.length??0}`;else delete this.game.canvas.dataset.classicEffects;
     const files="abcdefghijklmn",blocked=new Set(this.view.blockedSquares);
     for (let index = 0; index < this.size*this.size; index++) {
       const r = Math.floor(index / this.size), c = index % this.size, square = `${files[c]}${this.size-r}`;
@@ -78,6 +81,7 @@ export class BoardScene extends Phaser.Scene {
       if ((this.size===8&&r===7)||(this.size===14&&r===13&&!blocked.has(index))) this.track(this.add.text(this.left + c*this.tile + this.tile-11, this.top + r*this.tile + this.tile-14, files[c], { color: light ? "#1a2429" : "#cbd7d9", fontSize: this.size===14?"9px":"12px" }).setDepth(2));
       const piece = this.view.board[index];
       if (piece) this.pieces.set(square, this.makePiece(square, piece));
+      if(effects){const badges=[effects.webs?.some((entry:any)=>entry.square===index)?"WEB":"",effects.flowers?.some((entry:any)=>entry.square===index)?"FLR":"",effects.tentacles?.some((entry:any)=>entry.square===index)?"TNT":""].filter(Boolean);if(badges.length)this.track(this.add.text(this.left+(c+1)*this.tile-4,this.top+r*this.tile+4,badges.join("·"),{fontFamily:"Arial, sans-serif",fontSize:`${Math.max(8,this.tile*.11)}px`,fontStyle:"bold",color:"#f7dfad",backgroundColor:"#160d19",padding:{x:3,y:2},stroke:"#5b2747",strokeThickness:1}).setOrigin(1,0).setDepth(7));}
     }
     this.refreshHighlights();
   }
@@ -113,6 +117,7 @@ export class BoardScene extends Phaser.Scene {
   }
 
   private drawSilhouette(kind:string,[light,dark]:[number,number]):Phaser.GameObjects.Container{
+    if(kind==="n"||kind==="p")return this.drawProofPiece(kind,light,dark);
     const aura=this.add.graphics(),back=this.add.graphics(),body=this.add.graphics(),detail=this.add.graphics(),shine=this.add.graphics(),container=this.add.container(0,0,[aura,back,body,detail,shine]);
     aura.fillStyle(light,.11).fillEllipse(0,1,66,73);back.fillStyle(0x000000,.46).fillEllipse(0,31,54,13);back.fillStyle(dark,1).fillRoundedRect(-24,20,48,12,4).fillRoundedRect(-19,11,38,12,4);
     body.fillGradientStyle(light,light,dark,dark,1).lineStyle(2,dark,1);detail.lineStyle(3,dark,1);
@@ -131,6 +136,11 @@ export class BoardScene extends Phaser.Scene {
       polygon(body,[-23,20,-19,-5,-12,-18,-7,-25,7,-25,12,-18,19,-5,23,20]);detail.lineBetween(-17,-4,17,-4).lineBetween(0,-39,0,-20).lineBetween(-8,-32,8,-32).strokeEllipse(0,4,37,29);detail.lineBetween(18,15,29,-18).fillStyle(dark,1).fillTriangle(29,-18,23,-12,31,-9);
     }
     shine.lineStyle(2,0xffffff,.35).lineBetween(-13,16,-9,-6);shine.lineStyle(1,light,.65).strokeEllipse(0,25,43,8);container.setData("weapon",detail);return container;
+  }
+
+  private drawProofPiece(kind:"n"|"p",light:number,dark:number):Phaser.GameObjects.Container{
+    const names=kind==="n"?["knight-base","knight-head","knight-detail"]:["pawn-base","pawn-body","pawn-head"],layers=names.map((name)=>this.add.image(0,0,`proof-${name}`)),container=this.add.container(0,0,layers),mix=(a:number,b:number,t:number)=>{const channel=(shift:number)=>Math.round(((a>>shift)&255)*(1-t)+((b>>shift)&255)*t);return(channel(16)<<16)|(channel(8)<<8)|channel(0);},stone=mix(dark,light,.38);
+    layers.slice(0,-1).forEach((layer)=>layer.setTint(stone));layers.at(-1)!.setTint(kind==="n"?light:stone);container.setData("head",layers[kind==="n"?1:2]).setData("body",layers[kind==="p"?1:0]);return container;
   }
 
   private chooseSquare(square: string): void {
@@ -165,7 +175,7 @@ export class BoardScene extends Phaser.Scene {
       if (piece && target) {
         const kind=move.piece.toLowerCase(),turn=target.x>(this.squares.get(move.from)?.x??target.x)?1:-1,baseX=piece.scaleX,baseY=piece.scaleY;
         if(capture)this.game.canvas.dataset.lastChoreography=kind==="n"?"knight-dive":kind==="r"?"rook-charge":kind==="b"?"bishop-cut":kind==="q"?"queen-command":kind==="k"?"royal-execution":"pawn-surge";
-        if(capture&&this.motion==="full"){const weapon=piece.getData("weapon") as Phaser.GameObjects.Graphics|undefined;if(weapon)this.tweens.add({targets:weapon,angle:turn*(kind==="n"?75:kind==="q"?45:28),scale:1.22,duration:95,ease:"Back.In"});await new Promise<void>((resolve)=>this.tweens.add({targets:piece,angle:kind==="n"?-turn*16:kind==="b"?-turn*8:0,scaleX:baseX*.9,scaleY:baseY*.9,duration:90,ease:"Sine.In",onComplete:()=>resolve()}));}
+        if(capture&&this.motion==="full"){const weapon=piece.getData("weapon") as Phaser.GameObjects.Graphics|undefined,head=piece.getData("head") as Phaser.GameObjects.Image|undefined,body=piece.getData("body") as Phaser.GameObjects.Image|undefined;if(weapon)this.tweens.add({targets:weapon,angle:turn*(kind==="n"?75:kind==="q"?45:28),scale:1.22,duration:95,ease:"Back.In"});if(head)this.tweens.add({targets:head,angle:-turn*(kind==="n"?13:5),x:-turn*(kind==="n"?3:1),y:kind==="n"?-3:2,duration:105,ease:"Sine.In"});if(body&&kind==="p")this.tweens.add({targets:body,scaleY:.9,y:2,duration:90,ease:"Sine.In"});await new Promise<void>((resolve)=>this.tweens.add({targets:piece,angle:kind==="n"?-turn*13:kind==="b"?-turn*8:0,scaleX:baseX*.92,scaleY:baseY*.92,duration:105,ease:"Sine.In",onComplete:()=>resolve()}));}
         this.tweens.add({targets:piece,angle:kind==="n"?turn*14:kind==="b"?turn*7:kind==="q"?turn*4:0,scaleX:baseX*(kind==="r" ? 1.12 : kind==="p" ? .96 : 1),scaleY:baseY*(kind==="n"?1.1:1),duration:duration*.7,ease:kind==="n"?"Sine.Out":"Cubic.Out"});
         if(capture&&this.motion==="full")this.slashTrail(this.squares.get(move.from)?.x??target.x,this.squares.get(move.from)?.y??target.y,target.x,target.y,kind);
         if(kind==="n"&&capture&&this.motion==="full"){
@@ -175,6 +185,7 @@ export class BoardScene extends Phaser.Scene {
         if(capture&&victim){
           this.impact(target.x,target.y,kind);
           const victimKind=captureEvent?.piece.toLowerCase()??"p",victimTurn=victimKind==="n"?62:victimKind==="q"?48:victimKind==="b"?36:22;
+          const victimHead=victim.getData("head") as Phaser.GameObjects.Image|undefined;if(victimHead&&this.motion==="full")this.tweens.add({targets:victimHead,y:victimHead.y-9,x:victimHead.x+turn*7,angle:turn*35,alpha:.25,duration:150,ease:"Cubic.Out"});
           this.tweens.add({targets:victim,alpha:0,angle:turn*victimTurn,x:victim.x+turn*(victimKind==="p"?12:victimKind==="q"?25:18),scaleX:victim.scaleX*(victimKind==="r"?.72:.5),scaleY:victim.scaleY*(victimKind==="r"?.3:victimKind==="q"?.38:.58),duration:this.motion==="fast"?80:165,ease:victimKind==="r"?"Bounce.In":"Back.In"});
           if(this.motion==="full"){this.cameras.main.shake(kind==="q"||kind==="r"?150:90,kind==="q"||kind==="r"?.009:.005);this.cameras.main.flash(55,255,kind==="n"?220:150,kind==="n"?255:90,false);}
           await new Promise<void>((resolve)=>this.time.delayedCall(this.motion==="fast"?24:58,resolve));
