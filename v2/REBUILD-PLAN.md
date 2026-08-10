@@ -234,6 +234,8 @@ Rules:
 
 ### Gate 2 — Shared presentation kit and four mode identities
 
+**Status: in progress.** Mode-aware frame materials, compact non-mate cinematic bands, Velvet Ossuary chandelier/smoke, Shattered Palace ruins and House UI color, Obsidian organ architecture, and mode-specific sidebar treatments now share the Herald renderer. Current evidence is `screenshots/classic-herald-production.png`, `screenshots/crown-herald-production.png`, and `screenshots/idle-herald-production.png`; final 20-second approval sequences remain.
+
 - Convert the approved Battle layers into reusable Phaser components rather than duplicated animations.
 - Build Velvet Ossuary, Shattered Palace, and Obsidian Throne Room with their own material and prop kits.
 - Give Classic cards, Crown rewards/Decrees, and Regicide upgrades the same edge, type, material, and motion discipline as their boards.

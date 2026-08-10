@@ -22,6 +22,8 @@ export class BoardScene extends Phaser.Scene {
   private playback: Promise<void> = Promise.resolve();
   private animationsPending = 0;
   private ready=false;
+  private frame:Phaser.GameObjects.Graphics|null=null;
+  private frameMode="";
 
   constructor() { super("board"); }
   preload():void{}
@@ -40,22 +42,25 @@ export class BoardScene extends Phaser.Scene {
   }
 
   private drawFrame(): void {
-    const graphics = this.add.graphics();
+    const mode=document.querySelector<HTMLElement>(".game")?.dataset.mode??"battle";if(this.frame&&this.frameMode===mode)return;this.frame?.destroy();this.frameMode=mode;const frames:Record<string,{outer:number;upper:number;lower:number;edge:number;glow:number}>={battle:{outer:0x090d11,upper:0x38434a,lower:0x080c0f,edge:0xb8904f,glow:0x78dff0},"joker-classic":{outer:0x1b0d14,upper:0x6a4b3a,lower:0x160910,edge:0xd2ae68,glow:0xb84d72},"crown-run":{outer:0x130f1c,upper:0x5a4c70,lower:0x120d1d,edge:0xd4b65e,glow:0x9d82ea},"regicide-eternal":{outer:0x080d0f,upper:0x34484a,lower:0x06090a,edge:0xb49a57,glow:0x62a5aa}},frame=frames[mode]??frames.battle,graphics=this.frame=this.add.graphics().setDepth(0);this.game.canvas.dataset.material=mode;
     graphics.fillStyle(0x000000,.58).fillRoundedRect(42,42,716,714,20);
-    graphics.fillStyle(0x090d11,1).fillRoundedRect(49,34,702,704,18);
-    graphics.fillGradientStyle(0x38434a,0x293238,0x10161a,0x080c0f,1).fillRoundedRect(55,40,690,692,15);
+    graphics.fillStyle(frame.outer,1).fillRoundedRect(49,34,702,704,18);
+    graphics.fillGradientStyle(frame.upper,frame.upper,frame.lower,frame.lower,1).fillRoundedRect(55,40,690,692,15);
     graphics.lineStyle(5,0x090c0f,1).strokeRoundedRect(55,40,690,692,15);
-    graphics.lineStyle(2,0xb8904f,.72).strokeRoundedRect(62,47,676,678,10);
-    graphics.lineStyle(2,0x78dff0,.15).strokeRoundedRect(72,59,656,656,5);
+    graphics.lineStyle(2,frame.edge,.72).strokeRoundedRect(62,47,676,678,10);
+    graphics.lineStyle(2,frame.glow,.15).strokeRoundedRect(72,59,656,656,5);
     graphics.fillStyle(0x050709,.75).fillRect(68,718,664,11).fillRect(76,729,648,9);
-    for(const [x,y] of [[67,53],[733,53],[67,719],[733,719]] as const){graphics.fillStyle(0x0b0d0e,1).fillCircle(x,y,9);graphics.fillStyle(0xd2ad66,.7).fillCircle(x,y,3);}
-    for(let index=0;index<8;index++){const x=100+index*86;graphics.fillStyle(0xc89d58,.32).fillCircle(x,54,2).fillCircle(x,718,2);}
+    for(const [x,y] of [[67,53],[733,53],[67,719],[733,719]] as const){graphics.fillStyle(frame.outer,1).fillCircle(x,y,9);graphics.fillStyle(frame.edge,.7).fillCircle(x,y,3);}
+    for(let index=0;index<8;index++){const x=100+index*86;graphics.fillStyle(frame.edge,.32).fillCircle(x,54,2).fillCircle(x,718,2);}
+    if(mode==="joker-classic")graphics.lineStyle(2,frame.glow,.35).strokeEllipse(400,386,668,668);
+    if(mode==="crown-run")graphics.lineStyle(2,frame.edge,.38).lineBetween(95,44,170,70).lineBetween(630,710,707,734);
+    if(mode==="regicide-eternal")for(const x of [92,118,682,708])graphics.fillStyle(frame.edge,.2).fillRect(x,48,3,666);
   }
 
   private renderPosition(): void {
     for (const object of this.boardObjects) object.destroy();
     this.boardObjects.clear(); this.squares.clear(); this.pieces.clear();
-    if (!this.view) return;
+    if (!this.view) return;this.drawFrame();
     const legal = new Set(this.view.legalMoves.map((move) => `${move.from ?? "drop"}:${move.to}`)),palette=this.boardPalette();
     const files="abcdefghijklmn",blocked=new Set(this.view.blockedSquares);
     for (let index = 0; index < this.size*this.size; index++) {
@@ -103,7 +108,7 @@ export class BoardScene extends Phaser.Scene {
 
   private pieceColors(mode:string,white:boolean):[number,number]{
     const palettes:Record<string,[[number,number],[number,number]]>={battle:[[0x74e7ff,0x174d68],[0xff7048,0x70231e]],"joker-classic":[[0xf0d9a0,0x74542f],[0xb83c55,0x531628]],"crown-run":[[0xdac477,0x65531f],[0x8c68d8,0x35235f]],"regicide-eternal":[[0xd5dde0,0x56646b],[0x527e86,0x1c3941]]};
-    if(mode==="crown-run"){const house=document.querySelector<HTMLElement>(".game")?.dataset.house??"iron",houses:Record<string,[[number,number],[number,number]]>={iron:[[0xe4ce80,0x665321],[0x8392a3,0x303846]],ash:[[0xffad67,0x7b3522],[0xd05043,0x5a1c25]],veils:[[0xbca2ff,0x513b88],[0x69d7cf,0x245c62]]};return (houses[house]??houses.iron)[white?0:1];}
+    if(mode==="crown-run"){const house=document.querySelector<HTMLElement>(".game")?.dataset.house??"iron",houses:Record<string,[[number,number],[number,number]]>={iron:[[0xe4ce80,0x665321],[0x8392a3,0x303846]],ash:[[0xffad67,0x7b3522],[0x9b7bd8,0x38275d]],veils:[[0xbca2ff,0x513b88],[0x69d7cf,0x245c62]]};return (houses[house]??houses.iron)[white?0:1];}
     return (palettes[mode]??palettes.battle)[white?0:1];
   }
 
