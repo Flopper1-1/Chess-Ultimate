@@ -743,8 +743,19 @@ class Session implements GameSession {
       }
       const action=command.action==="discard"?"discard":command.replaceIndex===undefined?"keep":"replace";this.state.modeState.pendingRewards[color]=null;events.push({type:"card-choice",actor,id:reward.id,action});
     }else{
-      if(command.jokerId!=="black_market"||this.state.board.turn!==color||this.state.modeState.pendingRewards.w||this.state.modeState.pendingRewards.b||!hasClassicJoker(this.state,color,"black_market")||this.state.modeState.hands[color].length<4)return reject("illegal-command");
-      this.state.modeState.hands[color].splice(0,4);const rng=new SeededRng(this.state.rngState);this.rewardClassic(color,rng,events,true);this.state.rngState=rng.state;events.push({type:"joker",actor,id:"black_market"});
+      const hand:PieceType[]=this.state.modeState.hands[color],owned:string[]=this.state.modeState.jokers[color],jokerIndex=owned.indexOf(command.jokerId);if(this.state.board.turn!==color||this.state.modeState.pendingRewards.w||this.state.modeState.pendingRewards.b||jokerIndex<0)return reject("illegal-command");
+      const discard=()=>owned.splice(jokerIndex,1),rng=new SeededRng(this.state.rngState);
+      if(command.jokerId==="black_market"){if(hand.length<4)return reject("illegal-command");hand.splice(0,4);this.rewardClassic(color,rng,events,true);}
+      else if(command.jokerId==="cloning"){
+        if(!Number.isInteger(command.cardIndex)||command.cardIndex!<0||command.cardIndex!>=hand.length||hand.length<3)return reject("illegal-command");const source=hand[command.cardIndex!]!;for(let index=hand.length-1,removed=0;index>=0&&removed<2;index--)if(index!==command.cardIndex){hand.splice(index,1);removed++;}hand.push(source);discard();
+      }else if(command.jokerId==="terror_joker"){
+        const enemy=opposite(color),enemyJokers:string[]=this.state.modeState.jokers[enemy];this.state.modeState.checklistStacks[enemy]=0;for(let count=0;count<2&&enemyJokers.length;count++)enemyJokers.splice(Math.floor(rng.next()*enemyJokers.length),1);discard();
+      }else if(command.jokerId==="wes"){
+        const rarity=rng.pick(["common","uncommon","rare","ultra","legendary"] as CardRarity[]),pool=JOKERS.filter((joker)=>joker.rarity===rarity),reward=rng.pick(pool);this.state.modeState.pendingRewards[color]={kind:"joker",id:reward.id,rarity};events.push({type:"card-reward",actor,kind:"joker",id:reward.id,rarity});discard();
+      }else if(command.jokerId==="wickerbottom"){
+        this.state.modeState.oddsBonus[color]=Number(this.state.modeState.oddsBonus[color]??0)+2+owned.length*2;discard();
+      }else return reject("illegal-command");
+      this.state.rngState=rng.state;events.push({type:"joker",actor,id:command.jokerId});
     }
     this.accept(commandId);return{accepted:true,sequence:this.state.sequence,stateHash:stableHash(this.state),events};
   }

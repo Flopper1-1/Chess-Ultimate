@@ -56,7 +56,7 @@ Current verification on August 9, 2026:
 
 - `npm run test:v2`: **34 passing**.
 - `npm run build:v2`: **passing**.
-- Most recent Electron suite: **12 passing scenarios**.
+- Most recent Electron suite: **13 passing scenarios**.
 - Most recent server suite: **one broad passing integration scenario**.
 - Review images and clips exist in `screenshots`, but they prove wiring and timing—not final quality.
 - Gate 0 is preserved at commit `526b4ab`. The three-way piece study is preserved separately at commit `9679248` on branch `prototype/piece-directions` so rejected directions do not remain in the production tree.
@@ -246,6 +246,8 @@ Rules:
 **Pass condition:** each mode is identifiable without its title, but all four still look like one product.
 
 ### Gate 3 — Joker's Gambit Classic parity
+
+**Status: in progress.** The original card-engine active family is authoritative: Black Market remains reusable, while Cloning/Mirror Scribe, Terror/Dread Visage, Wes/Silent Fool, and Wickerbottom/Forbidden Archivist now execute through `submit()`, consume themselves where required, use saved RNG, resume exactly, and have target UI plus golden fixtures. Board-target actives and capture hazards remain.
 
 - Complete every remaining passive Joker, including Heavy Rook, Webber, Wormwood, Wurt, occult privacy, flowers, webs, tentacles, catapults, and haunted pieces.
 - Complete every active Joker with deterministic target commands: Cloning, Terror, Wes, Wickerbottom, Woodie, Warly, Wigfrid, Wortox, Winona, Wendy, WX78, Maxwell, and Wanda.

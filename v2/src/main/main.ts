@@ -5,6 +5,8 @@ import { copyFile, mkdir, readFile, readdir, rename, rm, writeFile } from "node:
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
+if(process.env.NODE_TEST_CONTEXT)app.disableHardwareAcceleration();
+
 protocol.registerSchemesAsPrivileged([
   { scheme: "app", privileges: { standard: true, secure: true, supportFetchAPI: true } },
 ]);
