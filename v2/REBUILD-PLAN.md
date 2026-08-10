@@ -1,6 +1,13 @@
-# Chess Ultimate v2 — Rebuild Plan From the Current State
+# Chess Ultimate v2 — Recovery and Completion Plan
 
-Updated August 9, 2026. This is the canonical execution plan for `v2`. It replaces every earlier v2 plan where they disagree.
+Updated August 9, 2026 from the verified working build. This is the canonical execution plan for `v2`. It replaces every earlier v2 plan where they disagree.
+
+This plan does not call a prototype “done” because it launches. It separates four states:
+
+- **verified foundation:** reusable architecture protected by tests;
+- **mechanically partial:** real rules exist, but parity/content is incomplete;
+- **presentation prototype:** timing and rendering are wired, but the result is not approved art;
+- **production approved:** the still frame, motion, sound, accessibility, and game readability all pass together.
 
 ## 1. The game we are making
 
@@ -24,7 +31,8 @@ The product promise is simple: **quiet, readable chess while thinking; a short, 
 - Keep all rebuild work inside `v2`; do not rewrite the original game.
 - Use the original Battle and Classic pages as behavioral references and golden fixtures.
 - Ship no diffusion-generated or AI-painted production images.
-- Rebuild production art from deliberately authored SVG layers, Phaser geometry, typography, particles, lighting, and licensed textures only where they materially help.
+- Start the production pieces from an established, human-designed, license-verified chess font or SVG set. Redraw and separate it into authored vector layers for animation instead of asking a generator to invent finished art.
+- Build environments and effects from edited SVG, Phaser geometry, typography, particles, lighting, and provenance-recorded textures only where they materially help.
 - Keep familiar chess silhouettes at gameplay scale. Spectacle comes from motion, weapons, light, material breakage, and timing—not from making pieces hard to recognize.
 - Keep the current authored-MIDI musical identity. Do not return to ACE-Step or generated music.
 - Use MIDI and sampled instruments for music and tonal stingers. Use layered DSP and clearly licensed recordings for impacts, movement, debris, cards, mechanisms, and room tails.
@@ -41,7 +49,7 @@ The existing v2 is a useful technical prototype, not a nearly finished game.
 | Core session | Deterministic command/sequence/save seam used by local play, bots, server, Crown, and Regicide | Strong foundation |
 | Standard chess | Legal play, canonical perft through depth three, castling, promotion, en passant, repetition, and fifty-move fixtures | Verified core |
 | Battle | Every advertised base can open; four-player and Bughouse have dedicated state | Broad skeleton, not parity |
-| Classic | 39 legacy Joker IDs and four Luck IDs are mapped; hands, gating, rewards, several passives, and Black Market work | Partial mechanics |
+| Classic | 39 legacy Joker IDs and four Luck IDs are mapped; hands, gating, rewards, several passives, Black Market, four card-engine actives, and four targeted rites work | Mechanically partial |
 | Crown | One scripted first-Court loop demonstrates Trial, reward, shop, boss Decree, victory, Crown award, and exact resume | Identity prototype only |
 | Regicide | Watched chess, one deterministic parallel result, upgrade purchase, offline Souls, Throne labeling, and Ascension reset exist | Identity prototype only |
 | Bots | Stockfish bridge for Standard/Chess960 and deterministic internal search for other rules | Foundation; strength/tuning incomplete |
@@ -50,20 +58,20 @@ The existing v2 is a useful technical prototype, not a nearly finished game.
 | Migration | Input classification, achievement fixture, malformed-entry handling | Export/conversion UI incomplete |
 | Music | Authored scores exist for menu and all four modes | Best accepted presentation asset so far |
 | SFX | Class pools and semantic stingers exist | Usable prototype; needs mix and stronger source layers |
-| Art/UI | Code-drawn environment lines, Unicode pieces, tiny weapon overlays, mode palettes, cards, event text | Rejected as the production look |
+| Art/UI | A Herald vector prototype, code-drawn environments, mode palettes, cards, and semantic event choreography | Animation engineering is reusable; production look is rejected |
 
 Current verification on August 9, 2026:
 
-- `npm run test:v2`: **34 passing**.
+- `npm run test:v2`: **36 passing**.
 - `npm run build:v2`: **passing**.
-- Most recent Electron suite: **13 passing scenarios**.
+- Most recent Electron suite: **14 passing scenarios**.
 - Most recent server suite: **one broad passing integration scenario**.
 - Review images and clips exist in `screenshots`, but they prove wiring and timing—not final quality.
 - Gate 0 is preserved at commit `526b4ab`. The three-way piece study is preserved separately at commit `9679248` on branch `prototype/piece-directions` so rejected directions do not remain in the production tree.
 
 ## 4. Why the current art misses the goal
 
-The first game looked more interesting because it used a small coherent vocabulary: recognizable Unicode chess silhouettes, CSS treatment, simple weapon accents, strong color, and direct event animation. It did not depend on unrelated painted assets, so it felt like one game.
+The first game did not generate a set of painted pieces. It used standard Unicode chess glyphs, CSS color/glow/drop-shadow treatment, small emoji weapon accents, and DOM/Web Animations movement. That small coherent vocabulary made it feel more intentional than a collection of unrelated generated pictures.
 
 The current v2 kept the glyph idea but flattened it into a technical UI:
 
@@ -79,9 +87,11 @@ The answer is not another batch of generated images. It is a small authored visu
 
 ## 5. New production art method
 
-### 5.1 One master piece kit
+### 5.1 Human-designed base, authored animation kit
 
-Create six layered vector masters, designed in code-authored SVG and rendered by Phaser:
+First select one license-compatible, human-designed Staunton/gothic chess set by checking its source files, author, license, attribution requirements, and redistribution terms. Do not select by screenshot alone. Preserve the unmodified source and license in the asset provenance folder.
+
+Then create six production vector masters by deliberately editing and separating that geometry into:
 
 - body silhouette;
 - face/crown/class landmark;
@@ -91,7 +101,7 @@ Create six layered vector masters, designed in code-authored SVG and rendered by
 - ground contact shadow;
 - optional mode ornament.
 
-At normal board size, every piece must read instantly in solid black. Detail is allowed only after the silhouette passes at 48–64 pixels.
+At normal board size, every piece must read instantly in solid black. Detail is allowed only after the silhouette passes at 48–64 pixels. The original Unicode treatment remains the fallback and a visual reference for clarity.
 
 | Class | Visual verb | Weapon/power | Capture identity | Defeat material |
 |---|---|---|---|---|
@@ -138,6 +148,16 @@ No broad content production resumes until one Battle benchmark contains:
 - a clean readable final position after every effect.
 
 Approval uses a title-free screenshot and 15–20 second clip at 1080p. If the still frame looks weak, effects are not allowed to hide it.
+
+### 5.5 Art production rules
+
+- No batch generation of portraits, backgrounds, cards, or pieces.
+- No “painted concept art” is promoted directly into the game.
+- Every new asset starts with a silhouette/material/role brief and is reviewed in the game at its real display size.
+- Reuse is intentional: one piece kit, one effect grammar, four environment material kits. Variety comes from composition and motion, not mismatched images.
+- Cards use typography, borders, sigils, engraving, and a limited set of authored symbols. They do not require 39 unrelated character portraits.
+- Portrait-like cut-ins, if retained at all, use posterized vector profiles built from the same shape library as the pieces.
+- The asset manifest records the base source, human author, license, every edit, and checksum.
 
 ## 6. Music and sound plan
 
@@ -219,22 +239,22 @@ Rules:
 
 **Pass condition:** the current prototype can be restored exactly and all baseline commands are green from a clean checkout.
 
-### Gate 1 — Battle art and impact benchmark
+### Gate 1 — Battle art reset and impact benchmark
 
-**Status: benchmark implemented and recorded; visual approval remains.** The Herald direction is now the production piece kit, the Iron Cathedral is a staged board environment, and the automated benchmark covers Knight capture, Rook heavy capture/checkmate, promotion, check, and all four presentation presets. The 15.6-second acceptance recording is `review/battle-herald-acceptance.webm` (kept outside production packaging).
+**Status: timing benchmark implemented; visual direction rejected and reopened.** The current Herald renderer proves that semantic events can drive Knight capture, Rook heavy capture/checkmate, promotion, check, and all four presentation presets. Its event timing, tests, and capture pipeline stay. Its piece shapes and environment are not the production look. The 15.6-second recording at `review/battle-herald-acceptance.webm` is reference evidence, not approval.
 
-- Write a one-page art bible: silhouettes, proportions, palette, materials, typography, VFX shapes, camera rules, and forbidden treatments.
-- Replace the current glyph-plus-line-weapon prototype with the six layered vector masters.
-- Rebuild the Iron Cathedral as a staged environment with board contact and depth.
-- Implement the benchmark movements, captures, promotion, check, mate, and four presentation presets.
-- Remaster the corresponding movement/capture/victim sounds around exact animation timing.
+- Amend the art bible with the no-generated-art rules and the exact lessons from the original Unicode/CSS presentation.
+- Audit three established human-designed chess sets for license, readability, layerability, and gothic compatibility; choose one base.
+- Replace the current Herald shapes with the six edited layered vector masters while keeping the tested event choreography.
+- Rebuild the Iron Cathedral around a strong board plane, grounded pieces, clear materials, and restrained depth.
+- Retune the movement/capture/victim sound stack around exact contact frames.
 - Record the title-free acceptance still and clip.
 
 **Pass condition:** the board looks authored in a still frame; all six classes are readable; the clip feels like a chess edit without hiding the game state; the user accepts the direction before it is propagated.
 
 ### Gate 2 — Shared presentation kit and four mode identities
 
-**Status: in progress.** Mode-aware frame materials, compact non-mate cinematic bands, Velvet Ossuary chandelier/smoke, Shattered Palace ruins and House UI color, Obsidian organ architecture, and mode-specific sidebar treatments now share the Herald renderer. Current evidence is `screenshots/classic-herald-production.png`, `screenshots/crown-herald-production.png`, and `screenshots/idle-herald-production.png`; final 20-second approval sequences remain.
+**Status: identity wiring exists; visual approval has not begun.** Mode-aware frames, compact event bands, Velvet Ossuary smoke/chandelier layers, Shattered Palace ruins/House colors, Obsidian organ architecture, and mode-specific sidebars share the renderer. The existing screenshots prove routing only and must not be called production art.
 
 - Convert the approved Battle layers into reusable Phaser components rather than duplicated animations.
 - Build Velvet Ossuary, Shattered Palace, and Obsidian Throne Room with their own material and prop kits.
@@ -247,10 +267,10 @@ Rules:
 
 ### Gate 3 — Joker's Gambit Classic parity
 
-**Status: in progress.** The original card-engine active family is authoritative: Black Market remains reusable, while Cloning/Mirror Scribe, Terror/Dread Visage, Wes/Silent Fool, and Wickerbottom/Forbidden Archivist now execute through `submit()`, consume themselves where required, use saved RNG, resume exactly, and have target UI plus golden fixtures. Board-target actives and capture hazards remain.
+**Status: in progress with two completed active families.** Black Market remains reusable. Cloning/Mirror Scribe, Terror/Dread Visage, Wes/Silent Fool, and Wickerbottom/Forbidden Archivist execute through `submit()`, use saved RNG, resume exactly, and have UI/golden coverage. Warly, Wigfrid, Winona, and Wendy now use authoritative board-target commands for protection, transmutation, catapults, and haunting with deterministic expiry/resume coverage. Passive hazards and the remaining active families are incomplete.
 
 - Complete every remaining passive Joker, including Heavy Rook, Webber, Wormwood, Wurt, occult privacy, flowers, webs, tentacles, catapults, and haunted pieces.
-- Complete every active Joker with deterministic target commands: Cloning, Terror, Wes, Wickerbottom, Woodie, Warly, Wigfrid, Wortox, Winona, Wendy, WX78, Maxwell, and Wanda.
+- Complete the remaining active Jokers with deterministic target commands: Woodie, Wortox, WX78, Maxwell, and Wanda.
 - Preserve Black Market’s reusable behavior, all internal IDs, five Joker slots, five-card hand, Luck odds, capture rewards, rarity, reorder/replace/discard behavior, and save compatibility.
 - Add server-side privacy and command validation for every active effect.
 - Add golden fixtures for every Joker, Luck card, reward choice, invalid target, expiry, hazard, save/resume point, bot action, and online private view.
@@ -331,15 +351,28 @@ Rules:
 
 ## 9. Immediate work queue
 
-1. **Done:** version and freeze the current v2 baseline at `526b4ab`.
-2. **Done:** write the visual bible and compare three non-generated, live Phaser piece directions.
-3. **Done:** select Herald for readability, personality, and animation potential; preserve the study only on the prototype branch.
-4. **Done:** refine all six Herald masters and rebuild the Iron Cathedral board around physical depth and contact.
-5. **Done:** build Knight capture, Rook heavy capture/checkmate, promotion, and local check benchmarks with synchronized semantic SFX.
-6. **Now:** review the Herald still frame and acceptance clip before approving Gate 1.
-7. Only after Gate 1 approval, propagate the presentation kit and resume full Classic mechanics.
+Work proceeds in two narrow lanes so mechanics continue without mass-producing rejected presentation.
 
-The current partial Classic effect-state additions may remain in the code, but no new large mechanic batch should outrun the art benchmark.
+### Lane A — production identity
+
+1. **Done:** preserve the deterministic renderer, semantic-event choreography, four presentation presets, and accepted MIDI score identities.
+2. **Now:** audit and import one human-designed, license-verified chess silhouette base; record provenance before editing it.
+3. Build one Ivory and one Obsidian Knight plus one Pawn at real board size.
+4. Put only those three pieces into the existing tested capture fixture.
+5. Remaster that one capture with anticipation, weapon arc, victim reaction, hit-stop, camera impulse, debris, and the five-layer SFX stack.
+6. Approve a still first, then Full/Fast/Reduced VFX/Reduced Motion clips.
+7. Only after approval, finish the other four classes and propagate the kit to Classic, Crown, and Regicide.
+
+### Lane B — Classic rules parity
+
+1. **Done:** card gating, private hands, deterministic capture rewards, replacement, Black Market, the four card-engine actives, and the four targeted rites.
+2. **Next:** implement and golden-test Webber webs, Wormwood flowers, and Wurt tentacles as one capture-hazard family.
+3. Implement Woodie and Wortox as one movement/teleport family.
+4. Implement WX78, Maxwell, and Wanda as one timed-state family.
+5. Finish Heavy Rook and every remaining passive, then run a catalog-to-fixture coverage audit.
+6. Add bot decisions, private online views, invalid-target tests, save/resume at each duration boundary, and tactile UI/SFX only after the rules are stable.
+
+No environment batch, portrait batch, complete card skin batch, or remaining five piece classes begins before the Knight-versus-Pawn proof is approved. Mechanic work may continue because it does not lock in rejected art.
 
 ## 10. Definition of done
 

@@ -508,7 +508,7 @@ function executeMove(state: SessionState, move: Move, events: SemanticEvent[] = 
 }
 
 function legalMoves(state: SessionState): Move[] {
-  const activeRules = rules(state), pseudo = pseudoMoves(state);
+  const activeRules = rules(state), protectedSquares=new Set<number>(state.mode==="joker-classic"?(state.modeState.effects?.protected??[]).filter((entry:any)=>entry.color!==state.board.turn).map((entry:any)=>entry.square):[]),pseudo = pseudoMoves(state).filter((move)=>!move.captured||!protectedSquares.has(move.capturedSquare??move.to));
   if (activeRules.has("antichess")) {
     const captures = pseudo.filter((move) => move.captured);
     return captures.length ? captures : pseudo;
@@ -700,6 +700,10 @@ class Session implements GameSession {
   private afterModeMove(color: Color, move: Move, events: SemanticEvent[]): void {
     const rng = new SeededRng(this.state.rngState);
     if (this.state.mode === "joker-classic") {
+      const effects=this.state.modeState.effects,ply=++this.state.modeState.ply,capturedSquare=move.capturedSquare??move.to;
+      if(move.captured){const ghostIndex=effects.ghosted.findIndex((entry:any)=>entry.square===capturedSquare);if(ghostIndex>=0){this.state.board.board[move.to]=null;effects.ghosted.splice(ghostIndex,1);events.push({type:"explosion",squares:[squareOf(move.to)]});}}
+      for(let index=effects.catapults.length-1;index>=0;index--){const catapult=effects.catapults[index];if(catapult.readyAt>ply)continue;let target=-1,value=-1;for(let square=0;square<64;square++){const piece=this.state.board.board[square];if(!piece||colorOf(piece)===catapult.color||typeOf(piece)==="k"||typeOf(piece)==="x")continue;const score=({p:1,n:3,b:3,r:5,q:9} as Record<string,number>)[typeOf(piece)]??0;if(score>value){target=square;value=score;}}if(target>=0){const piece=this.state.board.board[target]!;this.state.board.board[target]=null;events.push({type:"capture",at:squareOf(target),piece});}effects.catapults.splice(index,1);}
+      effects.protected=effects.protected.filter((entry:any)=>entry.expiresAt>ply);effects.ghosted=effects.ghosted.filter((entry:any)=>entry.expiresAt>ply);
       const draw=(side:Color,count:number)=>{const hand:PieceType[]=this.state.modeState.hands[side];for(let index=0;index<count&&hand.length<20;index++){const piece=drawClassicPiece(rng,hasClassicJoker(this.state,side,"pawn_shop"));hand.push(piece);events.push({type:"card",actor:side==="w"?"white":"black",piece});}};
       if(typeOf(move.piece)==="n"&&hasClassicJoker(this.state,color,"horsepower"))draw(color,1);
       if(move.captured){draw(color,classicJokerCount(this.state,color,"wilson"));this.rewardClassic(color,rng,events);const victim=opposite(color),capturedType=typeOf(move.captured);if(capturedType!=="x"&&hasClassicJoker(this.state,victim,"piece_insurance")&&this.state.modeState.hands[victim].length<20)this.state.modeState.hands[victim].push(capturedType);if(capturedType==="q"&&hasClassicJoker(this.state,victim,"royal_insurance"))draw(victim,3);}
@@ -754,6 +758,13 @@ class Session implements GameSession {
         const rarity=rng.pick(["common","uncommon","rare","ultra","legendary"] as CardRarity[]),pool=JOKERS.filter((joker)=>joker.rarity===rarity),reward=rng.pick(pool);this.state.modeState.pendingRewards[color]={kind:"joker",id:reward.id,rarity};events.push({type:"card-reward",actor,kind:"joker",id:reward.id,rarity});discard();
       }else if(command.jokerId==="wickerbottom"){
         this.state.modeState.oddsBonus[color]=Number(this.state.modeState.oddsBonus[color]??0)+2+owned.length*2;discard();
+      }else if(["warly","wigfrid","winona","wendy"].includes(command.jokerId)){
+        if(typeof command.target!=="string"||!/^[a-h][1-8]$/.test(command.target))return reject("illegal-command");const square=indexOf(command.target),piece=this.state.board.board[square],effects=this.state.modeState.effects,ply=Number(this.state.modeState.ply??0);
+        if(command.jokerId==="warly"){if(!piece||colorOf(piece)!==color||typeOf(piece)==="k")return reject("illegal-command");effects.protected.push({square,color,expiresAt:ply+2});}
+        else if(command.jokerId==="wigfrid"){if(!piece||colorOf(piece)!==color||typeOf(piece)!=="p"||!(["n","b","r"] as unknown[]).includes(command.piece))return reject("illegal-command");const promoted=color==="w"?command.piece!.toUpperCase():command.piece!;this.state.board.board[square]=promoted;events.push({type:"promotion",at:command.target,piece:promoted});}
+        else if(command.jokerId==="winona"){if(piece)return reject("illegal-command");effects.catapults.push({square,color,readyAt:ply+12});}
+        else{if(!piece||colorOf(piece)!==color)return reject("illegal-command");effects.ghosted.push({square,color,expiresAt:ply+14});}
+        discard();
       }else return reject("illegal-command");
       this.state.rngState=rng.state;events.push({type:"joker",actor,id:command.jokerId});
     }
@@ -898,6 +909,7 @@ function normalizeLoadedState(state:SessionState):void{
   const mode=state.modeState;if(state.mode==="regicide-eternal"){mode.parallelSummary={completed:Number(mode.parallelSummary?.completed??0),wins:Number(mode.parallelSummary?.wins??0),draws:Number(mode.parallelSummary?.draws??0),losses:Number(mode.parallelSummary?.losses??0),lastResult:mode.parallelSummary?.lastResult??null,lastMoves:Number(mode.parallelSummary?.lastMoves??0)};return;}if(state.mode!=="joker-classic")return;
   mode.hands={w:Array.isArray(mode.hands?.w)?mode.hands.w:[],b:Array.isArray(mode.hands?.b)?mode.hands.b:[]};mode.jokers={w:Array.isArray(mode.jokers?.w)?mode.jokers.w:[],b:Array.isArray(mode.jokers?.b)?mode.jokers.b:[]};mode.luck={w:Array.isArray(mode.luck?.w)?mode.luck.w:[],b:Array.isArray(mode.luck?.b)?mode.luck.b:[]};
   mode.pendingRewards={w:mode.pendingRewards?.w??null,b:mode.pendingRewards?.b??null};mode.openingFree={w:Number(mode.openingFree?.w??0),b:Number(mode.openingFree?.b??0)};mode.checklistStacks={w:Number(mode.checklistStacks?.w??0),b:Number(mode.checklistStacks?.b??0)};mode.oddsBonus={w:Number(mode.oddsBonus?.w??0),b:Number(mode.oddsBonus?.b??0)};mode.lastPlayed={w:mode.lastPlayed?.w??null,b:mode.lastPlayed?.b??null};
+  mode.ply=Number(mode.ply??0);const effects=mode.effects??{};mode.effects={protected:Array.isArray(effects.protected)?effects.protected:[],webs:Array.isArray(effects.webs)?effects.webs:[],flowers:Array.isArray(effects.flowers)?effects.flowers:[],tentacles:Array.isArray(effects.tentacles)?effects.tentacles:[],catapults:Array.isArray(effects.catapults)?effects.catapults:[],ghosted:Array.isArray(effects.ghosted)?effects.ghosted:[],wx78:effects.wx78??null,maxwell:effects.maxwell??null,wanda:{w:Number(effects.wanda?.w??0),b:Number(effects.wanda?.b??0)}};
 }
 
 export function openSession(source: SessionSpec | SaveV2, dependencies: { clock?: Clock; rng?: SeededRng } = {}): GameSession {

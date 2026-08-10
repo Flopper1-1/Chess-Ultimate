@@ -60,6 +60,14 @@ test("Classic card-engine actives are deterministic, consumable, and resumable",
   const foolA=make(41,"wes"),foolB=make(41,"wes"),one=foolA.submit("white","fool",0,{type:"classic-joker",jokerId:"wes"}),two=foolB.submit("white","fool",0,{type:"classic-joker",jokerId:"wes"});assert.deepEqual(one.events,two.events);assert.ok((foolA.view("white").modeState as any).pendingRewards.w);assert.deepEqual((foolA.view("white").modeState as any).jokers.w,[]);
 });
 
+test("Classic targeted rites protect, transmute, haunt, and fire deterministically",()=>{
+  const rite=(joker:string,fen="4k3/8/8/8/8/8/4P3/4K2R w - - 0 1")=>altered(openSession({mode:"joker-classic",seed:55,initialFen:fen}),state=>{state.modeState.hands.w=["p","r","k"];state.modeState.hands.b=["r","k"];state.modeState.jokers.w=[joker];});
+  const shield=rite("warly","4k3/8/8/8/4r3/8/4P3/4K2R w - - 0 1");assert.equal(shield.submit("white","shield",0,{type:"classic-joker",jokerId:"warly",target:"e2"}).accepted,true);assert.equal(shield.submit("white","pass",1,{type:"move",from:"h1",to:"h2"}).accepted,true);assert.ok(!shield.view("black").legalMoves.some(({to})=>to==="e2"));assert.deepEqual(openSession(shield.snapshot()).snapshot().state,shield.snapshot().state);
+  const transmute=rite("wigfrid");assert.equal(transmute.submit("white","transmute",0,{type:"classic-joker",jokerId:"wigfrid",target:"e2",piece:"n"}).accepted,true);assert.equal(transmute.view("white").board[52],"N");assert.ok(!(transmute.view("white").modeState as any).jokers.w.includes("wigfrid"));
+  const haunted=rite("wendy","4k3/8/8/8/4r3/8/4P3/4K2R w - - 0 1");assert.equal(haunted.submit("white","haunt",0,{type:"classic-joker",jokerId:"wendy",target:"e2"}).accepted,true);assert.equal(haunted.submit("white","pass",1,{type:"move",from:"h1",to:"h2"}).accepted,true);assert.equal(haunted.submit("black","capture-ghost",2,{type:"move",from:"e4",to:"e2"}).accepted,true);assert.equal(haunted.view("public").board[52],null);
+  const catapult=rite("winona","4k3/8/8/8/8/8/4P2q/4K2R w - - 0 1");assert.equal(catapult.submit("white","catapult",0,{type:"classic-joker",jokerId:"winona",target:"a4"}).accepted,true);const save:any=catapult.snapshot();save.state.modeState.effects.catapults[0].readyAt=1;save.checksum=stateHash(save.state);const armed=openSession(save);assert.equal(armed.submit("white","advance",1,{type:"move",from:"e2",to:"e3"}).accepted,true);assert.ok(!armed.view("public").board.includes("q"));
+});
+
 test("Classic deals its normal draw after both courts have moved",()=>{
   let seed=1,session;do{session=openSession({mode:"joker-classic",seed:seed++});}while(!(session.view("white").modeState.hands as any).w.includes("p")||!(session.view("black").modeState.hands as any).b.includes("p"));
   assert.equal(session.submit("white","white-pawn",0,{type:"move",from:"e2",to:"e4"}).accepted,true);assert.equal((session.view("white").modeState.hands as any).w.length,4);
