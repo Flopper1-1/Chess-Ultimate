@@ -24,6 +24,7 @@ test("secure launcher opens and starts a Battle session", { timeout: 30_000 }, a
     await page.waitForSelector(".edition-card");
     assert.equal(await page.locator(".edition-card").count(), 4);
     assert.equal(await page.locator(".legacy-card").count(), 3);
+    if(process.env.LAUNCHER_SCREENSHOT)await page.screenshot({path:process.env.LAUNCHER_SCREENSHOT,fullPage:true});
     const launcherScore=await page.evaluate(async()=>{
       const response=await fetch("assets/audio/music/menu/the-crown-awaits.ogg"),context=new AudioContext();
       const buffer=await context.decodeAudioData(await response.arrayBuffer()),channels=[];
@@ -175,9 +176,9 @@ test("Battle identity slice presents an authored capture and readable result",{t
 test("Battle Knight capture uses the authored dive choreography",{timeout:30_000},async()=>{
   const videoTarget=process.env.BATTLE_KNIGHT_VIDEO,videoDir=videoTarget?path.dirname(videoTarget):undefined;if(videoDir)await mkdir(videoDir,{recursive:true});const environment=Object.fromEntries(Object.entries(process.env).filter(([name])=>name!=="ELECTRON_RUN_AS_NODE")),application=await electron.launch({args:[root],env:environment,recordVideo:videoDir?{dir:videoDir,size:{width:1280,height:720}}:undefined});let video;
   try{
-    const page=await application.firstWindow();video=page.video();page.setDefaultTimeout(7_000);await page.locator('[data-id="battle"] button').first().click();await page.locator("#opponentSelect").selectOption("local");await page.locator("#startButton").click();await page.waitForSelector('#game:not(.hidden) canvas[data-sequence="0"]');await page.locator("canvas").focus();const move=keyboardMoves(page);
+    const page=await application.firstWindow(),rendererErrors=[];video=page.video();page.on("pageerror",error=>rendererErrors.push(error.message));page.setDefaultTimeout(7_000);await page.locator('[data-id="battle"] button').first().click();await page.locator("#opponentSelect").selectOption("local");await page.locator("#startButton").click();await page.waitForSelector('#game:not(.hidden) canvas[data-sequence="0"]');await page.locator("canvas").focus();const move=keyboardMoves(page);
     for(const [from,to] of [["g1","f3"],["d7","d5"],["e2","e3"],["d5","d4"],["f3","d4"]])await move(from,to);
-    const canvas=page.locator("canvas");assert.equal(await canvas.getAttribute("data-last-choreography"),"knight-dive");assert.equal(await canvas.getAttribute("data-piece-kit"),"carved-gothic-knight-pawn-proof");if(process.env.BATTLE_KNIGHT_SCREENSHOT)await page.locator(".game-layout").screenshot({path:process.env.BATTLE_KNIGHT_SCREENSHOT});if(videoTarget)await page.waitForTimeout(2500);
+    const canvas=page.locator("canvas");assert.equal(await canvas.getAttribute("data-last-choreography"),"knight-dive");assert.equal(await canvas.getAttribute("data-piece-kit"),"ultimate-glyph-edit-v1");assert.deepEqual(rendererErrors,[]);if(process.env.BATTLE_KNIGHT_SCREENSHOT)await page.locator(".game-layout").screenshot({path:process.env.BATTLE_KNIGHT_SCREENSHOT});if(videoTarget)await page.waitForTimeout(2500);
   }finally{await application.close();if(videoTarget&&video){const recorded=await video.path();await rm(videoTarget,{force:true});await rename(recorded,videoTarget);}}
 });
 

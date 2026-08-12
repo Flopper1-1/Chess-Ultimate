@@ -21,7 +21,7 @@ for (const absolute of (await filesUnder(audioRoot)).sort()) {
   const relative = path.relative(assetRoot, absolute).replaceAll("\\", "/");
   if (relative.startsWith("audio/music/") && !relative.endsWith(".ogg") && relative !== "audio/music/menu/MS-Basic-LICENSE.md") continue;
   const bytes = await readFile(absolute);
-  const isClassSfx = /audio\/sfx\/(?:move|capture)-(?:pawn|knight|bishop|rook|queen|king)-\d+\.wav$/.test(relative);
+  const isSfx = relative.startsWith("audio/sfx/");
   const isMusic = relative.startsWith("audio/music/");
   const isApprovedLauncher = relative === "audio/music/menu/the-crown-awaits.ogg";
   const isApprovedBattle = /^audio\/music\/battle\/(?:atmosphere|pulse|crisis)\.ogg$/.test(relative);
@@ -31,7 +31,7 @@ for (const absolute of (await filesUnder(audioRoot)).sort()) {
   const isSoundLibraryNotice = relative === "audio/music/menu/MS-Basic-LICENSE.md";
   assets.push({
     path: relative,
-    status: isApprovedLauncher || isApprovedBattle || isApprovedClassic || isApprovedCrown || isApprovedIdle || isSoundLibraryNotice ? "production-approved" : "production",
+    status: isApprovedLauncher || isApprovedBattle || isApprovedClassic || isApprovedCrown || isApprovedIdle || isSoundLibraryNotice ? "production-approved" : isSfx ? "production-candidate" : "production",
     source: isSoundLibraryNotice ? "MuseScore Studio 4.7.4 distribution" : "Chess Ultimate v2",
     generationMethod: isApprovedLauncher
       ? "original hand-authored MIDI rendered with MS Basic.sf3; three-pass circular render; 100 ms boundary microfade; FFmpeg libvorbis q7 encode"
@@ -45,10 +45,10 @@ for (const absolute of (await filesUnder(audioRoot)).sort()) {
         ? "original three-mix hand-authored gothic ceremonial MIDI score rendered with MS Basic.sf3; three-pass circular render; 100 ms boundary microfade; FFmpeg libvorbis q7 encode"
       : isSoundLibraryNotice
         ? "license and attribution notice shipped with the sampled render"
-        : isClassSfx
-      ? "deterministic offline layered DSP rendered by scripts/render-sfx.mjs"
+        : isSfx
+      ? "project-authored DSP textures layered with an original MS Basic sampled instrument bank; rendered locally by scripts/render-sfx.mjs and scripts/render-sampled-sfx.mjs"
       : "deterministic offline PCM composition rendered by scripts/render-audio.mjs",
-    license: isApprovedLauncher || isApprovedBattle || isApprovedClassic || isApprovedCrown || isApprovedIdle || isSoundLibraryNotice ? "original composition; MS Basic/MuseScore_General samples under MIT with bundled attribution" : "project-authored original asset",
+    license: isApprovedLauncher || isApprovedBattle || isApprovedClassic || isApprovedCrown || isApprovedIdle || isSoundLibraryNotice || isSfx ? "original composition; MS Basic/MuseScore_General samples under MIT with bundled attribution" : "project-authored original asset",
     sha256: createHash("sha256").update(bytes).digest("hex"),
   });
 }
@@ -67,7 +67,7 @@ for(const relative of pieceFiles){
   const bytes=await readFile(path.join(assetRoot,relative)),metadata=relative.endsWith(".svg");
   assets.push({
     path:relative,
-    status:metadata?"production-candidate":"production-notice",
+    status:metadata?"rejected-reference":"production-notice",
     source:metadata?"Chess Ultimate v2 authored vector geometry; Cburnett retained as an audited proportion reference":"Chess Ultimate v2 provenance records",
     generationMethod:metadata?"manually drawn and layered SVG; no generative image model":"license/provenance documentation",
     license:metadata?"project-authored original asset":"BSD-3-Clause; bundled notice and provenance",

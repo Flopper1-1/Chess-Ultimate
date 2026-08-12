@@ -61,8 +61,10 @@ function button(label: string, onClick: () => void): HTMLButtonElement { const v
 function editionCard(edition: EditionDefinition): HTMLElement {
   const card=document.createElement("article");card.className=edition.status==="legacy"?"legacy-card":"edition-card";card.dataset.id=edition.id;
   const title=document.createElement("h2");title.textContent=edition.title;const subtitle=document.createElement("p");subtitle.textContent=edition.status==="legacy"?edition.subtitle:MODE_COPY[edition.id as ModeId];
-  card.append(title,subtitle,button(edition.status==="legacy"?"Inspect":"Enter",()=>edition.status==="legacy"?warnLegacy(edition):openSetup(edition.id as ModeId)));
-  if(edition.status!=="legacy"){const resume=button("Continue",()=>void continueMode(edition.id as ModeId));resume.className="text-button";card.append(resume);}return card;
+  if(edition.status==="legacy"){card.append(title,subtitle,button("Inspect",()=>warnLegacy(edition)));return card;}
+  const modes=FINISHED_EDITIONS.map(({id})=>id),index=modes.indexOf(edition.id),number=document.createElement("span"),sigil=document.createElement("span"),copy=document.createElement("div"),actions=document.createElement("div");
+  number.className="edition-number";number.textContent=String(index+1).padStart(2,"0");sigil.className="edition-sigil";sigil.textContent=({battle:"\u265e","joker-classic":"\u265b","crown-run":"\u265a","regicide-eternal":"\u265c"} as Record<string,string>)[edition.id]??"\u265f";copy.className="edition-copy";copy.append(title,subtitle);actions.className="edition-actions";
+  const enter=button("Enter",()=>openSetup(edition.id as ModeId)),resume=button("Continue",()=>void continueMode(edition.id as ModeId));resume.className="text-button";actions.append(enter,resume);card.append(number,sigil,copy,actions);return card;
 }
 for(const edition of FINISHED_EDITIONS) elements.editionGrid.append(editionCard(edition));
 for(const edition of LEGACY_EDITIONS) elements.legacyGrid.append(editionCard(edition));

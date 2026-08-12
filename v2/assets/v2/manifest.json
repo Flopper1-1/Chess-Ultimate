@@ -117,443 +117,443 @@
     },
     {
       "path": "audio/sfx/capture-bishop-1.wav",
-      "status": "production",
+      "status": "production-candidate",
       "source": "Chess Ultimate v2",
-      "generationMethod": "deterministic offline layered DSP rendered by scripts/render-sfx.mjs",
-      "license": "project-authored original asset",
-      "sha256": "b1b904a2c1a5dc5f2403c16405652fdb70c0c189bc8b8d197dcfb4068bbe9ebd"
+      "generationMethod": "project-authored DSP textures layered with an original MS Basic sampled instrument bank; rendered locally by scripts/render-sfx.mjs and scripts/render-sampled-sfx.mjs",
+      "license": "original composition; MS Basic/MuseScore_General samples under MIT with bundled attribution",
+      "sha256": "1c3666effc05c0cd7ad37ce1ae13bb4bdccb4eb1a02e5b061ce3dec4dd77bb2f"
     },
     {
       "path": "audio/sfx/capture-bishop-2.wav",
-      "status": "production",
+      "status": "production-candidate",
       "source": "Chess Ultimate v2",
-      "generationMethod": "deterministic offline layered DSP rendered by scripts/render-sfx.mjs",
-      "license": "project-authored original asset",
-      "sha256": "89f25fe1690e6798c5cf06f44a06b5fbbbfa920f5f4989ee2a8bae55a0705401"
+      "generationMethod": "project-authored DSP textures layered with an original MS Basic sampled instrument bank; rendered locally by scripts/render-sfx.mjs and scripts/render-sampled-sfx.mjs",
+      "license": "original composition; MS Basic/MuseScore_General samples under MIT with bundled attribution",
+      "sha256": "007841f3a41d8e9a17ad2e7613d52803adf814a676f25cb8d53c47141bf8c424"
     },
     {
       "path": "audio/sfx/capture-bishop-3.wav",
-      "status": "production",
+      "status": "production-candidate",
       "source": "Chess Ultimate v2",
-      "generationMethod": "deterministic offline layered DSP rendered by scripts/render-sfx.mjs",
-      "license": "project-authored original asset",
-      "sha256": "71f61558794fcba0da56729e1c64ab2b35c8567be3b588ddf01709218f224079"
+      "generationMethod": "project-authored DSP textures layered with an original MS Basic sampled instrument bank; rendered locally by scripts/render-sfx.mjs and scripts/render-sampled-sfx.mjs",
+      "license": "original composition; MS Basic/MuseScore_General samples under MIT with bundled attribution",
+      "sha256": "1e3e97c957cbc804e4db5fbdcda4ee96c7a36b1d29c82c2da0a51ff01844550f"
     },
     {
       "path": "audio/sfx/capture-bishop-4.wav",
-      "status": "production",
+      "status": "production-candidate",
       "source": "Chess Ultimate v2",
-      "generationMethod": "deterministic offline layered DSP rendered by scripts/render-sfx.mjs",
-      "license": "project-authored original asset",
-      "sha256": "20ba5c4a0aed6c8d889f1345d8259041dec17109bf1a25687dc9b0bb1d698e5b"
+      "generationMethod": "project-authored DSP textures layered with an original MS Basic sampled instrument bank; rendered locally by scripts/render-sfx.mjs and scripts/render-sampled-sfx.mjs",
+      "license": "original composition; MS Basic/MuseScore_General samples under MIT with bundled attribution",
+      "sha256": "ffb9c13d28be383d522261d59ff0a2e24942745164527b0bb61fac4ca54c2fe8"
     },
     {
       "path": "audio/sfx/capture-king-1.wav",
-      "status": "production",
+      "status": "production-candidate",
       "source": "Chess Ultimate v2",
-      "generationMethod": "deterministic offline layered DSP rendered by scripts/render-sfx.mjs",
-      "license": "project-authored original asset",
-      "sha256": "4c26399831c19e2e0324b3044763d8051434a628ae358eed6eb5e4df08e8cb64"
+      "generationMethod": "project-authored DSP textures layered with an original MS Basic sampled instrument bank; rendered locally by scripts/render-sfx.mjs and scripts/render-sampled-sfx.mjs",
+      "license": "original composition; MS Basic/MuseScore_General samples under MIT with bundled attribution",
+      "sha256": "1ea6263915a14ffee01a942d205b3e8496ffe50b68ca4928af98ffd51634df6c"
     },
     {
       "path": "audio/sfx/capture-king-2.wav",
-      "status": "production",
+      "status": "production-candidate",
       "source": "Chess Ultimate v2",
-      "generationMethod": "deterministic offline layered DSP rendered by scripts/render-sfx.mjs",
-      "license": "project-authored original asset",
-      "sha256": "6510d02cf1ade87408b2773eb063f8207adcee02c1fc4b7f624ff36e20b5765d"
+      "generationMethod": "project-authored DSP textures layered with an original MS Basic sampled instrument bank; rendered locally by scripts/render-sfx.mjs and scripts/render-sampled-sfx.mjs",
+      "license": "original composition; MS Basic/MuseScore_General samples under MIT with bundled attribution",
+      "sha256": "06dba0a5b66d86aa0607ee1912daf67ec32476ae677ebbe86e16cda802c05fa6"
     },
     {
       "path": "audio/sfx/capture-king-3.wav",
-      "status": "production",
+      "status": "production-candidate",
       "source": "Chess Ultimate v2",
-      "generationMethod": "deterministic offline layered DSP rendered by scripts/render-sfx.mjs",
-      "license": "project-authored original asset",
-      "sha256": "f670446506e1fdd74a627729bc41c7c95a94b6001656e75961decd0a3599d7ca"
+      "generationMethod": "project-authored DSP textures layered with an original MS Basic sampled instrument bank; rendered locally by scripts/render-sfx.mjs and scripts/render-sampled-sfx.mjs",
+      "license": "original composition; MS Basic/MuseScore_General samples under MIT with bundled attribution",
+      "sha256": "2e7a186f0a4f9e52323d15b0edff334edd3bdb2de6b4e799bed32c96c1a9d706"
     },
     {
       "path": "audio/sfx/capture-king-4.wav",
-      "status": "production",
+      "status": "production-candidate",
       "source": "Chess Ultimate v2",
-      "generationMethod": "deterministic offline layered DSP rendered by scripts/render-sfx.mjs",
-      "license": "project-authored original asset",
-      "sha256": "b01914a2cdd72db532588ae2a5e065c50c0d4a8fdc5f4ab5d73ab1e6a975b2e6"
+      "generationMethod": "project-authored DSP textures layered with an original MS Basic sampled instrument bank; rendered locally by scripts/render-sfx.mjs and scripts/render-sampled-sfx.mjs",
+      "license": "original composition; MS Basic/MuseScore_General samples under MIT with bundled attribution",
+      "sha256": "bfdf8019437986d6ab74bcbcebcd3c6960644c24c7e929e10f7963739807fcce"
     },
     {
       "path": "audio/sfx/capture-knight-1.wav",
-      "status": "production",
+      "status": "production-candidate",
       "source": "Chess Ultimate v2",
-      "generationMethod": "deterministic offline layered DSP rendered by scripts/render-sfx.mjs",
-      "license": "project-authored original asset",
-      "sha256": "7f2b384cfe5690d4a8cd88c0580d60ebefe44080c50307572e676e872c9e439d"
+      "generationMethod": "project-authored DSP textures layered with an original MS Basic sampled instrument bank; rendered locally by scripts/render-sfx.mjs and scripts/render-sampled-sfx.mjs",
+      "license": "original composition; MS Basic/MuseScore_General samples under MIT with bundled attribution",
+      "sha256": "ddf8e2e056e57a63d8253a8864d619660795708784964f03a30865ce34275e46"
     },
     {
       "path": "audio/sfx/capture-knight-2.wav",
-      "status": "production",
+      "status": "production-candidate",
       "source": "Chess Ultimate v2",
-      "generationMethod": "deterministic offline layered DSP rendered by scripts/render-sfx.mjs",
-      "license": "project-authored original asset",
-      "sha256": "f493d8b75ace0e27a4a2b76717e7bf4aef9bd574abf7769d9815496e60c2b4fb"
+      "generationMethod": "project-authored DSP textures layered with an original MS Basic sampled instrument bank; rendered locally by scripts/render-sfx.mjs and scripts/render-sampled-sfx.mjs",
+      "license": "original composition; MS Basic/MuseScore_General samples under MIT with bundled attribution",
+      "sha256": "bbdb43e31868c2b9e92673ef7d863894ee785c9fdd0527d47c9e7ca9dc5ea684"
     },
     {
       "path": "audio/sfx/capture-knight-3.wav",
-      "status": "production",
+      "status": "production-candidate",
       "source": "Chess Ultimate v2",
-      "generationMethod": "deterministic offline layered DSP rendered by scripts/render-sfx.mjs",
-      "license": "project-authored original asset",
-      "sha256": "084a3927fef64876eb7f2ed277d5a7b4201d5f32e1f08257f1a4d90564ffc26b"
+      "generationMethod": "project-authored DSP textures layered with an original MS Basic sampled instrument bank; rendered locally by scripts/render-sfx.mjs and scripts/render-sampled-sfx.mjs",
+      "license": "original composition; MS Basic/MuseScore_General samples under MIT with bundled attribution",
+      "sha256": "e5835ed03eaee30ceb6cb90c39e92108a1f660887880ab24f38526a0d08b608b"
     },
     {
       "path": "audio/sfx/capture-knight-4.wav",
-      "status": "production",
+      "status": "production-candidate",
       "source": "Chess Ultimate v2",
-      "generationMethod": "deterministic offline layered DSP rendered by scripts/render-sfx.mjs",
-      "license": "project-authored original asset",
-      "sha256": "495626e33c1ed5f860c8fe759fddf19dc42e3fb3f89e9d8a2fa4bb99aa6ce9d4"
+      "generationMethod": "project-authored DSP textures layered with an original MS Basic sampled instrument bank; rendered locally by scripts/render-sfx.mjs and scripts/render-sampled-sfx.mjs",
+      "license": "original composition; MS Basic/MuseScore_General samples under MIT with bundled attribution",
+      "sha256": "d67483fbe42c43d0d54eaa0a4663ee124ea1dbb5913f2d5e2ebfa6187f64be5c"
     },
     {
       "path": "audio/sfx/capture-pawn-1.wav",
-      "status": "production",
+      "status": "production-candidate",
       "source": "Chess Ultimate v2",
-      "generationMethod": "deterministic offline layered DSP rendered by scripts/render-sfx.mjs",
-      "license": "project-authored original asset",
-      "sha256": "a3cf7f7377441089a97f288505265094173d27c0946d5e029b230d2ef2023367"
+      "generationMethod": "project-authored DSP textures layered with an original MS Basic sampled instrument bank; rendered locally by scripts/render-sfx.mjs and scripts/render-sampled-sfx.mjs",
+      "license": "original composition; MS Basic/MuseScore_General samples under MIT with bundled attribution",
+      "sha256": "f8d848bd2009c997166ca490f35be852abd349c9d775dd757c900a6cd9c95c01"
     },
     {
       "path": "audio/sfx/capture-pawn-2.wav",
-      "status": "production",
+      "status": "production-candidate",
       "source": "Chess Ultimate v2",
-      "generationMethod": "deterministic offline layered DSP rendered by scripts/render-sfx.mjs",
-      "license": "project-authored original asset",
-      "sha256": "4c1d429281a72af5126444d3f6854f4e917ecd8abe1ecde1910fddadf71cf7e3"
+      "generationMethod": "project-authored DSP textures layered with an original MS Basic sampled instrument bank; rendered locally by scripts/render-sfx.mjs and scripts/render-sampled-sfx.mjs",
+      "license": "original composition; MS Basic/MuseScore_General samples under MIT with bundled attribution",
+      "sha256": "ef70a0743448ea9f66534e8e3ca6ae8f8ee2d5ce8679094711b5f55484ee5846"
     },
     {
       "path": "audio/sfx/capture-pawn-3.wav",
-      "status": "production",
+      "status": "production-candidate",
       "source": "Chess Ultimate v2",
-      "generationMethod": "deterministic offline layered DSP rendered by scripts/render-sfx.mjs",
-      "license": "project-authored original asset",
-      "sha256": "27febe7002b3e3dff4633e69ca62c9635385ff1323124668e4542c87e44bae90"
+      "generationMethod": "project-authored DSP textures layered with an original MS Basic sampled instrument bank; rendered locally by scripts/render-sfx.mjs and scripts/render-sampled-sfx.mjs",
+      "license": "original composition; MS Basic/MuseScore_General samples under MIT with bundled attribution",
+      "sha256": "63eb43a3c7932855b3be8289796ab56083e12d0bce78ad0b80a011a65fd865c1"
     },
     {
       "path": "audio/sfx/capture-pawn-4.wav",
-      "status": "production",
+      "status": "production-candidate",
       "source": "Chess Ultimate v2",
-      "generationMethod": "deterministic offline layered DSP rendered by scripts/render-sfx.mjs",
-      "license": "project-authored original asset",
-      "sha256": "817d8b5322e764555148c5bb9fd2628fa3b1c340f6c97aab909c21b917bcbded"
+      "generationMethod": "project-authored DSP textures layered with an original MS Basic sampled instrument bank; rendered locally by scripts/render-sfx.mjs and scripts/render-sampled-sfx.mjs",
+      "license": "original composition; MS Basic/MuseScore_General samples under MIT with bundled attribution",
+      "sha256": "c1c565889e4d99ee804a44f35c0d7cec64a89f7e286dc9ff572d973e00343b02"
     },
     {
       "path": "audio/sfx/capture-queen-1.wav",
-      "status": "production",
+      "status": "production-candidate",
       "source": "Chess Ultimate v2",
-      "generationMethod": "deterministic offline layered DSP rendered by scripts/render-sfx.mjs",
-      "license": "project-authored original asset",
-      "sha256": "66759ca57c9e220295b9a50d3b14d5081b926d462e0c1aa025bf7726718d22b2"
+      "generationMethod": "project-authored DSP textures layered with an original MS Basic sampled instrument bank; rendered locally by scripts/render-sfx.mjs and scripts/render-sampled-sfx.mjs",
+      "license": "original composition; MS Basic/MuseScore_General samples under MIT with bundled attribution",
+      "sha256": "0bbf3532c06adfde6d3f84392400399a5bc269f092e672d25bf8708153d286a6"
     },
     {
       "path": "audio/sfx/capture-queen-2.wav",
-      "status": "production",
+      "status": "production-candidate",
       "source": "Chess Ultimate v2",
-      "generationMethod": "deterministic offline layered DSP rendered by scripts/render-sfx.mjs",
-      "license": "project-authored original asset",
-      "sha256": "87e524d6c90e5f2f3ebd76d200e616f1006bd4bb6fc675fdf9e430c53f61f3d3"
+      "generationMethod": "project-authored DSP textures layered with an original MS Basic sampled instrument bank; rendered locally by scripts/render-sfx.mjs and scripts/render-sampled-sfx.mjs",
+      "license": "original composition; MS Basic/MuseScore_General samples under MIT with bundled attribution",
+      "sha256": "d36ee4ae6d70d6c57134b173750d98844cd75ef3f8339f2953ab780933c4a173"
     },
     {
       "path": "audio/sfx/capture-queen-3.wav",
-      "status": "production",
+      "status": "production-candidate",
       "source": "Chess Ultimate v2",
-      "generationMethod": "deterministic offline layered DSP rendered by scripts/render-sfx.mjs",
-      "license": "project-authored original asset",
-      "sha256": "9d616e5e65b1fb46eaf9aaf3b70a9941a6c77232dff71758fd17a000fb024bc2"
+      "generationMethod": "project-authored DSP textures layered with an original MS Basic sampled instrument bank; rendered locally by scripts/render-sfx.mjs and scripts/render-sampled-sfx.mjs",
+      "license": "original composition; MS Basic/MuseScore_General samples under MIT with bundled attribution",
+      "sha256": "2eaf2192ae805a71cfc26b41af98af012d3c347c60961433ac35ccfa0590f6a5"
     },
     {
       "path": "audio/sfx/capture-queen-4.wav",
-      "status": "production",
+      "status": "production-candidate",
       "source": "Chess Ultimate v2",
-      "generationMethod": "deterministic offline layered DSP rendered by scripts/render-sfx.mjs",
-      "license": "project-authored original asset",
-      "sha256": "d4bf53cbfae558971eb93542215b705baa10253fb67a209f227a787ea97b30de"
+      "generationMethod": "project-authored DSP textures layered with an original MS Basic sampled instrument bank; rendered locally by scripts/render-sfx.mjs and scripts/render-sampled-sfx.mjs",
+      "license": "original composition; MS Basic/MuseScore_General samples under MIT with bundled attribution",
+      "sha256": "d409a9586da60fe88e88307630a910a945fbe789e2eaeda41e6a63978c4d01f0"
     },
     {
       "path": "audio/sfx/capture-rook-1.wav",
-      "status": "production",
+      "status": "production-candidate",
       "source": "Chess Ultimate v2",
-      "generationMethod": "deterministic offline layered DSP rendered by scripts/render-sfx.mjs",
-      "license": "project-authored original asset",
-      "sha256": "41669e285ade050d1ee3dee8458b440bd5272fff8d00fc230c1b4eddf8cd8a97"
+      "generationMethod": "project-authored DSP textures layered with an original MS Basic sampled instrument bank; rendered locally by scripts/render-sfx.mjs and scripts/render-sampled-sfx.mjs",
+      "license": "original composition; MS Basic/MuseScore_General samples under MIT with bundled attribution",
+      "sha256": "601ed99f8b9ba792f5550c875ee765bfaace3b5abac89aece414c4c3798bfe51"
     },
     {
       "path": "audio/sfx/capture-rook-2.wav",
-      "status": "production",
+      "status": "production-candidate",
       "source": "Chess Ultimate v2",
-      "generationMethod": "deterministic offline layered DSP rendered by scripts/render-sfx.mjs",
-      "license": "project-authored original asset",
-      "sha256": "2efa015727dfa114e5bf576885d316a3ab477585d04cfabe457768c12c37809b"
+      "generationMethod": "project-authored DSP textures layered with an original MS Basic sampled instrument bank; rendered locally by scripts/render-sfx.mjs and scripts/render-sampled-sfx.mjs",
+      "license": "original composition; MS Basic/MuseScore_General samples under MIT with bundled attribution",
+      "sha256": "b0b06b00b97775c397c067e7e7d99fed4f2b0817230e90b5670e842cf3c73840"
     },
     {
       "path": "audio/sfx/capture-rook-3.wav",
-      "status": "production",
+      "status": "production-candidate",
       "source": "Chess Ultimate v2",
-      "generationMethod": "deterministic offline layered DSP rendered by scripts/render-sfx.mjs",
-      "license": "project-authored original asset",
-      "sha256": "24a7ff8905096bad4d7dec64581c6bf9f227912b6664a275a477cba39a06116c"
+      "generationMethod": "project-authored DSP textures layered with an original MS Basic sampled instrument bank; rendered locally by scripts/render-sfx.mjs and scripts/render-sampled-sfx.mjs",
+      "license": "original composition; MS Basic/MuseScore_General samples under MIT with bundled attribution",
+      "sha256": "2b68f5ab32f413fb6cd85b3fb96dbddb7655e52a91b41d690ec7507074bae192"
     },
     {
       "path": "audio/sfx/capture-rook-4.wav",
-      "status": "production",
+      "status": "production-candidate",
       "source": "Chess Ultimate v2",
-      "generationMethod": "deterministic offline layered DSP rendered by scripts/render-sfx.mjs",
-      "license": "project-authored original asset",
-      "sha256": "9228d91a294fb6ae600cf0e19fc3dc4d3790228624dee06df1f1227f2f800887"
+      "generationMethod": "project-authored DSP textures layered with an original MS Basic sampled instrument bank; rendered locally by scripts/render-sfx.mjs and scripts/render-sampled-sfx.mjs",
+      "license": "original composition; MS Basic/MuseScore_General samples under MIT with bundled attribution",
+      "sha256": "ce3d28278feb19dd8f93b5ab2db1e950e350b945d9e4261f1c38a902df9f4e60"
     },
     {
       "path": "audio/sfx/card.wav",
-      "status": "production",
+      "status": "production-candidate",
       "source": "Chess Ultimate v2",
-      "generationMethod": "deterministic offline PCM composition rendered by scripts/render-audio.mjs",
-      "license": "project-authored original asset",
-      "sha256": "e4a78d50c0bdad74083165733c985c67296b8ed7978e06546d854f980810bfb1"
+      "generationMethod": "project-authored DSP textures layered with an original MS Basic sampled instrument bank; rendered locally by scripts/render-sfx.mjs and scripts/render-sampled-sfx.mjs",
+      "license": "original composition; MS Basic/MuseScore_General samples under MIT with bundled attribution",
+      "sha256": "6dafbe2d98f4714dfd5af1b22cec9003b37ed77abb506be2f1f5406ffe9b7d74"
     },
     {
       "path": "audio/sfx/check.wav",
-      "status": "production",
+      "status": "production-candidate",
       "source": "Chess Ultimate v2",
-      "generationMethod": "deterministic offline PCM composition rendered by scripts/render-audio.mjs",
-      "license": "project-authored original asset",
-      "sha256": "73c03f84288d6eda88d6c398fb572578e699f6c1c86142fdd0c524fd25f13933"
+      "generationMethod": "project-authored DSP textures layered with an original MS Basic sampled instrument bank; rendered locally by scripts/render-sfx.mjs and scripts/render-sampled-sfx.mjs",
+      "license": "original composition; MS Basic/MuseScore_General samples under MIT with bundled attribution",
+      "sha256": "1a907dde607c4954df49f63078fd8b543bf18431dbcc8d178975fb4de82f449e"
     },
     {
       "path": "audio/sfx/checkmate.wav",
-      "status": "production",
+      "status": "production-candidate",
       "source": "Chess Ultimate v2",
-      "generationMethod": "deterministic offline PCM composition rendered by scripts/render-audio.mjs",
-      "license": "project-authored original asset",
-      "sha256": "1feb9f9e789eeb730342a83947e736ba4b6d6b0646bfa583f5d0750e091e1827"
+      "generationMethod": "project-authored DSP textures layered with an original MS Basic sampled instrument bank; rendered locally by scripts/render-sfx.mjs and scripts/render-sampled-sfx.mjs",
+      "license": "original composition; MS Basic/MuseScore_General samples under MIT with bundled attribution",
+      "sha256": "342992929c6bf45f94a1f473a901824ae05ab25d1ea87ec3b5fd8275361540e4"
     },
     {
       "path": "audio/sfx/explosion.wav",
-      "status": "production",
+      "status": "production-candidate",
       "source": "Chess Ultimate v2",
-      "generationMethod": "deterministic offline PCM composition rendered by scripts/render-audio.mjs",
-      "license": "project-authored original asset",
-      "sha256": "b6c4dbf8ce588cf7ef963316170b0868361aeba54e314360356081fac0ca0024"
+      "generationMethod": "project-authored DSP textures layered with an original MS Basic sampled instrument bank; rendered locally by scripts/render-sfx.mjs and scripts/render-sampled-sfx.mjs",
+      "license": "original composition; MS Basic/MuseScore_General samples under MIT with bundled attribution",
+      "sha256": "90338994c6f7c45aec35878f30f9a649eabb61c16d50b473e47a7c284192a3b8"
     },
     {
       "path": "audio/sfx/move-bishop-1.wav",
-      "status": "production",
+      "status": "production-candidate",
       "source": "Chess Ultimate v2",
-      "generationMethod": "deterministic offline layered DSP rendered by scripts/render-sfx.mjs",
-      "license": "project-authored original asset",
-      "sha256": "f33d97f842e7db818e92ca96281a664def0f1c12f27971bd75e1eabd1343e7c4"
+      "generationMethod": "project-authored DSP textures layered with an original MS Basic sampled instrument bank; rendered locally by scripts/render-sfx.mjs and scripts/render-sampled-sfx.mjs",
+      "license": "original composition; MS Basic/MuseScore_General samples under MIT with bundled attribution",
+      "sha256": "dd6400774753cd498e934cd4c229497f4ada2244568f3e835cea24b86342f50c"
     },
     {
       "path": "audio/sfx/move-bishop-2.wav",
-      "status": "production",
+      "status": "production-candidate",
       "source": "Chess Ultimate v2",
-      "generationMethod": "deterministic offline layered DSP rendered by scripts/render-sfx.mjs",
-      "license": "project-authored original asset",
-      "sha256": "d1ed84ea6a322b8fbc7aae24b6605b799eef2fc36273e61205d53579b3702e85"
+      "generationMethod": "project-authored DSP textures layered with an original MS Basic sampled instrument bank; rendered locally by scripts/render-sfx.mjs and scripts/render-sampled-sfx.mjs",
+      "license": "original composition; MS Basic/MuseScore_General samples under MIT with bundled attribution",
+      "sha256": "1460c37d55867dd5bb3573240520245e77b77d0d7df7e1a10d40f39652a13c9c"
     },
     {
       "path": "audio/sfx/move-king-1.wav",
-      "status": "production",
+      "status": "production-candidate",
       "source": "Chess Ultimate v2",
-      "generationMethod": "deterministic offline layered DSP rendered by scripts/render-sfx.mjs",
-      "license": "project-authored original asset",
-      "sha256": "46646460aeb57ebc043ee9bc2d73b61c1a0f4ec814ad89dc349ba35b77863e37"
+      "generationMethod": "project-authored DSP textures layered with an original MS Basic sampled instrument bank; rendered locally by scripts/render-sfx.mjs and scripts/render-sampled-sfx.mjs",
+      "license": "original composition; MS Basic/MuseScore_General samples under MIT with bundled attribution",
+      "sha256": "dd3a632d5f0fe3ab9cb0b06f39a8f17dda7c4e5f2c655342743c3add14bde9d0"
     },
     {
       "path": "audio/sfx/move-king-2.wav",
-      "status": "production",
+      "status": "production-candidate",
       "source": "Chess Ultimate v2",
-      "generationMethod": "deterministic offline layered DSP rendered by scripts/render-sfx.mjs",
-      "license": "project-authored original asset",
-      "sha256": "0df12af77afc6b232ffd571bf0388eb6be59a7e6845f9bcab77992e4089083c9"
+      "generationMethod": "project-authored DSP textures layered with an original MS Basic sampled instrument bank; rendered locally by scripts/render-sfx.mjs and scripts/render-sampled-sfx.mjs",
+      "license": "original composition; MS Basic/MuseScore_General samples under MIT with bundled attribution",
+      "sha256": "d504bd60b406ca2c51f3559a9fcff9cd3a533a04f3f3939e95b652d35b8de583"
     },
     {
       "path": "audio/sfx/move-knight-1.wav",
-      "status": "production",
+      "status": "production-candidate",
       "source": "Chess Ultimate v2",
-      "generationMethod": "deterministic offline layered DSP rendered by scripts/render-sfx.mjs",
-      "license": "project-authored original asset",
-      "sha256": "a09cc52a2358a989b4393aaec3237d8e7013ccec4f57b6fbdb713bb899c21e6c"
+      "generationMethod": "project-authored DSP textures layered with an original MS Basic sampled instrument bank; rendered locally by scripts/render-sfx.mjs and scripts/render-sampled-sfx.mjs",
+      "license": "original composition; MS Basic/MuseScore_General samples under MIT with bundled attribution",
+      "sha256": "f2b871e3a8ecef055b84f21a1f43589188640bc27a9b1a0452a95c20f7e39eb8"
     },
     {
       "path": "audio/sfx/move-knight-2.wav",
-      "status": "production",
+      "status": "production-candidate",
       "source": "Chess Ultimate v2",
-      "generationMethod": "deterministic offline layered DSP rendered by scripts/render-sfx.mjs",
-      "license": "project-authored original asset",
-      "sha256": "9f79975e5677f38d0fce5d2435831768a7b1a77f0b4652d46a9f464d2678b7ba"
+      "generationMethod": "project-authored DSP textures layered with an original MS Basic sampled instrument bank; rendered locally by scripts/render-sfx.mjs and scripts/render-sampled-sfx.mjs",
+      "license": "original composition; MS Basic/MuseScore_General samples under MIT with bundled attribution",
+      "sha256": "7d1e03e6d78cca2c58d0ce93080b3bd48ef1dc610a93c652761e8193fe95a89e"
     },
     {
       "path": "audio/sfx/move-pawn-1.wav",
-      "status": "production",
+      "status": "production-candidate",
       "source": "Chess Ultimate v2",
-      "generationMethod": "deterministic offline layered DSP rendered by scripts/render-sfx.mjs",
-      "license": "project-authored original asset",
-      "sha256": "61ed8eb1d99218c3b9009c4eb47975607493966e1dba91d623173842f8034ffa"
+      "generationMethod": "project-authored DSP textures layered with an original MS Basic sampled instrument bank; rendered locally by scripts/render-sfx.mjs and scripts/render-sampled-sfx.mjs",
+      "license": "original composition; MS Basic/MuseScore_General samples under MIT with bundled attribution",
+      "sha256": "f07e5140376aab3b2255cbd31b527f9a092125a67d4cd58c9c7cb3d3832891a1"
     },
     {
       "path": "audio/sfx/move-pawn-2.wav",
-      "status": "production",
+      "status": "production-candidate",
       "source": "Chess Ultimate v2",
-      "generationMethod": "deterministic offline layered DSP rendered by scripts/render-sfx.mjs",
-      "license": "project-authored original asset",
-      "sha256": "19a650b50f50f8d9daab6a6cc4d6cf1dc4b63cab8fbe1ec97f6d65769a962d98"
+      "generationMethod": "project-authored DSP textures layered with an original MS Basic sampled instrument bank; rendered locally by scripts/render-sfx.mjs and scripts/render-sampled-sfx.mjs",
+      "license": "original composition; MS Basic/MuseScore_General samples under MIT with bundled attribution",
+      "sha256": "ebdf2a6c44bdf2b7de923a90f7c64cf4acc0ef38de162105c8968b4b0d58028f"
     },
     {
       "path": "audio/sfx/move-queen-1.wav",
-      "status": "production",
+      "status": "production-candidate",
       "source": "Chess Ultimate v2",
-      "generationMethod": "deterministic offline layered DSP rendered by scripts/render-sfx.mjs",
-      "license": "project-authored original asset",
-      "sha256": "0a971e0062e4cdc2b203b4714187a681132208b8e759610cebc41ec6703f3800"
+      "generationMethod": "project-authored DSP textures layered with an original MS Basic sampled instrument bank; rendered locally by scripts/render-sfx.mjs and scripts/render-sampled-sfx.mjs",
+      "license": "original composition; MS Basic/MuseScore_General samples under MIT with bundled attribution",
+      "sha256": "b9db57d714b7918fd02e15029c585175cca988324476c074f78f42bb10b62170"
     },
     {
       "path": "audio/sfx/move-queen-2.wav",
-      "status": "production",
+      "status": "production-candidate",
       "source": "Chess Ultimate v2",
-      "generationMethod": "deterministic offline layered DSP rendered by scripts/render-sfx.mjs",
-      "license": "project-authored original asset",
-      "sha256": "3871184e84896ac926a5f65bdfe9d87f85d3b533c23a213f6a543418ee721bb7"
+      "generationMethod": "project-authored DSP textures layered with an original MS Basic sampled instrument bank; rendered locally by scripts/render-sfx.mjs and scripts/render-sampled-sfx.mjs",
+      "license": "original composition; MS Basic/MuseScore_General samples under MIT with bundled attribution",
+      "sha256": "177c1afe72f1c7885c280217dcd9f71aa7b8bb8318e2e7a053a54b28263f17f6"
     },
     {
       "path": "audio/sfx/move-rook-1.wav",
-      "status": "production",
+      "status": "production-candidate",
       "source": "Chess Ultimate v2",
-      "generationMethod": "deterministic offline layered DSP rendered by scripts/render-sfx.mjs",
-      "license": "project-authored original asset",
-      "sha256": "f428b70244ca8ad74972c4d0e879e33795eafe3c3e1dd413b3279f91a184fd3f"
+      "generationMethod": "project-authored DSP textures layered with an original MS Basic sampled instrument bank; rendered locally by scripts/render-sfx.mjs and scripts/render-sampled-sfx.mjs",
+      "license": "original composition; MS Basic/MuseScore_General samples under MIT with bundled attribution",
+      "sha256": "206c1ebd1abdf6071bbbe2e92f875ef371002d3b1983745024c23c0ea493a3bd"
     },
     {
       "path": "audio/sfx/move-rook-2.wav",
-      "status": "production",
+      "status": "production-candidate",
       "source": "Chess Ultimate v2",
-      "generationMethod": "deterministic offline layered DSP rendered by scripts/render-sfx.mjs",
-      "license": "project-authored original asset",
-      "sha256": "45a71e729ff64bf18ec2eb009935b265eb860af65d3ea16fcf48db253c01d62b"
+      "generationMethod": "project-authored DSP textures layered with an original MS Basic sampled instrument bank; rendered locally by scripts/render-sfx.mjs and scripts/render-sampled-sfx.mjs",
+      "license": "original composition; MS Basic/MuseScore_General samples under MIT with bundled attribution",
+      "sha256": "4a77b1c08510ab70ed94dbd7ee33dd3e5e4f677bac2e2fba2f131b5956356ce1"
     },
     {
       "path": "audio/sfx/promotion.wav",
-      "status": "production",
+      "status": "production-candidate",
       "source": "Chess Ultimate v2",
-      "generationMethod": "deterministic offline PCM composition rendered by scripts/render-audio.mjs",
-      "license": "project-authored original asset",
-      "sha256": "5be6b0af9dfc05b872672dccbd6178ec6b9af98105a46de92966cb648a6f8596"
+      "generationMethod": "project-authored DSP textures layered with an original MS Basic sampled instrument bank; rendered locally by scripts/render-sfx.mjs and scripts/render-sampled-sfx.mjs",
+      "license": "original composition; MS Basic/MuseScore_General samples under MIT with bundled attribution",
+      "sha256": "dba7e55a77e689030cad67a40738c7d3bf04283e7895b0fbe826b3299d18ef7f"
     },
     {
       "path": "audio/sfx/royal.wav",
-      "status": "production",
+      "status": "production-candidate",
       "source": "Chess Ultimate v2",
-      "generationMethod": "deterministic offline PCM composition rendered by scripts/render-audio.mjs",
-      "license": "project-authored original asset",
-      "sha256": "3341172b6187832853ff7bc3e145b2a69dd941bbd90a977e2f441872c8e7b2ed"
+      "generationMethod": "project-authored DSP textures layered with an original MS Basic sampled instrument bank; rendered locally by scripts/render-sfx.mjs and scripts/render-sampled-sfx.mjs",
+      "license": "original composition; MS Basic/MuseScore_General samples under MIT with bundled attribution",
+      "sha256": "918fd30af5b11811f3aa4694d6e0492f431a23ba38bbe9d06d6f5c71506f1ab6"
     },
     {
       "path": "audio/sfx/ui.wav",
-      "status": "production",
+      "status": "production-candidate",
       "source": "Chess Ultimate v2",
-      "generationMethod": "deterministic offline PCM composition rendered by scripts/render-audio.mjs",
-      "license": "project-authored original asset",
-      "sha256": "8938b9dd4774c48bf2825002692b5a5530bdaa6fabde1860ea05cb753848c7d0"
+      "generationMethod": "project-authored DSP textures layered with an original MS Basic sampled instrument bank; rendered locally by scripts/render-sfx.mjs and scripts/render-sampled-sfx.mjs",
+      "license": "original composition; MS Basic/MuseScore_General samples under MIT with bundled attribution",
+      "sha256": "a2f1e1d7a44ee051f3cab99792fe6602d0936a7bb1377eb2b8636fa061aafcce"
     },
     {
       "path": "audio/sfx/victim-bishop-1.wav",
-      "status": "production",
+      "status": "production-candidate",
       "source": "Chess Ultimate v2",
-      "generationMethod": "deterministic offline PCM composition rendered by scripts/render-audio.mjs",
-      "license": "project-authored original asset",
-      "sha256": "098c362dca13894e69d5ee2777f5e5831992ba0946d50a1c49fe52dd132cf9b1"
+      "generationMethod": "project-authored DSP textures layered with an original MS Basic sampled instrument bank; rendered locally by scripts/render-sfx.mjs and scripts/render-sampled-sfx.mjs",
+      "license": "original composition; MS Basic/MuseScore_General samples under MIT with bundled attribution",
+      "sha256": "43163c1d7d19237de1ef17ad3a783e9e334084221978849cb1c513b956f411b0"
     },
     {
       "path": "audio/sfx/victim-bishop-2.wav",
-      "status": "production",
+      "status": "production-candidate",
       "source": "Chess Ultimate v2",
-      "generationMethod": "deterministic offline PCM composition rendered by scripts/render-audio.mjs",
-      "license": "project-authored original asset",
-      "sha256": "12a9033dfc9933b0fa7546de0f259872d47918240247579ff75d20611fb01f74"
+      "generationMethod": "project-authored DSP textures layered with an original MS Basic sampled instrument bank; rendered locally by scripts/render-sfx.mjs and scripts/render-sampled-sfx.mjs",
+      "license": "original composition; MS Basic/MuseScore_General samples under MIT with bundled attribution",
+      "sha256": "ca506d939c43c5baee5a7c037cb0d4b041e7a6400cce6e8a03c508a8e798a4f8"
     },
     {
       "path": "audio/sfx/victim-king-1.wav",
-      "status": "production",
+      "status": "production-candidate",
       "source": "Chess Ultimate v2",
-      "generationMethod": "deterministic offline PCM composition rendered by scripts/render-audio.mjs",
-      "license": "project-authored original asset",
-      "sha256": "729f29ea34b0374d61d3c98fc0d55ff626670f64f1c878f18dd361bf933dc3f9"
+      "generationMethod": "project-authored DSP textures layered with an original MS Basic sampled instrument bank; rendered locally by scripts/render-sfx.mjs and scripts/render-sampled-sfx.mjs",
+      "license": "original composition; MS Basic/MuseScore_General samples under MIT with bundled attribution",
+      "sha256": "0ba7d61e6b71a0562f41b14c3ecffa24ae1b2ade6bf9ad233dc9a7e9d9fa0caa"
     },
     {
       "path": "audio/sfx/victim-king-2.wav",
-      "status": "production",
+      "status": "production-candidate",
       "source": "Chess Ultimate v2",
-      "generationMethod": "deterministic offline PCM composition rendered by scripts/render-audio.mjs",
-      "license": "project-authored original asset",
-      "sha256": "319e11f1df0cee7944e247796c6872bc4b2a6800045e7dc4e289f957c057e787"
+      "generationMethod": "project-authored DSP textures layered with an original MS Basic sampled instrument bank; rendered locally by scripts/render-sfx.mjs and scripts/render-sampled-sfx.mjs",
+      "license": "original composition; MS Basic/MuseScore_General samples under MIT with bundled attribution",
+      "sha256": "26e12ed8f7f8724540b4454dbabdffe015db6adb18158864ff48bb1925abed95"
     },
     {
       "path": "audio/sfx/victim-knight-1.wav",
-      "status": "production",
+      "status": "production-candidate",
       "source": "Chess Ultimate v2",
-      "generationMethod": "deterministic offline PCM composition rendered by scripts/render-audio.mjs",
-      "license": "project-authored original asset",
-      "sha256": "4e518a98362fbd41124c7b0dce8e2d57ad31a112f43d699065dcfb89dd7aa26f"
+      "generationMethod": "project-authored DSP textures layered with an original MS Basic sampled instrument bank; rendered locally by scripts/render-sfx.mjs and scripts/render-sampled-sfx.mjs",
+      "license": "original composition; MS Basic/MuseScore_General samples under MIT with bundled attribution",
+      "sha256": "fcc980d5faaf19397565cbb7692284bc6bf12fdaacc23974306ae76adb756e52"
     },
     {
       "path": "audio/sfx/victim-knight-2.wav",
-      "status": "production",
+      "status": "production-candidate",
       "source": "Chess Ultimate v2",
-      "generationMethod": "deterministic offline PCM composition rendered by scripts/render-audio.mjs",
-      "license": "project-authored original asset",
-      "sha256": "00e70c9188080fd1976a4e778be47349c296f917f95038451b195d365ee7d6dc"
+      "generationMethod": "project-authored DSP textures layered with an original MS Basic sampled instrument bank; rendered locally by scripts/render-sfx.mjs and scripts/render-sampled-sfx.mjs",
+      "license": "original composition; MS Basic/MuseScore_General samples under MIT with bundled attribution",
+      "sha256": "1c6bcc28af4277a90379faf447ad5813c48860575ad71085c620d76c5223ec76"
     },
     {
       "path": "audio/sfx/victim-pawn-1.wav",
-      "status": "production",
+      "status": "production-candidate",
       "source": "Chess Ultimate v2",
-      "generationMethod": "deterministic offline PCM composition rendered by scripts/render-audio.mjs",
-      "license": "project-authored original asset",
-      "sha256": "4444e2ab7bbab49720660516766072447e2852421ce219eca7629dc6925838a0"
+      "generationMethod": "project-authored DSP textures layered with an original MS Basic sampled instrument bank; rendered locally by scripts/render-sfx.mjs and scripts/render-sampled-sfx.mjs",
+      "license": "original composition; MS Basic/MuseScore_General samples under MIT with bundled attribution",
+      "sha256": "57ddc8f48a2df9b28a95b93ec47bcf1cc322ae1baafee70ae6f37d884f5f1609"
     },
     {
       "path": "audio/sfx/victim-pawn-2.wav",
-      "status": "production",
+      "status": "production-candidate",
       "source": "Chess Ultimate v2",
-      "generationMethod": "deterministic offline PCM composition rendered by scripts/render-audio.mjs",
-      "license": "project-authored original asset",
-      "sha256": "c9d7428559575e233a1fca7e3f84ffc9b92d4d80e7dfa40ab89056f95ad9cf81"
+      "generationMethod": "project-authored DSP textures layered with an original MS Basic sampled instrument bank; rendered locally by scripts/render-sfx.mjs and scripts/render-sampled-sfx.mjs",
+      "license": "original composition; MS Basic/MuseScore_General samples under MIT with bundled attribution",
+      "sha256": "6ebb241b1db5c07bb79579d964e5a00e82b932a1e5a2a91bb1095672d6c8ff01"
     },
     {
       "path": "audio/sfx/victim-queen-1.wav",
-      "status": "production",
+      "status": "production-candidate",
       "source": "Chess Ultimate v2",
-      "generationMethod": "deterministic offline PCM composition rendered by scripts/render-audio.mjs",
-      "license": "project-authored original asset",
-      "sha256": "396d5cd343c67d71330189727701eb4019782d5c0a55893f0b1e6c251b17bc7c"
+      "generationMethod": "project-authored DSP textures layered with an original MS Basic sampled instrument bank; rendered locally by scripts/render-sfx.mjs and scripts/render-sampled-sfx.mjs",
+      "license": "original composition; MS Basic/MuseScore_General samples under MIT with bundled attribution",
+      "sha256": "9dd77d12dc74d76251e323cd826213f7e29ee40692356b363d3f74a73136043b"
     },
     {
       "path": "audio/sfx/victim-queen-2.wav",
-      "status": "production",
+      "status": "production-candidate",
       "source": "Chess Ultimate v2",
-      "generationMethod": "deterministic offline PCM composition rendered by scripts/render-audio.mjs",
-      "license": "project-authored original asset",
-      "sha256": "94f93f80ea6eeddb7c724710be1a9450d0eb0ae9587b79a0a725d03cb63e7cfd"
+      "generationMethod": "project-authored DSP textures layered with an original MS Basic sampled instrument bank; rendered locally by scripts/render-sfx.mjs and scripts/render-sampled-sfx.mjs",
+      "license": "original composition; MS Basic/MuseScore_General samples under MIT with bundled attribution",
+      "sha256": "1fe73415a252f570db0d103d637cecf0685fc9759b44904080e7fd47adc78719"
     },
     {
       "path": "audio/sfx/victim-rook-1.wav",
-      "status": "production",
+      "status": "production-candidate",
       "source": "Chess Ultimate v2",
-      "generationMethod": "deterministic offline PCM composition rendered by scripts/render-audio.mjs",
-      "license": "project-authored original asset",
-      "sha256": "a1e09bbbec102cdba02089cf08817fca7271a6364f8e7e6851cb0fdd618e8b8e"
+      "generationMethod": "project-authored DSP textures layered with an original MS Basic sampled instrument bank; rendered locally by scripts/render-sfx.mjs and scripts/render-sampled-sfx.mjs",
+      "license": "original composition; MS Basic/MuseScore_General samples under MIT with bundled attribution",
+      "sha256": "a3e01722f10fdcded7060b0226179d8761a1c7b4aee7f7688451e4c5a4fe76e1"
     },
     {
       "path": "audio/sfx/victim-rook-2.wav",
-      "status": "production",
+      "status": "production-candidate",
       "source": "Chess Ultimate v2",
-      "generationMethod": "deterministic offline PCM composition rendered by scripts/render-audio.mjs",
-      "license": "project-authored original asset",
-      "sha256": "8ecc2dec2fca04643a6d03dd9b7d468a7f6baa9cf64e508284d43246083bd79e"
+      "generationMethod": "project-authored DSP textures layered with an original MS Basic sampled instrument bank; rendered locally by scripts/render-sfx.mjs and scripts/render-sampled-sfx.mjs",
+      "license": "original composition; MS Basic/MuseScore_General samples under MIT with bundled attribution",
+      "sha256": "a4743f7d05294c1b38b1a3eecf7e9214be1bba80650e6f4daac01584b18c0263"
     },
     {
       "path": "pieces/cburnett/LICENSE-BSD-3-CLAUSE.md",
@@ -573,7 +573,7 @@
     },
     {
       "path": "pieces/proof/knight-base.svg",
-      "status": "production-candidate",
+      "status": "rejected-reference",
       "source": "Chess Ultimate v2 authored vector geometry; Cburnett retained as an audited proportion reference",
       "generationMethod": "manually drawn and layered SVG; no generative image model",
       "license": "project-authored original asset",
@@ -581,7 +581,7 @@
     },
     {
       "path": "pieces/proof/knight-detail.svg",
-      "status": "production-candidate",
+      "status": "rejected-reference",
       "source": "Chess Ultimate v2 authored vector geometry; Cburnett retained as an audited proportion reference",
       "generationMethod": "manually drawn and layered SVG; no generative image model",
       "license": "project-authored original asset",
@@ -589,7 +589,7 @@
     },
     {
       "path": "pieces/proof/knight-head.svg",
-      "status": "production-candidate",
+      "status": "rejected-reference",
       "source": "Chess Ultimate v2 authored vector geometry; Cburnett retained as an audited proportion reference",
       "generationMethod": "manually drawn and layered SVG; no generative image model",
       "license": "project-authored original asset",
@@ -597,7 +597,7 @@
     },
     {
       "path": "pieces/proof/pawn-base.svg",
-      "status": "production-candidate",
+      "status": "rejected-reference",
       "source": "Chess Ultimate v2 authored vector geometry; Cburnett retained as an audited proportion reference",
       "generationMethod": "manually drawn and layered SVG; no generative image model",
       "license": "project-authored original asset",
@@ -605,7 +605,7 @@
     },
     {
       "path": "pieces/proof/pawn-body.svg",
-      "status": "production-candidate",
+      "status": "rejected-reference",
       "source": "Chess Ultimate v2 authored vector geometry; Cburnett retained as an audited proportion reference",
       "generationMethod": "manually drawn and layered SVG; no generative image model",
       "license": "project-authored original asset",
@@ -613,7 +613,7 @@
     },
     {
       "path": "pieces/proof/pawn-head.svg",
-      "status": "production-candidate",
+      "status": "rejected-reference",
       "source": "Chess Ultimate v2 authored vector geometry; Cburnett retained as an audited proportion reference",
       "generationMethod": "manually drawn and layered SVG; no generative image model",
       "license": "project-authored original asset",

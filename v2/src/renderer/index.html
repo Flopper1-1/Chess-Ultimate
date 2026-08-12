@@ -9,22 +9,30 @@
 </head>
 <body>
   <main id="launcher" class="launcher">
-    <header class="hero">
-      <p class="eyebrow">The throne awaits</p>
-      <h1>Chess Ultimate</h1>
-      <p>Four gothic ways to wage war across sixty-four squares.</p>
-    </header>
-    <section id="editionGrid" class="edition-grid" aria-label="Finished game modes"></section>
-    <details class="legacy-panel">
-      <summary>Legacy Experiments <span>unfinished and unsupported</span></summary>
-      <div id="legacyGrid" class="legacy-grid"></div>
-    </details>
-    <footer class="launcher-footer">
-      <button id="importButton" class="text-button">Import v1 data</button>
-      <button id="exportButton" class="text-button">Export v1 data</button>
-      <button class="text-button settings-button">Audio settings</button>
-      <span id="versionLabel"></span>
-    </footer>
+    <div class="launcher-backdrop" aria-hidden="true"><span class="launcher-king">&#9819;</span><span class="launcher-ring"></span><span class="launcher-blade blade-left"></span><span class="launcher-blade blade-right"></span></div>
+    <section class="launcher-court">
+      <header class="hero">
+        <p class="eyebrow">The war for sixty-four squares</p>
+        <div class="hero-rule"><span></span><b>CU // 02</b></div>
+        <h1><span>Chess</span> Ultimate</h1>
+        <p class="hero-decree">Every move is a decision.<br>Every capture is an execution.</p>
+        <div class="hero-seal" aria-hidden="true"><span>&#9818;</span><small>THE CROWN<br>AWAITS</small></div>
+      </header>
+      <div class="edition-court">
+        <p class="edition-prompt"><span>Select your war</span><small>Four complete editions</small></p>
+        <section id="editionGrid" class="edition-grid" aria-label="Finished game modes"></section>
+      </div>
+      <details class="legacy-panel">
+        <summary>Legacy Experiments <span>unfinished / broken / unsupported</span></summary>
+        <div id="legacyGrid" class="legacy-grid"></div>
+      </details>
+      <footer class="launcher-footer">
+        <button id="importButton" class="text-button">Import v1 data</button>
+        <button id="exportButton" class="text-button">Export v1 data</button>
+        <button class="text-button settings-button">Audio settings</button>
+        <span id="versionLabel"></span>
+      </footer>
+    </section>
   </main>
 
   <main id="game" class="game hidden">

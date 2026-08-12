@@ -96,3 +96,17 @@ export async function renderLoop({ title, bpm, bars, tracks, outputDirectory, fi
   if(boundaryStep>.02)throw new Error(`Loop boundary is discontinuous: ${boundaryStep}`);
   return {title,bpm,bars,durationSeconds:seconds,boundaryStep,midi:midiPath,wav,ogg,wavSha256:createHash("sha256").update(wavBytes).digest("hex"),oggSha256:createHash("sha256").update(oggBytes).digest("hex")};
 }
+
+export async function renderSampleBank({ bpm=120, bars, tracks, outputDirectory, filename }) {
+  const renderer=museScorePath();
+  if(!renderer)throw new Error("MuseScore Studio is required to render sampled SFX");
+  await mkdir(outputDirectory,{recursive:true});
+  const midiPath=path.join(outputDirectory,`${filename}.mid`),raw=path.join(outputDirectory,`${filename}.raw.wav`),wav=path.join(outputDirectory,`${filename}.wav`);
+  await writeFile(midiPath,makeMidi(bpm,bars,tracks,1));
+  const rendered=spawnSync(renderer,["-o",raw,midiPath],{stdio:"inherit",windowsHide:true,timeout:180_000});
+  if(rendered.status!==0)throw new Error(`MuseScore render failed for ${filename}`);
+  const seconds=bars*4*60/bpm,mastered=spawnSync("ffmpeg",["-hide_banner","-loglevel","error","-y","-i",raw,"-af",`atrim=start=0.1:end=${seconds+0.1},asetpts=PTS-STARTPTS,highpass=f=28,lowpass=f=16000`,"-ar","48000","-ac","2","-c:a","pcm_s24le",wav],{stdio:"inherit",windowsHide:true});
+  if(mastered.status!==0)throw new Error(`FFmpeg master failed for ${filename}`);
+  await rm(raw,{force:true});
+  return wav;
+}

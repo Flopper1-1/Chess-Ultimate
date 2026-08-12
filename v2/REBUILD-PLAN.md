@@ -49,7 +49,7 @@ The existing v2 is a useful technical prototype, not a nearly finished game.
 | Core session | Deterministic command/sequence/save seam used by local play, bots, server, Crown, and Regicide | Strong foundation |
 | Standard chess | Legal play, canonical perft through depth three, castling, promotion, en passant, repetition, and fifty-move fixtures | Verified core |
 | Battle | Every advertised base can open; four-player and Bughouse have dedicated state | Broad skeleton, not parity |
-| Classic | 39 legacy Joker IDs and four Luck IDs are mapped; hands, gating, rewards, several passives, Black Market, four card-engine actives, four targeted rites, the Webber/Wormwood/Wurt hazard family, and Woodie/Wortox movement family work | Mechanically partial |
+| Classic | All 39 legacy Joker IDs and four Luck IDs are named in executable fixtures; hands, gating, rewards, permission/draw/capture/economy passives, card-engine actives, targeted rites, hazards, movement replacements, timed effects, and Siege Rook push run through the authoritative session | Broad parity baseline; possession/tuning and edge cases remain |
 | Crown | One scripted first-Court loop demonstrates Trial, reward, shop, boss Decree, victory, Crown award, and exact resume | Identity prototype only |
 | Regicide | Watched chess, one deterministic parallel result, upgrade purchase, offline Souls, Throne labeling, and Ascension reset exist | Identity prototype only |
 | Bots | Stockfish bridge for Standard/Chess960 and deterministic internal search for other rules | Foundation; strength/tuning incomplete |
@@ -57,14 +57,14 @@ The existing v2 is a useful technical prototype, not a nearly finished game.
 | Saves | Versioned checksummed JSON, atomic writes, rolling backups | Foundation |
 | Migration | Input classification, achievement fixture, malformed-entry handling | Export/conversion UI incomplete |
 | Music | Authored scores exist for menu and all four modes | Best accepted presentation asset so far |
-| SFX | Class pools and semantic stingers exist | Usable prototype; needs mix and stronger source layers |
-| Art/UI | Herald remains rejected for four classes; the first flat-neon Cburnett Pawn/Knight proof was also rejected and replaced with a darker project-authored carved-gothic candidate | Replacement Knight/Pawn proof; not yet approved |
+| SFX | All 55 class, victim, UI, and semantic files now combine project-authored DSP textures with a locally rendered MS Basic sample bank | New production candidate; listening approval remains |
+| Art/UI | Both the Herald and carved-gothic SVG studies are rejected. The live renderer now uses one non-AI six-class chess-glyph family, transient edit cuts, a dark gunmetal board, and a cinematic launcher/mode rail | New full-set identity candidate; approval remains |
 
-Current verification on August 9, 2026:
+Current verification on August 12, 2026:
 
-- `npm run test:v2`: **39 passing**.
+- `npm run test:v2`: **45 passing**.
 - `npm run build:v2`: **passing**.
-- Most recent Electron suite: **14 passing scenarios**.
+- Most recent Electron suite: **15 passing scenarios**.
 - Most recent server suite: **one broad passing integration scenario**.
 - Review images and clips exist in `screenshots`, but they prove wiring and timing—not final quality.
 - Gate 0 is preserved at commit `526b4ab`. The three-way piece study is preserved separately at commit `9679248` on branch `prototype/piece-directions` so rejected directions do not remain in the production tree.
@@ -241,16 +241,16 @@ Rules:
 
 ### Gate 1 — Battle art reset and impact benchmark
 
-**Status: second Knight/Pawn replacement candidate implemented; approval remains.** The first direct Cburnett layer proof was rejected for flat neon tint, token-like Pawn anatomy, and permanently attached spears. Cburnett remains an audited BSD-3-Clause proportion reference with exact upstream bytes, published SHA-1 values, revisions, contributors, import script, and checksums under `assets/v2/pieces/cburnett`. The replacement uses manually drawn carved-gothic SVG geometry, shared plinths, sculpted material gradients, restrained side color, no idle weapon, and no disc aura. The tested Knight dive articulates its head and produces its attack only through transient VFX and contact-scheduled SFX. The remaining four classes and Iron Cathedral still use rejected prototype art.
+**Status: complete six-class replacement and launcher candidate implemented; approval remains.** The flat-neon Cburnett layer proof and the manually drawn carved-gothic Pawn/Knight proof were both rejected. Cburnett remains only as an audited BSD-3-Clause reference with exact upstream bytes, published SHA-1 values, revisions, contributors, import script, and checksums. The live renderer now returns to the original game's strongest visual decision: immediately readable chess glyphs. All six classes share one non-AI font silhouette, layered depth, side color, restrained idle glow, and no permanent weapons. Spectacle is transient: a class verb/title cut, anticipation, afterimage, authored trajectory, exact contact flash, victim recoil, particles, camera impulse, and letterboxed CHECKMATE finisher. The launcher is no longer a card dashboard; it uses a cinematic title composition and a sharp four-edition rail.
 
 - Amend the art bible with the no-generated-art rules and the exact lessons from the original Unicode/CSS presentation.
 - **Done:** audit Cburnett, Noto Symbols, and Skak against primary sources; select and import Cburnett under BSD-3-Clause.
-- **Rejected:** the first flat-neon Cburnett-derived Knight/Pawn proof.
-- **In approval:** prove the manually drawn carved-gothic Knight and Pawn at board scale with no permanent weapon or full-body aura.
-- Replace the remaining four Herald shapes only after that proof is approved.
-- Rebuild the Iron Cathedral around a strong board plane, grounded pieces, clear materials, and restrained depth.
-- Retune the movement/capture/victim sound stack around exact contact frames.
-- Record the title-free acceptance still and clip.
+- **Rejected:** the flat-neon Cburnett-derived proof and the carved-gothic SVG proof.
+- **Done:** replace every live class with the unified non-AI glyph set and remove Herald/proof mixing from the renderer.
+- **Done:** rebuild the Iron Cathedral board plane as dark teal gunmetal with grounded shadows and cyan/ember armies.
+- **Done:** redesign the launcher around one title composition and a four-edition mode rail.
+- **Done:** replace all 55 pure-DSP files with locally rendered sampled/DSP hybrids while preserving contact-frame scheduling.
+- **In approval:** review `screenshots/launcher-edit-v1.png`, `screenshots/battle-glyph-edit-v1.png`, the capture clip, and `review/sfx-impact-proof.wav`.
 
 **Pass condition:** the board looks authored in a still frame; all six classes are readable; the clip feels like a chess edit without hiding the game state; the user accepts the direction before it is propagated.
 
@@ -269,10 +269,10 @@ Rules:
 
 ### Gate 3 — Joker's Gambit Classic parity
 
-**Status: in progress with two completed active families and one completed hazard family.** Black Market remains reusable. Cloning/Mirror Scribe, Terror/Dread Visage, Wes/Silent Fool, and Wickerbottom/Forbidden Archivist execute through `submit()`, use saved RNG, resume exactly, and have UI/golden coverage. Warly, Wigfrid, Winona, and Wendy use authoritative board-target commands for protection, transmutation, catapults, and haunting. Webber webs, Wormwood flower shields, and Wurt tentacles now preserve the original placement, capture, protection, delay, ordering, and save/resume behavior; plain board markers and an accessible DOM summary expose active hazards. The remaining active/passive families are incomplete.
+**Status: broad authoritative catalog baseline complete; edge-case parity remains.** Every one of the 39 Joker IDs and four Luck IDs is named by an executable fixture. Black Market remains reusable. Card-engine, targeted-rite, hazard, replacement-movement, timed-state, permission/draw, capture/insurance/privacy/victory, Pawn Shop/Clover, and Heavy Rook/Siege push families execute through `submit()`, use saved RNG, resume exactly, and have golden coverage. The main remaining risks are the original bot-possession side effect, invalid-target depth, private online effect views, balance tuning, and presentation polish.
 
-- Complete every remaining passive Joker, including Heavy Rook, Webber, Wormwood, Wurt, occult privacy, flowers, webs, tentacles, catapults, and haunted pieces.
-- Complete the remaining active Jokers with deterministic target commands: Woodie, Wortox, WX78, Maxwell, and Wanda.
+- **Done:** implement the passive, hazard, privacy, insurance, economy, and Heavy Rook families.
+- **Done:** implement Woodie, Wortox, WX78, Maxwell, and Wanda through deterministic authoritative commands.
 - Preserve Black Market’s reusable behavior, all internal IDs, five Joker slots, five-card hand, Luck odds, capture rewards, rarity, reorder/replace/discard behavior, and save compatibility.
 - Add server-side privacy and command validation for every active effect.
 - Add golden fixtures for every Joker, Luck card, reward choice, invalid target, expiry, hazard, save/resume point, bot action, and online private view.
@@ -360,18 +360,22 @@ Work proceeds in two narrow lanes so mechanics continue without mass-producing r
 1. **Done:** preserve the deterministic renderer, semantic-event choreography, four presentation presets, and accepted MIDI score identities.
 2. **Done:** audit and import Cburnett from Wikimedia Commons under BSD-3-Clause with byte verification and packaged provenance.
 3. **Rejected:** the first flat-neon Knight/Pawn vector layers and permanently attached spears.
-4. **Done:** replace them with manually drawn carved-gothic SVG layers, shared plinths, sculpted material, and no idle weapon or aura.
-5. **Done:** put only those classes into the existing deterministic capture fixture.
-6. **In approval:** the capture has anticipation, head articulation, victim reaction, hit-stop, camera impulse, debris, and contact-scheduled class/victim SFX; source-layer remastering remains if review exposes a weak component.
-7. **Now:** approve the title-free still and the Full/Fast/Reduced VFX/Reduced Motion behavior. The current still is `screenshots/carved-gothic-knight-proof.png`; the replacement Full clip is the next review artifact (review files stay outside packaging).
-8. Only after approval, finish the other four classes and propagate the kit to Classic, Crown, and Regicide.
+4. **Rejected:** the manually drawn carved-gothic SVG proof; it still looked generic and clashed with the other four live classes.
+5. **Done:** return to the original's chess-first idea and replace all six live classes with one layered, non-AI glyph family.
+6. **Done:** rebuild Full capture timing around a brief class edit cut, anticipation, afterimage, class trajectory, contact flash, victim recoil, debris, camera impulse, and exact audio contact.
+7. **Done:** redesign the launcher as a cinematic title composition and mode rail instead of a dashboard.
+8. **Done:** layer locally rendered MS Basic percussion/orchestral/brass/bell/string/harp sources into all 55 SFX pools; keep the approved music unchanged.
+9. **Now:** approve the launcher still, board still, capture clip, and SFX montage. Review files stay outside packaging.
+10. Only after approval, propagate this presentation kit to Classic, Crown, and Regicide.
 
 ### Lane B — Classic rules parity
 
 1. **Done:** card gating, private hands, deterministic capture rewards, replacement, Black Market, the four card-engine actives, and the four targeted rites.
 2. **Done:** implement and golden-test Webber webs, Wormwood flowers, and Wurt tentacles as one capture-hazard family.
 3. **Done:** implement Woodie and Wortox as one movement/teleport family, including original check/mate/fork exclusions and exact armed-state resume.
-4. **Next:** implement WX78, Maxwell, and Wanda as one timed-state family.
+4. **Done:** implement WX78, Maxwell, and Wanda as one timed-state family.
+5. **Done:** expose and execute Siege Rook's normal-capture versus push command through the shared protocol.
+6. **Next after the presentation gate:** close remaining possession/tuning and compatibility edge cases.
 5. Finish Heavy Rook and every remaining passive, then run a catalog-to-fixture coverage audit.
 6. Add bot decisions, private online views, invalid-target tests, save/resume at each duration boundary, and tactile UI/SFX only after the rules are stable.
 

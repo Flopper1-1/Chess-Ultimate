@@ -6,6 +6,12 @@ import test from "node:test";
 import { intensityGains, SCORES } from "../src/renderer/scores";
 import { eventContactDelay } from "../src/renderer/audio";
 
+function wavInfo(bytes:Buffer){
+  let offset=12,channels=0,sampleRate=0,bits=0,dataOffset=0,dataSize=0;
+  while(offset+8<=bytes.length){const id=bytes.toString("ascii",offset,offset+4),size=bytes.readUInt32LE(offset+4),body=offset+8;if(id==="fmt "){channels=bytes.readUInt16LE(body+2);sampleRate=bytes.readUInt32LE(body+4);bits=bytes.readUInt16LE(body+14);}if(id==="data"){dataOffset=body;dataSize=size;break;}offset=body+size+(size%2);}
+  return{channels,sampleRate,bits,dataOffset,dataSize};
+}
+
 test("adaptive score definitions cover every finished mode", () => {
   assert.deepEqual(Object.keys(SCORES).sort(), ["battle","crown-run","joker-classic","menu","regicide-eternal"]);
   for (const score of Object.values(SCORES)) {
@@ -47,7 +53,8 @@ test("the production asset manifest excludes rejected art and verifies every aud
   assert.equal(manifest.schemaVersion,2);
   assert.ok(manifest.assets.length>0);
   assert.ok(manifest.assets.every((asset:{path:string})=>asset.path.startsWith("audio/")||asset.path.startsWith("pieces/")));
-  assert.deepEqual(manifest.assets.filter((asset:{status:string})=>asset.status==="production-candidate").map((asset:{path:string})=>asset.path).sort(),["pieces/proof/knight-base.svg","pieces/proof/knight-detail.svg","pieces/proof/knight-head.svg","pieces/proof/pawn-base.svg","pieces/proof/pawn-body.svg","pieces/proof/pawn-head.svg"]);
+  const candidates=manifest.assets.filter((asset:{status:string})=>asset.status==="production-candidate");assert.equal(candidates.length,55);assert.ok(candidates.every((asset:{path:string})=>asset.path.startsWith("audio/sfx/")));
+  assert.equal(manifest.assets.filter((asset:{path:string;status:string})=>asset.path.startsWith("pieces/proof/")&&asset.status==="rejected-reference").length,6);
   assert.ok(manifest.assets.every((asset:{path:string})=>!asset.path.endsWith(".png")));
   assert.ok(manifest.assets.every((asset:{path:string;status:string})=>!asset.path.match(/^audio\/music\/.*\.wav$/)&&asset.status!=="temporary-review-placeholder"));
   assert.equal(manifest.assets.find((asset:{path:string})=>asset.path==="audio/music/menu/the-crown-awaits.ogg")?.status,"production-approved");
@@ -73,18 +80,16 @@ test("piece-class SFX pools are 48 kHz stereo with safe peak headroom", () => {
     for(let index=1;index<=variations;index++){
       const bytes=readFileSync(path.join(directory,`${action}-${piece}-${index}.wav`));
       assert.equal(bytes.toString("ascii",0,4),"RIFF");
-      assert.equal(bytes.readUInt16LE(22),2);
-      assert.equal(bytes.readUInt32LE(24),48_000);
-      let peak=0;for(let offset=44;offset<bytes.length;offset+=2)peak=Math.max(peak,Math.abs(bytes.readInt16LE(offset))/32768);
+      const info=wavInfo(bytes);assert.equal(info.channels,2);assert.equal(info.sampleRate,48_000);assert.ok(info.bits===16||info.bits===24);
+      let peak=0;for(let offset=info.dataOffset;offset<info.dataOffset+info.dataSize;offset+=info.bits/8){const raw=info.bits===16?bytes.readInt16LE(offset):((bytes[offset]!|bytes[offset+1]!<<8|bytes[offset+2]!<<16)&0x800000?((bytes[offset]!|bytes[offset+1]!<<8|bytes[offset+2]!<<16)-0x1000000):(bytes[offset]!|bytes[offset+1]!<<8|bytes[offset+2]!<<16));peak=Math.max(peak,Math.abs(raw)/(info.bits===16?32768:0x800000));}
       assert.ok(peak<=10**(-1/20),`${action}-${piece}-${index} peak ${peak}`);
     }
   }
   for(const name of ["check","checkmate","promotion","explosion","royal","card","ui"]){
     const bytes=readFileSync(path.join(directory,`${name}.wav`));
-    assert.equal(bytes.readUInt16LE(22),2,name);
-    assert.equal(bytes.readUInt32LE(24),48_000,name);
+    const info=wavInfo(bytes);assert.equal(info.channels,2,name);assert.equal(info.sampleRate,48_000,name);
   }
   for(const piece of pieces)for(let variation=1;variation<=2;variation++){
-    const bytes=readFileSync(path.join(directory,`victim-${piece}-${variation}.wav`));assert.equal(bytes.readUInt16LE(22),2);assert.equal(bytes.readUInt32LE(24),48_000);
+    const bytes=readFileSync(path.join(directory,`victim-${piece}-${variation}.wav`)),info=wavInfo(bytes);assert.equal(info.channels,2);assert.equal(info.sampleRate,48_000);
   }
 });
