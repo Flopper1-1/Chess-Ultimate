@@ -7,6 +7,8 @@ contextBridge.exposeInMainWorld("chessUltimate", {
   saveJson: (name: string, value: unknown) => ipcRenderer.invoke("save:write", { name, value }),
   readJson: (name: string) => ipcRenderer.invoke("save:read", name),
   listSaves: () => ipcRenderer.invoke("save:list"),
+  deleteJson:(name:string)=>ipcRenderer.invoke("save:delete",name),
+  exportFile: (suggestedName:string,contents:string,kind:"json"|"pgn"|"txt")=>ipcRenderer.invoke("file:export",{suggestedName,contents,kind}),
   exportLegacy: () => ipcRenderer.invoke("migration:export"),
   importLegacy: () => ipcRenderer.invoke("migration:import"),
   bestMove: (fen: string, chess960: boolean, moveTimeMs: number, skill: number) => ipcRenderer.invoke("analysis:bestmove", { fen, chess960, moveTimeMs, skill }),

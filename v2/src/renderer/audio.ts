@@ -70,6 +70,7 @@ export class AudioDirector {
     const volume = Math.max(0,Math.min(1,value)); this.volumes[bus] = volume;
     const node = this.buses[bus]; if (node && this.context) node.gain.setTargetAtTime(volume,this.context.currentTime,.03);
   }
+  getVolumes():Readonly<Record<AudioBus,number>>{return{...this.volumes};}
 
   playEvents(events: readonly SemanticEvent[],preset:PresentationPreset="full"): void {
     let movedPiece = "p";const contact=eventContactDelay(preset,events.some(({type})=>type==="capture"||type==="explosion"||type==="push"));

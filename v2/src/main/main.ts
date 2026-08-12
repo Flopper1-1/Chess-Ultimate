@@ -188,6 +188,12 @@ function registerIpc(): void {
     try { return (await readdir(saveRoot())).filter((file) => file.endsWith(".json")).map((file) => file.slice(0, -5)); }
     catch (error: any) { if (error?.code === "ENOENT") return []; throw error; }
   });
+  ipcMain.handle("save:delete",async(_event,name:string)=>{const file=savePath(name);for(const candidate of [file,`${file}.bak1`,`${file}.bak2`,`${file}.bak3`])await rm(candidate,{force:true});return true;});
+  ipcMain.handle("file:export",async(_event,payload:{suggestedName?:unknown;contents?:unknown;kind?:unknown})=>{
+    if(!payload||typeof payload.suggestedName!=="string"||!SAVE_NAME.test(payload.suggestedName.replace(/\.(json|pgn|txt)$/i,""))||typeof payload.contents!=="string"||Buffer.byteLength(payload.contents)>MAX_SAVE_BYTES)throw new Error("Invalid export request");
+    const kind=payload.kind==="pgn"?"pgn":payload.kind==="txt"?"txt":"json",selection=await dialog.showSaveDialog(window!,{defaultPath:path.join(app.getPath("documents"),payload.suggestedName),filters:[{name:kind==="pgn"?"Portable Game Notation":kind==="txt"?"Text":"JSON",extensions:[kind]}]});
+    if(selection.canceled||!selection.filePath)return null;await writeFile(selection.filePath,payload.contents,"utf8");return selection.filePath;
+  });
   ipcMain.handle("migration:export", exportLegacy);
   ipcMain.handle("analysis:bestmove",(_event,payload)=>stockfishBestMove(payload));
   ipcMain.handle("migration:import", async () => {

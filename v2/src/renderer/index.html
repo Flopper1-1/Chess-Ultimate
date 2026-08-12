@@ -29,6 +29,8 @@
       <footer class="launcher-footer">
         <button id="importButton" class="text-button">Import v1 data</button>
         <button id="exportButton" class="text-button">Export v1 data</button>
+        <button class="text-button help-button">How to play</button>
+        <button id="achievementsButton" class="text-button">Achievements</button>
         <button class="text-button settings-button">Audio settings</button>
         <span id="versionLabel"></span>
       </footer>
@@ -46,6 +48,7 @@
         <label>Promote to<select id="promotionSelect"><option value="q">Queen</option><option value="r">Rook</option><option value="b">Bishop</option><option value="n">Knight</option></select></label>
         <button id="newGameButton">New game</button>
         <button id="surrenderButton" class="text-button">Surrender</button>
+        <button class="icon-button help-button">Help</button>
         <button class="icon-button settings-button">Audio</button>
       </div>
     </header>
@@ -58,7 +61,7 @@
       <aside class="game-sidebar">
         <section class="status-card"><p class="eyebrow">Court record</p><div id="statusText" class="status-text" role="status"></div><div id="turnBadge" class="turn-badge"></div><div id="clockStrip" class="clock-strip hidden" aria-label="Chess clocks"></div></section>
         <section id="modePanel" class="mode-panel"></section>
-        <section class="moves-card"><div class="panel-heading"><h3>Chronicle</h3><button id="saveButton" class="text-button">Save</button></div><ol id="moveLog" aria-label="Move history"></ol></section>
+        <section class="moves-card"><div class="panel-heading"><h3>Chronicle</h3><span><button id="analyzeButton" class="text-button">Analyze</button><button id="pgnButton" class="text-button">PGN</button><button id="saveButton" class="text-button">Save</button></span></div><p id="analysisText" class="analysis-text" aria-live="polite"></p><ol id="moveLog" aria-label="Move history"></ol></section>
         <section id="chatCard" class="moves-card hidden"><h3>Room chat</h3><ol id="chatLog" aria-label="Plain-text room chat"></ol><form id="chatForm"><label class="sr-only" for="chatInput">Chat message</label><div class="chat-row"><input id="chatInput" maxlength="300" autocomplete="off"><button>Send</button></div></form></section>
       </aside>
     </section>
@@ -79,8 +82,10 @@
   </dialog>
 
   <dialog id="legacyDialog"><form method="dialog"><h2>Legacy Experiment</h2><p id="legacyWarning"></p><menu><button value="cancel" class="text-button">Go back</button><button value="launch" id="legacyLaunch">Launch anyway</button></menu></form></dialog>
-  <dialog id="migrationDialog"><form method="dialog"><h2>Migration report</h2><p>The source export and every unsupported entry remain untouched. This import is keyed by content hash and will not run twice.</p><pre id="migrationReport"></pre><menu><button value="close">Keep archive and close</button></menu></form></dialog>
+  <dialog id="migrationDialog"><form method="dialog"><h2>Migration report</h2><p>The source export and every unsupported entry remain untouched. This import is keyed by content hash and will not run twice.</p><div id="migrationReport" class="migration-report"></div><menu><button value="close">Keep archive and close</button></menu></form></dialog>
   <dialog id="settingsDialog"><form method="dialog"><p class="eyebrow">The sound of the court</p><h2>Audio mixer</h2><label>Master<input data-bus="master" type="range" min="0" max="1" value="0.8" step="0.01"></label><label>Music<input data-bus="music" type="range" min="0" max="1" value="0.7" step="0.01"></label><label>Ambience<input data-bus="ambience" type="range" min="0" max="1" value="0.65" step="0.01"></label><label>Sound effects<input data-bus="sfx" type="range" min="0" max="1" value="0.85" step="0.01"></label><label>Interface<input data-bus="ui" type="range" min="0" max="1" value="0.7" step="0.01"></label><menu><button value="close">Done</button></menu></form></dialog>
+  <dialog id="helpDialog"><form method="dialog"><p class="eyebrow">First audience</p><h2>How to command the court</h2><div id="helpContent"></div><menu><button value="close">Enter the court</button></menu></form></dialog>
+  <dialog id="achievementsDialog"><form method="dialog"><p class="eyebrow">Royal chronicle</p><h2>Achievements</h2><div id="achievementsContent"></div><menu><button value="close">Close</button></menu></form></dialog>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <script src="app.js"></script>
 </body>

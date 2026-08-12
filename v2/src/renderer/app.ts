@@ -8,6 +8,8 @@ import { JOKERS, LUCK_CARDS } from "../core/joker-content";
 import { inspectLegacyExport } from "../shared/migration";
 import { AudioDirector, type AudioBus } from "./audio";
 import { IDLE_DECREES, idleMatchKind } from "../core/idle-content";
+import { exportPgn as serializePgn, sanMove } from "../shared/pgn";
+import { achievementProgress, emptyLedger, updateAchievements, type AchievementLedger } from "../shared/achievements";
 
 const VARIANTS: Array<[VariantId,string]> = [
   ["standard","Standard Chess"],["chess960","Chess960"],["three_check","Three-Check"],["atomic","Atomic"],["king_of_the_hill","King of the Hill"],["fog_of_war","Fog of War"],["antichess","Antichess"],["crazyhouse","Crazyhouse"],["four_player_teams","Four-Player Teams"],["four_player_ffa","Four-Player FFA"],["bughouse","Bughouse"],["chaturaji","Chaturaji"],["setup_chess","Setup Chess"],["petrified","Petrified"],["superchess","Superchess"],
@@ -28,6 +30,7 @@ const elements = {
   onlineFields: document.querySelector<HTMLElement>("#onlineFields")!, serverUrl: document.querySelector<HTMLInputElement>("#serverUrl")!, roomCode: document.querySelector<HTMLInputElement>("#roomCode")!, roomPolicy: document.querySelector<HTMLSelectElement>("#roomPolicy")!,
   modifierFields:document.querySelector<HTMLElement>("#modifierFields")!,modifierChoices:document.querySelector<HTMLElement>("#modifierChoices")!,clockLabel:document.querySelector<HTMLElement>("#clockLabel")!,clock:document.querySelector<HTMLSelectElement>("#clockSelect")!,
   title: document.querySelector<HTMLElement>("#modeTitle")!, subtitle: document.querySelector<HTMLElement>("#modeSubtitle")!, status: document.querySelector<HTMLElement>("#statusText")!, turn: document.querySelector<HTMLElement>("#turnBadge")!,clockStrip:document.querySelector<HTMLElement>("#clockStrip")!, modePanel: document.querySelector<HTMLElement>("#modePanel")!, moveLog: document.querySelector<HTMLOListElement>("#moveLog")!,
+  analyze:document.querySelector<HTMLButtonElement>("#analyzeButton")!,pgn:document.querySelector<HTMLButtonElement>("#pgnButton")!,analysis:document.querySelector<HTMLElement>("#analysisText")!,
   cinematic: document.querySelector<HTMLElement>("#cinematicText")!, motion: document.querySelector<HTMLSelectElement>("#motionSelect")!,promotion:document.querySelector<HTMLSelectElement>("#promotionSelect")!, toast: document.querySelector<HTMLElement>("#toast")!,
   surrender:document.querySelector<HTMLButtonElement>("#surrenderButton")!,
   legacyDialog: document.querySelector<HTMLDialogElement>("#legacyDialog")!, legacyWarning: document.querySelector<HTMLElement>("#legacyWarning")!, legacyLaunch: document.querySelector<HTMLButtonElement>("#legacyLaunch")!,
@@ -41,6 +44,8 @@ let onlineRoom: OnlineRoom | null = null, remoteView: SessionView | null = null;
 let idleBusy=false;
 let parallelBusy=false;
 let pendingDrop:"p"|"n"|"b"|"r"|"q"|null=null;
+let migrationArchive:{hash:string;source:unknown;report:unknown}|null=null;
+let achievementLedger:AchievementLedger=emptyLedger();
 interface WorkerReply{id:string;command?:GameCommand|null;result?:StepResult|null;snapshot?:SaveV2|null;}
 interface WorkerRequest{snapshot:SaveV2;actor?:ActorId;operation:"bot"|"idle-parallel";}
 const botWorker=new Worker("bot-worker.js"),botRequests=new Map<string,(reply:WorkerReply)=>void>();
@@ -61,8 +66,10 @@ new Phaser.Game({ type: Phaser.AUTO, width: 800, height: 800, parent: "phaserRoo
 boardScene.bind((from,to) => from?submitMove(from,to):submitDrop(to));
 window.addEventListener("pointerdown",()=>void audioDirector.unlock(),{once:true});
 document.addEventListener("click",()=>audioDirector.ui());
-for(const control of document.querySelectorAll<HTMLInputElement>("[data-bus]"))control.addEventListener("input",()=>audioDirector.setVolume(control.dataset.bus as AudioBus,Number(control.value)));
+for(const control of document.querySelectorAll<HTMLInputElement>("[data-bus]"))control.addEventListener("input",()=>{audioDirector.setVolume(control.dataset.bus as AudioBus,Number(control.value));void savePreferences();});
 for(const trigger of document.querySelectorAll(".settings-button"))trigger.addEventListener("click",()=>document.querySelector<HTMLDialogElement>("#settingsDialog")!.showModal());
+for(const trigger of document.querySelectorAll(".help-button"))trigger.addEventListener("click",showHelp);
+document.querySelector("#achievementsButton")!.addEventListener("click",showAchievements);
 
 function button(label: string, onClick: () => void): HTMLButtonElement { const value=document.createElement("button");value.type="button";value.textContent=label;value.addEventListener("click",onClick);return value; }
 function editionCard(edition: EditionDefinition): HTMLElement {
@@ -97,11 +104,14 @@ document.querySelector("#backButton")!.addEventListener("click",showLauncher);
 document.querySelector("#newGameButton")!.addEventListener("click",()=>openSetup(requestedMode));
 elements.surrender.addEventListener("click",()=>{if(!window.confirm("Surrender this match? This result cannot be undone."))return;if(!onlineRoom)settleClock();const visible=remoteView??session?.view("public");if(!visible)return;if(onlineRoom&&remoteView)onlineRoom.command(remoteView.sequence,{type:"surrender"});else if(session){const result=session.submit(viewer,crypto.randomUUID(),visible.sequence,{type:"surrender"});if(result.accepted){refresh(result.events);void save(false);}else toast("This seat cannot surrender.");}});
 document.querySelector("#saveButton")!.addEventListener("click",()=>void save());
+elements.analyze.addEventListener("click",()=>void analyzePosition());elements.pgn.addEventListener("click",()=>void exportPgn());
 document.querySelector("#importButton")!.addEventListener("click",()=>void importLegacy());
 document.querySelector("#exportButton")!.addEventListener("click",()=>void exportLegacy());
 elements.motion.addEventListener("change",()=>boardScene.setMotion(elements.motion.value as any));
+elements.motion.addEventListener("change",()=>void savePreferences());
 elements.chatForm.addEventListener("submit",(event)=>{event.preventDefault();const text=elements.chatInput.value.trim();if(text&&onlineRoom){onlineRoom.chat(text);elements.chatInput.value="";}});
 void window.chessUltimate?.appVersion().then((version)=>{document.querySelector("#versionLabel")!.textContent=`v${version}`;});
+void loadPreferences();void loadAchievements();
 
 function startMode(mode: ModeId): void {
   clearLoops();requestedMode=mode;opponent=elements.opponent.value;viewer="white";log=[];elements.surrender.classList.toggle("hidden",mode!=="battle"&&mode!=="joker-classic");
@@ -111,6 +121,7 @@ function startMode(mode: ModeId): void {
   const clock=selectedClock();if(opponent==="online"&&(mode==="battle"||mode==="joker-classic")){void startOnline(mode,variant,modifiers,clock);return;}
   if(mode==="crown-run"||mode==="regicide-eternal")opponent="bot";
   session=openSession({mode,variant,modifiers,seed:crypto.getRandomValues(new Uint32Array(1))[0],clock:mode==="battle"||mode==="joker-classic"?clock:undefined,modeOptions:{house:elements.house.value,doctrine:elements.doctrine.value}});
+  recordAchievements([],true);
   if(session.view("public").boardSize===14)viewer="blue";
   void audioDirector.setMode(mode);
   elements.launcher.classList.add("hidden");elements.game.classList.remove("hidden");elements.game.dataset.mode=mode;refresh([]);void save(false);startClockLoop();
@@ -129,9 +140,9 @@ function submitMove(from:string,to:string): void {
   if(!onlineRoom)settleClock();
   const visible=remoteView??session?.view(viewer),special=visible?.legalMoves.some((move)=>move.from===from&&move.to===to&&move.special==="push")?"push" as const:undefined;
   const promotion=elements.promotion.value as "q"|"r"|"b"|"n";if(onlineRoom&&remoteView){onlineRoom.command(remoteView.sequence,{type:"move",from,to,promotion,special});return;}
-  if(!session)return;const actor:ActorId=viewer,view=session.view(actor);const command={type:"move" as const,from,to,promotion,special};
+  if(!session)return;const actor:ActorId=viewer,view=session.view(actor),before=view;const command={type:"move" as const,from,to,promotion,special};
   const result=session.submit(actor,crypto.randomUUID(),view.sequence,command);
-  if(!result.accepted){toast(result.error??"Move rejected");return;}log.push(`${from}–${to}`);advanceLocalViewer(actor);refresh(result.events);if(!resolveMaxwellPossession()){void save(false);scheduleBot();}
+  if(!result.accepted){toast(result.error??"Move rejected");return;}log.push(sanMove(before,command,result.events));advanceLocalViewer(actor);refresh(result.events);if(!resolveMaxwellPossession()){void save(false);scheduleBot();}
 }
 function submitDrop(to:string):void{
   if(!pendingDrop)return;const command={type:"drop" as const,piece:pendingDrop,to};
@@ -155,25 +166,30 @@ function resolveMaxwellPossession():boolean{
 function scheduleBot(): void {
   if(!session||opponent!=="bot"||session.view("public").status==="complete")return;
   const actor=activeActors(session).find((candidate)=>candidate!==viewer);if(!actor)return;
-  botTimer=window.setTimeout(async()=>{if(!session)return;const source=session,command=await requestBot(source.snapshot(),actor);if(!session||session!==source||!command)return;settleClock();const view=session.view("public");if(view.status==="complete")return;const result=session.submit(actor,crypto.randomUUID(),view.sequence,command);if(result.accepted){log.push(command.type==="move"?`${command.from}–${command.to}`:command.type==="drop"?`${command.piece}@${command.to}`:"AI command");refresh(result.events);void save(false);scheduleBot();}},350);
+  botTimer=window.setTimeout(async()=>{if(!session)return;const source=session,command=await requestBot(source.snapshot(),actor);if(!session||session!==source||!command)return;settleClock();const view=session.view(actor);if(view.status==="complete")return;const result=session.submit(actor,crypto.randomUUID(),view.sequence,command);if(result.accepted){log.push(sanMove(view,command,result.events));refresh(result.events);void save(false);scheduleBot();}},350);
 }
 
 async function idleStep(): Promise<void> {
-  if(idleBusy||!session||requestedMode!=="regicide-eternal")return;idleBusy=true;const view=session.view("public");
+  if(idleBusy||!session||requestedMode!=="regicide-eternal")return;idleBusy=true;const publicView=session.view("public");
+  let view=publicView;
   if(view.status==="complete"){
     const state=view.modeState as any;if(state.seasonMatch>10){idleBusy=false;return;}
     const next=session.submit("system",crypto.randomUUID(),view.sequence,{type:"idle-next-match"});if(next.accepted){log=[];refresh(next.events);void save(false);}idleBusy=false;return;
   }
-  const actor=actorForTurn(view.turn),command=await requestBot(session.snapshot(),actor);if(!session||session.view("public").sequence!==view.sequence||!command){idleBusy=false;return;}
-  const result=session.submit(actor,crypto.randomUUID(),view.sequence,command);if(result.accepted){log.push(command.type==="move"?`${command.from}–${command.to}`:command.type==="drop"?`${command.piece}@${command.to}`:"Court decree");refresh(result.events);void save(false);}idleBusy=false;
+  const actor=actorForTurn(view.turn);view=session.view(actor);const command=await requestBot(session.snapshot(),actor);if(!session||session.view("public").sequence!==view.sequence||!command){idleBusy=false;return;}
+  const result=session.submit(actor,crypto.randomUUID(),view.sequence,command);if(result.accepted){log.push(sanMove(view,command,result.events));refresh(result.events);void save(false);}idleBusy=false;
 }
 
 function refresh(events: SemanticEvent[]): void {
   const view=session?.view(viewer)??remoteView;if(!view)return;if(view.mode==="crown-run"){elements.game.dataset.house=String((view.modeState as any).house??"iron");elements.game.dataset.crownPhase=String((view.modeState as any).decree?"boss":(view.modeState as any).phase??"battle");}else{delete elements.game.dataset.house;delete elements.game.dataset.crownPhase;}if(view.mode==="regicide-eternal")elements.game.dataset.idlePhase=idleMatchKind(Number((view.modeState as any).seasonMatch)).toLowerCase().replaceAll(" ","-");else delete elements.game.dataset.idlePhase;void boardScene.play(events,view);const sideName=turnName(view);elements.status.textContent=view.result??`${sideName} court to move.`;elements.turn.textContent=view.status==="complete"?"The chronicle is sealed":`${sideName} to move`;
   const pendingClassic=view.mode==="joker-classic"&&Object.values((view.modeState as any).pendingRewards??{}).some(Boolean);
   const crownBoss=view.mode==="crown-run"&&Boolean((view.modeState as any).decree),idleMatch=view.mode==="regicide-eternal"?Number((view.modeState as any).seasonMatch):0,intensity=view.status==="complete"?0:events.some(({type})=>type==="check"||type==="game-over")||crownBoss||idleMatch===10?1:events.some(({type})=>type==="joker")?0.9:idleMatch>=8?0.68:pendingClassic?0.62:events.some(({type})=>type==="capture")?0.45:0.2;
-  elements.moveLog.replaceChildren(...log.map((move)=>{const item=document.createElement("li");item.textContent=move;return item;}));renderClocks(view);renderModePanel(view);playCinematics(events);audioDirector.playEvents(events,elements.motion.value as "full"|"fast"|"low-vfx"|"reduced");audioDirector.setIntensity(intensity);
+  const analysisCompatible=view.mode==="battle"&&view.boardSize===8&&[view.variant,...view.modifiers].every(rule=>rule==="standard"||rule==="chess960");elements.analyze.classList.toggle("hidden",!analysisCompatible);elements.pgn.classList.toggle("hidden",!analysisCompatible);elements.moveLog.replaceChildren(...log.map((move)=>{const item=document.createElement("li");item.textContent=move;return item;}));renderClocks(view);renderModePanel(view);playCinematics(events);audioDirector.playEvents(events,elements.motion.value as "full"|"fast"|"low-vfx"|"reduced");audioDirector.setIntensity(intensity);
+  recordAchievements(events);
 }
+
+async function analyzePosition():Promise<void>{const active=session,view=active?.view("public");if(!active||!view)return;const fen=sessionFen(active);if(!fen){elements.analysis.textContent="Analysis is unavailable for this ruleset.";return;}elements.analysis.textContent="The engine is considering the court…";const move=await window.chessUltimate.bestMove(fen,view.variant==="chess960"||view.modifiers.includes("chess960"),900,18);elements.analysis.textContent=move?`Stockfish recommends ${move.slice(0,2)} → ${move.slice(2,4)}${move[4]?` = ${move[4].toUpperCase()}`:""}.`:"Analysis could not be completed.";}
+async function exportPgn():Promise<void>{const view=session?.view("public")??remoteView;if(!view||view.mode!=="battle")return;const path=await window.chessUltimate.exportFile(`chess-ultimate-${Date.now()}.pgn`,serializePgn(view,log),"pgn");if(path)toast("PGN exported.");}
 
 function renderClocks(view:SessionView):void{const order:ActorId[]=["white","black","blue","green","red","yellow"],timed=order.filter((actor)=>view.clocks[actor]!==null&&view.clocks[actor]!==undefined);elements.clockStrip.classList.toggle("hidden",!timed.length);elements.clockStrip.replaceChildren(...timed.map((actor)=>{const remaining=view.clocks[actor]!,seconds=Math.ceil(remaining/1000),box=document.createElement("span"),time=document.createElement("strong");box.classList.toggle("active",view.boardSize===14?actor===actorForTurn(view.turn,true):(actor==="white"&&view.turn==="w")||(actor==="black"&&view.turn==="b"));box.classList.toggle("danger",remaining<=10_000);time.textContent=`${Math.floor(seconds/60)}:${String(seconds%60).padStart(2,"0")}`;box.append(time,document.createTextNode(actor));return box;}));}
 
@@ -269,9 +285,18 @@ async function importLegacy():Promise<void>{
     await window.chessUltimate.saveJson(`migration-v1-${inspected.report.hash}`,inspected.export);
     await window.chessUltimate.saveJson(`migration-report-${inspected.report.hash}`,inspected.report);
     ledger.hashes.push(inspected.report.hash);await window.chessUltimate.saveJson("migration-ledger",ledger);
-    elements.migrationReport.textContent=JSON.stringify(inspected.report,null,2);elements.migrationDialog.showModal();
+    migrationArchive={hash:inspected.report.hash,source:inspected.export,report:inspected.report};renderMigrationReport();elements.migrationDialog.showModal();
   }catch(error){toast(error instanceof Error?error.message:"Migration import failed");}
 }
 async function exportLegacy():Promise<void>{const path=await window.chessUltimate?.exportLegacy();if(path)toast("Legacy data exported.");}
+function renderMigrationReport():void{if(!migrationArchive)return;const report=migrationArchive.report as any,summary=document.createElement("p"),lists=document.createElement("div"),actions=document.createElement("div");summary.textContent=`${report.imported.length} imported · ${report.legacyOnly.length} legacy-only · ${report.unsupported.length} unsupported · ${report.malformed.length} malformed · ${report.achievementCount} achievements`;for(const [title,entries] of [["Malformed",report.malformed.map((entry:any)=>`${entry.key}: ${entry.reason}`)],["Unsupported",report.unsupported],["Legacy only",report.legacyOnly]] as const){if(!entries.length)continue;const heading=document.createElement("h3"),list=document.createElement("ul");heading.textContent=title;for(const text of entries){const item=document.createElement("li");item.textContent=text;list.append(item);}lists.append(heading,list);}actions.className="migration-actions";actions.append(button("Export archived source",()=>void exportMigration("source")),button("Export report",()=>void exportMigration("report")),button("Delete imported archive",()=>void deleteMigrationArchive()));elements.migrationReport.replaceChildren(summary,lists,actions);}
+async function exportMigration(kind:"source"|"report"):Promise<void>{if(!migrationArchive)return;const value=kind==="source"?migrationArchive.source:migrationArchive.report,path=await window.chessUltimate.exportFile(`migration-${kind}-${migrationArchive.hash}.json`,JSON.stringify(value,null,2),"json");if(path)toast(`${kind==="source"?"Archive":"Report"} exported.`);}
+async function deleteMigrationArchive():Promise<void>{if(!migrationArchive||!window.confirm("Delete the imported v2 archive and report? Your original v1 export is not changed."))return;await Promise.all([window.chessUltimate.deleteJson(`migration-v1-${migrationArchive.hash}`),window.chessUltimate.deleteJson(`migration-report-${migrationArchive.hash}`)]);toast("Imported archive deleted. Original v1 data was not changed.");elements.migrationDialog.close();migrationArchive=null;}
+function showHelp():void{const mode=requestedMode,copy:Record<ModeId,string>={battle:"Choose a variant, then play legal chess. Standard and Chess960 can be analyzed and exported as PGN.","joker-classic":"Your five movement cards gate which piece classes can move. Captures reveal Joker or Luck rewards.","crown-run":"Win two Trials, choose deterministic rewards, shop with Favor, then defeat each Court's King.","regicide-eternal":"Watched games play legal chess automatically. Invest Souls, run Parallel Courts, choose a season Decree, and Ascend."},content=document.querySelector<HTMLElement>("#helpContent")!;content.replaceChildren();const rules=document.createElement("p"),controls=document.createElement("p");rules.textContent=copy[mode];controls.textContent="Board controls: focus the board, use Arrow keys to move the cursor, Enter or Space to select and move. Tab reaches every menu and action. Reduced Motion removes shake, hit-stop, parallax, rapid zooms, and large flashes.";content.append(rules,controls);document.querySelector<HTMLDialogElement>("#helpDialog")!.showModal();}
+async function loadPreferences():Promise<void>{const saved=await window.chessUltimate.readJson<{motion?:string;volumes?:Partial<Record<AudioBus,number>>}>("preferences");if(!saved){await savePreferences();return;}if(["full","fast","low-vfx","reduced"].includes(saved.motion??"")){elements.motion.value=saved.motion!;boardScene.setMotion(saved.motion as any);}for(const control of document.querySelectorAll<HTMLInputElement>("[data-bus]")){const value=saved.volumes?.[control.dataset.bus as AudioBus];if(typeof value==="number"){control.value=String(value);audioDirector.setVolume(control.dataset.bus as AudioBus,value);}}}
+async function savePreferences():Promise<void>{await window.chessUltimate.saveJson("preferences",{motion:elements.motion.value,volumes:audioDirector.getVolumes()});}
+async function loadAchievements():Promise<void>{achievementLedger=await window.chessUltimate.readJson<AchievementLedger>("achievements-v2")??emptyLedger();}
+function recordAchievements(events:readonly SemanticEvent[],started=false):void{const unlocked=updateAchievements(achievementLedger,requestedMode,events,started);if(unlocked.length){void window.chessUltimate.saveJson("achievements-v2",achievementLedger);toast(`Achievement unlocked: ${achievementProgress(achievementLedger).find(item=>item.id===unlocked[0])?.name??unlocked[0]}`);}}
+function showAchievements():void{const content=document.querySelector<HTMLElement>("#achievementsContent")!,summary=document.createElement("p"),list=document.createElement("div");summary.textContent=`${Object.keys(achievementLedger.unlocked).length}/${achievementProgress(achievementLedger).length} unlocked · ${achievementLedger.stats.moves} moves · ${achievementLedger.stats.captures} captures`;list.className="achievement-list";for(const item of achievementProgress(achievementLedger)){const card=document.createElement("article"),title=document.createElement("b"),copy=document.createElement("small");title.textContent=`${item.unlockedAt?"◆":"◇"} ${item.name}`;copy.textContent=item.unlockedAt?`${item.description} · ${item.unlockedAt}`:item.description;card.append(title,copy);list.append(card);}content.replaceChildren(summary,list);document.querySelector<HTMLDialogElement>("#achievementsDialog")!.showModal();}
 function warnLegacy(edition:EditionDefinition):void{pendingLegacy=edition.id;elements.legacyDialog.showModal();}
 elements.legacyDialog.addEventListener("close",()=>{if(elements.legacyDialog.returnValue==="launch"&&pendingLegacy)void window.chessUltimate?.openLegacy(pendingLegacy);pendingLegacy=null;});
