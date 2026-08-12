@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { activeActors, chooseBotCommand, openSession, sessionFen, squareOf, VARIANT_MODIFIERS, type GameSession, type PieceType } from "../src/core/session";
+import { IDLE_DECREES, idleMatchKind, idleUnlocks } from "../src/core/idle-content";
 
 const viewerFor=(session:GameSession):"white"|"black"=>session.view("public").turn==="w"?"white":"black";
 function stateHash(value:unknown):string{const text=JSON.stringify(value);let hash=2166136261;for(let index=0;index<text.length;index++){hash^=text.charCodeAt(index);hash=Math.imul(hash,16777619);}return(hash>>>0).toString(16).padStart(8,"0");}
@@ -166,7 +167,7 @@ test("idle offline progress is capped, idempotent, and rejects clock rollback", 
 });
 
 test("idle dynasty advances to another legal match", () => {
-  const session = openSession({ mode: "regicide-eternal", seed: 5 });
+  const session = openSession({ mode: "regicide-eternal", seed: 5,initialFen:"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1" });
   for (const [actor, from, to] of [["white","f2","f3"],["black","e7","e5"],["white","g2","g4"],["black","d8","h4"]] as const) {
     const result = session.submit(actor, crypto.randomUUID(), session.view("public").sequence, { type: "move", from, to });
     assert.equal(result.accepted, true);
@@ -175,10 +176,33 @@ test("idle dynasty advances to another legal match", () => {
   const next = session.submit("system", crypto.randomUUID(), session.view("public").sequence, { type: "idle-next-match" });
   assert.equal(next.accepted, true);
   assert.equal(session.view("public").status, "active");
-  assert.equal(session.view("white").legalMoves.length, 20);
+  assert.ok(session.view("white").legalMoves.length > 0);
 });
 
 test("idle Parallel Court resolves deterministic legal play through the session seam",()=>{
   const make=()=>altered(openSession({mode:"regicide-eternal",seed:44,modeOptions:{doctrine:"aggressive"}}),state=>{state.modeState.upgrades.parallel=1;});const first=make(),second=make(),one=first.submit("system","parallel",0,{type:"idle-parallel"}),two=second.submit("system","parallel",0,{type:"idle-parallel"});
   assert.equal(one.accepted,true);assert.deepEqual(one.events,two.events);const event=one.events.find((candidate)=>candidate.type==="parallel");assert.ok(event&&event.moves>0&&event.moves<=800);assert.equal((first.view("white").modeState as any).parallelSummary.completed,1);assert.ok((first.view("white").modeState as any).souls>0);assert.deepEqual(openSession(first.snapshot()).view("white"),first.view("white"));
+});
+
+test("idle season has seven League, two Rival, and one Throne match",()=>{
+  assert.deepEqual(Array.from({length:10},(_,index)=>idleMatchKind(index+1)),["League Match","League Match","League Match","League Match","League Match","League Match","League Match","Rival House","Rival House","Throne Match"]);
+  assert.equal(IDLE_DECREES.length,3);assert.ok(idleUnlocks(6).includes("doctrine-chaotic"));
+});
+
+test("idle Throne completion requires a Decree before one idempotent Ascension",()=>{
+  let session=altered(openSession({mode:"regicide-eternal",seed:52,modeOptions:{doctrine:"positional"}}),state=>{
+    state.modeState.seasonMatch=10;state.modeState.souls=2500;state.modeState.upgrades={library:2,treasury:1,hourglass:3,parallel:1};state.board=(openSession({mode:"battle",initialFen:"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"}).snapshot() as any).state.board;
+  });
+  for(const [actor,from,to] of [["white","f2","f3"],["black","e7","e5"],["white","g2","g4"],["black","d8","h4"]] as const)assert.equal(session.submit(actor,crypto.randomUUID(),session.view("public").sequence,{type:"move",from,to}).accepted,true);
+  let state=session.view("white").modeState as any;assert.equal(state.seasonMatch,11);assert.equal(state.phase,"decree");assert.deepEqual(state.decreeOffers,IDLE_DECREES.map(({id})=>id));assert.equal(state.seasonRecord.throne,1);assert.equal(state.seasonRecord.losses,1);
+  assert.equal(session.submit("white","early",session.view("public").sequence,{type:"idle-ascend"}).accepted,false);
+  let result=session.submit("white","decree",session.view("public").sequence,{type:"idle-decree",decreeId:"decree-hourglass"});assert.equal(result.accepted,true);assert.ok(result.events.some(event=>event.type==="idle-decree"));
+  const restored=openSession(session.snapshot());assert.deepEqual(restored.view("white"),session.view("white"));session=restored;result=session.submit("white","ascend",session.view("public").sequence,{type:"idle-ascend"});assert.equal(result.accepted,true);
+  state=session.view("white").modeState as any;assert.equal(state.season,2);assert.equal(state.seasonMatch,1);assert.equal(state.phase,"match");assert.equal(state.ascensions,1);assert.equal(state.crowns,2);assert.equal(state.upgrades.hourglass,1);assert.equal(state.upgrades.library,0);assert.equal(state.lastDecree,"decree-hourglass");assert.ok(state.souls>=50);
+  assert.equal(session.submit("white","duplicate",session.view("public").sequence,{type:"idle-ascend"}).accepted,false);
+});
+
+test("idle Parallel Court level resolves that many legal courts deterministically",()=>{
+  const make=()=>altered(openSession({mode:"regicide-eternal",seed:91,modeOptions:{doctrine:"chaotic"}}),state=>{state.modeState.upgrades.parallel=3;});const first=make(),second=make(),one=first.submit("system","parallel-three",0,{type:"idle-parallel"}),two=second.submit("system","parallel-three",0,{type:"idle-parallel"});
+  assert.equal(one.accepted,true);assert.deepEqual(one.events,two.events);assert.equal((first.view("white").modeState as any).parallelSummary.completed,3);const event=one.events.find(candidate=>candidate.type==="parallel");assert.ok(event&&event.moves>2);
 });

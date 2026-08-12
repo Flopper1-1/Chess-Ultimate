@@ -1,5 +1,5 @@
 import Phaser from "phaser";
-import { activeActors, actorForTurn, openSession, sessionFen, VARIANT_MODIFIERS, type ActorId, type ClockSpec, type GameCommand, type GameSession, type SaveV2, type SemanticEvent, type SessionView, type VariantId } from "../core/session";
+import { activeActors, actorForTurn, openSession, sessionFen, VARIANT_MODIFIERS, type ActorId, type ClockSpec, type GameCommand, type GameSession, type SaveV2, type SemanticEvent, type SessionView, type StepResult, type VariantId } from "../core/session";
 import { EDITIONS, FINISHED_EDITIONS, LEGACY_EDITIONS, LEGACY_WARNING, type EditionDefinition, type ModeId } from "../shared/modes";
 import { BoardScene } from "./board-scene";
 import { OnlineRoom } from "./online";
@@ -7,6 +7,7 @@ import { CROWN_RELICS, CROWN_TACTICS, ROYAL_DECREES, crownShopCost } from "../co
 import { JOKERS, LUCK_CARDS } from "../core/joker-content";
 import { inspectLegacyExport } from "../shared/migration";
 import { AudioDirector, type AudioBus } from "./audio";
+import { IDLE_DECREES, idleMatchKind } from "../core/idle-content";
 
 const VARIANTS: Array<[VariantId,string]> = [
   ["standard","Standard Chess"],["chess960","Chess960"],["three_check","Three-Check"],["atomic","Atomic"],["king_of_the_hill","King of the Hill"],["fog_of_war","Fog of War"],["antichess","Antichess"],["crazyhouse","Crazyhouse"],["four_player_teams","Four-Player Teams"],["four_player_ffa","Four-Player FFA"],["bughouse","Bughouse"],["chaturaji","Chaturaji"],["setup_chess","Setup Chess"],["petrified","Petrified"],["superchess","Superchess"],
@@ -38,9 +39,13 @@ let requestedMode: ModeId = "battle", pendingLegacy: string | null = null, sessi
 let viewer: ActorId = "white", opponent = "bot", log: string[] = [], botTimer: number | null = null, idleTimer: number | null = null,clockTimer:number|null=null,clockLastAt=0;
 let onlineRoom: OnlineRoom | null = null, remoteView: SessionView | null = null;
 let idleBusy=false;
+let parallelBusy=false;
 let pendingDrop:"p"|"n"|"b"|"r"|"q"|null=null;
-const botWorker=new Worker("bot-worker.js"),botRequests=new Map<string,(command:GameCommand|null)=>void>();
-botWorker.addEventListener("message",(event:MessageEvent<{id:string;command:GameCommand|null}>)=>{botRequests.get(event.data.id)?.(event.data.command);botRequests.delete(event.data.id);});
+interface WorkerReply{id:string;command?:GameCommand|null;result?:StepResult|null;snapshot?:SaveV2|null;}
+interface WorkerRequest{snapshot:SaveV2;actor?:ActorId;operation:"bot"|"idle-parallel";}
+const botWorker=new Worker("bot-worker.js"),botRequests=new Map<string,(reply:WorkerReply)=>void>();
+botWorker.addEventListener("message",(event:MessageEvent<WorkerReply>)=>{botRequests.get(event.data.id)?.(event.data);botRequests.delete(event.data.id);});
+function requestWorker(message:WorkerRequest):Promise<WorkerReply>{const id=crypto.randomUUID();return new Promise(resolve=>{botRequests.set(id,resolve);botWorker.postMessage({...message,id});});}
 async function requestBot(snapshot:SaveV2,actor:ActorId):Promise<GameCommand|null>{
   const candidate=openSession(snapshot),view=candidate.view(actor),fen=sessionFen(candidate);
   const chess960=view.variant==="chess960"||view.modifiers.includes("chess960"),stockfish=[view.variant,...view.modifiers].every((rule)=>rule==="standard"||rule==="chess960");
@@ -48,7 +53,7 @@ async function requestBot(snapshot:SaveV2,actor:ActorId):Promise<GameCommand|nul
     const uci=await window.chessUltimate.bestMove(fen,chess960,350,12),match=uci&&/^([a-h][1-8])([a-h][1-8])([qrbn])?$/.exec(uci);
     if(match&&view.legalMoves.some((move)=>move.from===match[1]&&move.to===match[2]&&(!move.promotion||move.promotion===(match[3]??"q"))))return{type:"move",from:match[1]!,to:match[2]!,promotion:(match[3] as "q"|"r"|"b"|"n")??"q"};
   }
-  const id=crypto.randomUUID();return new Promise((resolve)=>{botRequests.set(id,resolve);botWorker.postMessage({id,snapshot,actor});});
+  return (await requestWorker({snapshot,actor,operation:"bot"})).command??null;
 }
 const boardScene = new BoardScene();
 const audioDirector = new AudioDirector();
@@ -109,11 +114,12 @@ function startMode(mode: ModeId): void {
   if(session.view("public").boardSize===14)viewer="blue";
   void audioDirector.setMode(mode);
   elements.launcher.classList.add("hidden");elements.game.classList.remove("hidden");elements.game.dataset.mode=mode;refresh([]);void save(false);startClockLoop();
-  if(mode==="regicide-eternal") idleTimer=window.setInterval(idleStep,700);
+  if(mode==="regicide-eternal") startIdleLoop();
 }
 
 function showLauncher(): void { clearLoops();elements.game.classList.add("hidden");elements.launcher.classList.remove("hidden");void audioDirector.setMode("menu"); }
 function clearLoops(): void { if(botTimer)clearTimeout(botTimer);if(idleTimer)clearInterval(idleTimer);if(clockTimer)clearInterval(clockTimer);botTimer=idleTimer=clockTimer=null;clockLastAt=0;idleBusy=false;onlineRoom?.close();onlineRoom=null;remoteView=null;elements.chatCard.classList.add("hidden");elements.chatLog.replaceChildren(); }
+function startIdleLoop():void{if(idleTimer)clearInterval(idleTimer);const level=Number(session?.view("public").modeState.upgrades?.hourglass??0);idleTimer=window.setInterval(idleStep,Math.max(180,700-level*24));}
 
 function selectedClock():ClockSpec{const [initial,increment]=elements.clock.value.split(":").map(Number);return{initialMs:initial||null,incrementMs:increment||0};}
 function startClockLoop():void{if(clockTimer)clearInterval(clockTimer);clockTimer=null;if(!session||onlineRoom||!Object.values(session.view("public").clocks).some((value)=>value!==null))return;clockLastAt=Date.now();clockTimer=window.setInterval(settleClock,1000);}
@@ -199,7 +205,8 @@ function renderModePanel(view:SessionView):void {
     const state=view.modeState as any,summary=state.parallelSummary??{};elements.modePanel.append(stats([["Doctrine",state.doctrine],[idleMatchKind(state.seasonMatch),`${Math.min(state.seasonMatch,10)}/10`],["Souls",state.souls],["Crowns",state.crowns],["Ascensions",state.ascensions],["Offline Souls",state.offlineAward??0]]));
     const trees=document.createElement("div");trees.className="idle-upgrades";for(const tree of ["library","treasury","hourglass","parallel"] as const){const level=state.upgrades[tree],cost=50*(level+1)*(level+1),card=document.createElement("article"),title=document.createElement("b"),copy=document.createElement("small"),buy=button(`${cost} Souls`,()=>upgradeIdle(tree));title.textContent=`${idleTreeName(tree)} · ${level}`;copy.textContent=idleTreeDescription(tree);buy.disabled=state.souls<cost||(tree==="parallel"?level>=3:level>=20);card.append(title,copy,buy);trees.append(card);}elements.modePanel.append(trees);
     if(state.upgrades.parallel>0){elements.modePanel.append(stats([["Parallel courts",summary.completed??0],["Last result",summary.lastResult??"Awaiting decree"],["Legal plies",summary.lastMoves??0]]),button("Resolve a Parallel Court",parallelIdle));}
-    if(state.seasonMatch>10&&view.status==="complete"){const ascend=button("Ascend the throne",ascendIdle);elements.modePanel.append(ascend);}
+    if(state.phase==="decree"){const title=document.createElement("p"),offers=document.createElement("div");title.textContent="Choose the next season's Decree:";offers.className="crown-offers";for(const id of state.decreeOffers){const decree=IDLE_DECREES.find(item=>item.id===id);if(decree)offers.append(occultCard(decree.name,decree.description,"rare","D"),button(`Choose ${decree.name}`,()=>chooseIdleDecree(id)));}elements.modePanel.append(title,offers);}
+    if(state.phase==="ascension"&&view.status==="complete"){const decree=IDLE_DECREES.find(({id})=>id===state.selectedDecree);if(decree){const text=document.createElement("p");text.className="decree";text.textContent=`Chosen: ${decree.name} — ${decree.description}`;elements.modePanel.append(text);}elements.modePanel.append(button("Ascend the throne",ascendIdle));}
   }else{elements.modePanel.append(stats([["Variant",view.variant.replaceAll("_"," ")],["Sequence",view.sequence],["Checks",`${view.checksGiven.w} / ${view.checksGiven.b}`]]));if(view.variant==="bughouse")elements.modePanel.append(bughouseCompanion(view));}
   const reserveColor=viewer==="white"||viewer==="red"?"w":"b",reserve=view.reserves[reserveColor];for(const piece of ["p","n","b","r","q"] as const)if(reserve[piece]>0)elements.modePanel.append(button(`Deploy ${piece.toUpperCase()} · ${reserve[piece]}`,()=>{pendingDrop=piece;toast(`Choose an empty square for ${piece.toUpperCase()}.`);}));
   const identity=onlineRoom?.details();if(identity)elements.modePanel.append(stats([["Room",identity.room],["Seat",identity.actor]]));
@@ -211,10 +218,16 @@ function occultCard(name:string,description:string,rarity:string,sigil:string):H
 function classicRiteControls(id:string,view:SessionView,color:"w"|"b",blocked:boolean):HTMLElement{const wrap=document.createElement("div"),target=document.createElement("select"),promotion=document.createElement("select"),invoke=button("Invoke rite",()=>classicCommand({type:"classic-joker",jokerId:id,target:target.value,piece:id==="wigfrid"?promotion.value as "n"|"b"|"r":undefined}));wrap.className="rite-controls";target.setAttribute("aria-label","Rite target");for(const [index,piece] of view.board.entries()){const own=piece&&piece.length===1&&(piece===piece.toUpperCase())===(color==="w"),type=piece?.toLowerCase(),eligible=id==="winona"?!piece:id==="wigfrid"?own&&type==="p":id==="warly"?own&&type!=="k":own;if(!eligible)continue;const square=`${"abcdefgh"[index%8]}${8-Math.floor(index/8)}`,option=document.createElement("option");option.value=square;option.textContent=`${square}${piece?` · ${type?.toUpperCase()}`:" · empty"}`;target.append(option);}promotion.setAttribute("aria-label","Promotion piece");for(const [value,label] of [["n","Knight"],["b","Bishop"],["r","Rook"]]){const option=document.createElement("option");option.value=value;option.textContent=label;promotion.append(option);}invoke.disabled=blocked||!target.options.length;wrap.append(target);if(id==="wigfrid")wrap.append(promotion);wrap.append(invoke);return wrap;}
 function bughouseCompanion(view:SessionView):HTMLElement{const wrap=document.createElement("section"),title=document.createElement("p"),grid=document.createElement("div"),pieces:Record<string,string>={K:"♔",Q:"♕",R:"♖",B:"♗",N:"♘",P:"♙",k:"♚",q:"♛",r:"♜",b:"♝",n:"♞",p:"♟"};title.textContent=`You are at Board ${String(view.modeState.board)} · Partner board`;grid.className="mini-board";grid.setAttribute("role","img");grid.setAttribute("aria-label","Current position on the other Bughouse board");for(const [index,piece] of ((view.modeState.otherBoard as Array<string|null>)??[]).entries()){const square=document.createElement("span");square.className=(Math.floor(index/8)+index%8)%2?"dark":"light";square.textContent=piece?pieces[piece]??"":"";grid.append(square);}wrap.append(title,grid);return wrap;}
 function turnName(view:SessionView):string{return view.boardSize===14?({b:"Blue",g:"Green",r:"Red",y:"Yellow"} as Record<string,string>)[view.turn]:view.turn==="w"?"Ivory":"Obsidian";}
-function upgradeIdle(tree:"library"|"treasury"|"hourglass"|"parallel"):void{if(!session)return;const result=session.submit("white",crypto.randomUUID(),session.view("public").sequence,{type:"idle-upgrade",tree});if(!result.accepted)toast("The treasury cannot afford that yet.");else{refresh(result.events);void save(false);}}
-function parallelIdle():void{if(!session)return;const result=session.submit("system",crypto.randomUUID(),session.view("public").sequence,{type:"idle-parallel"});if(!result.accepted)toast("Unlock a Parallel Court first.");else{refresh(result.events);void save(false);}}
+function upgradeIdle(tree:"library"|"treasury"|"hourglass"|"parallel"):void{if(!session)return;const result=session.submit("white",crypto.randomUUID(),session.view("public").sequence,{type:"idle-upgrade",tree});if(!result.accepted)toast("The treasury cannot afford that yet.");else{refresh(result.events);if(tree==="hourglass")startIdleLoop();void save(false);}}
+async function parallelIdle():Promise<void>{
+  if(!session||parallelBusy)return;parallelBusy=true;if(idleTimer)clearInterval(idleTimer);idleTimer=null;
+  while(idleBusy)await new Promise(resolve=>window.setTimeout(resolve,40));
+  const source=session,sequence=source.view("public").sequence,reply=await requestWorker({snapshot:source.snapshot(),operation:"idle-parallel"});
+  if(session===source&&session.view("public").sequence===sequence&&reply.result?.accepted&&reply.snapshot){session=openSession(reply.snapshot);refresh(reply.result.events);void save(false);}else toast(reply.result?"Unlock a Parallel Court first.":"The Parallel Court could not be resolved.");
+  parallelBusy=false;if(session&&requestedMode==="regicide-eternal")startIdleLoop();
+}
 function ascendIdle():void{if(!session)return;const result=session.submit("white",crypto.randomUUID(),session.view("public").sequence,{type:"idle-ascend"});if(!result.accepted)toast("Complete the Throne match before Ascension.");else{log=[];refresh(result.events);void save(false);}}
-function idleMatchKind(match:number):string{return match>10?"Ascension Ready":match===10?"Throne Match":match>=8?"Rival House":"League Match";}
+function chooseIdleDecree(decreeId:string):void{if(!session)return;const result=session.submit("white",crypto.randomUUID(),session.view("public").sequence,{type:"idle-decree",decreeId});if(!result.accepted)toast("That Decree is no longer available.");else{refresh(result.events);void save(false);}}
 function idleTreeName(tree:"library"|"treasury"|"hourglass"|"parallel"):string{return({library:"The Black Library",treasury:"Soul Treasury",hourglass:"Graven Hourglass",parallel:"Parallel Courts"})[tree];}
 function idleTreeDescription(tree:"library"|"treasury"|"hourglass"|"parallel"):string{return({library:"Deeper watched-court preparation.",treasury:"More Souls from victories and captures.",hourglass:"Faster courts and a stronger offline yield.",parallel:"Unlock up to three headless legal courts."})[tree];}
 function contentName(id:string):string{return CROWN_TACTICS.find((item)=>item.id===id)?.name??CROWN_RELICS.find((item)=>item.id===id)?.name??id;}
@@ -222,8 +235,8 @@ function crownCard(id:string,action:string,onClick:()=>void):HTMLElement{const t
 function crownCommand(command:GameCommand):void{if(!session)return;const result=session.submit("white",crypto.randomUUID(),session.view("public").sequence,command);if(!result.accepted)toast(result.error==="insufficient-currency"?"Not enough Favor.":"That choice is no longer available.");else{refresh(result.events);void save(false);}}
 
 function playCinematics(events:SemanticEvent[]):void{
-  const supported=["card-reward","joker","card-choice","run-choice","upgrade","parallel","season","check","promotion","explosion","game-over","boss-decree","tactic","prestige"],queue=events.filter((event)=>supported.includes(event.type));if(!queue.length)return;const hold=elements.motion.value==="fast"?420:elements.motion.value==="low-vfx"?600:900;
-  queue.forEach((important,index)=>window.setTimeout(()=>{elements.cinematic.dataset.event=important.type;elements.cinematic.textContent=important.type==="game-over"?(important.result.toLowerCase().includes("checkmate")?"CHECKMATE":"COURT SEALED"):important.type==="boss-decree"||important.type==="tactic"?important.name:important.type==="run-choice"?contentName(important.id):important.type==="upgrade"?idleTreeName(important.tree):important.type==="parallel"?"PARALLEL COURT SEALED":important.type==="season"?idleMatchKind(important.match):important.type==="joker"&&important.id==="maxwell-possession"?"POSSESSED":important.type==="card-reward"||important.type==="card-choice"||important.type==="joker"?(JOKERS.find(({id})=>id===important.id)?.name??LUCK_CARDS.find(({id})=>id===important.id)?.name??"Reward"):important.type.toUpperCase();elements.cinematic.classList.add("show");window.setTimeout(()=>elements.cinematic.classList.remove("show"),hold*.72);},index*hold));
+  const supported=["card-reward","joker","card-choice","run-choice","upgrade","parallel","season","check","promotion","explosion","game-over","boss-decree","idle-decree","tactic","prestige"],queue=events.filter((event)=>supported.includes(event.type));if(!queue.length)return;const hold=elements.motion.value==="fast"?420:elements.motion.value==="low-vfx"?600:900;
+  queue.forEach((important,index)=>window.setTimeout(()=>{elements.cinematic.dataset.event=important.type;elements.cinematic.textContent=important.type==="game-over"?(important.result.toLowerCase().includes("checkmate")?"CHECKMATE":"COURT SEALED"):important.type==="boss-decree"||important.type==="idle-decree"||important.type==="tactic"?important.name:important.type==="run-choice"?contentName(important.id):important.type==="upgrade"?idleTreeName(important.tree):important.type==="parallel"?"PARALLEL COURT SEALED":important.type==="season"?idleMatchKind(important.match):important.type==="joker"&&important.id==="maxwell-possession"?"POSSESSED":important.type==="card-reward"||important.type==="card-choice"||important.type==="joker"?(JOKERS.find(({id})=>id===important.id)?.name??LUCK_CARDS.find(({id})=>id===important.id)?.name??"Reward"):important.type.toUpperCase();elements.cinematic.classList.add("show");window.setTimeout(()=>elements.cinematic.classList.remove("show"),hold*.72);},index*hold));
 }
 function toast(message:string):void{elements.toast.textContent=message;elements.toast.classList.add("show");window.setTimeout(()=>elements.toast.classList.remove("show"),1800);}
 
@@ -245,7 +258,7 @@ async function startOnline(mode:ModeId,variant:VariantId,modifiers:VariantId[],c
 async function continueMode(mode:ModeId):Promise<void>{
   const saved=await window.chessUltimate.readJson<{snapshot:Parameters<typeof openSession>[0];log?:string[];opponent?:string}>(`autosave-${mode}`);
   if(!saved){toast("No chronicle exists for this mode yet.");return;}
-  try{clearLoops();requestedMode=mode;session=openSession(saved.snapshot);log=Array.isArray(saved.log)?saved.log:[];opponent=saved.opponent??"bot";elements.surrender.classList.toggle("hidden",mode!=="battle"&&mode!=="joker-classic");const publicView=session.view("public");viewer=publicView.boardSize===14?(opponent==="local"?actorForTurn(publicView.turn,true):"blue"):opponent==="local"&&publicView.turn==="b"?"black":"white";const edition=EDITIONS.find(({id})=>id===mode)!;elements.title.textContent=edition.title;elements.subtitle.textContent=edition.subtitle;elements.launcher.classList.add("hidden");elements.game.classList.remove("hidden");elements.game.dataset.mode=mode;void audioDirector.setMode(mode);refresh([]);startClockLoop();if(mode==="regicide-eternal")idleTimer=window.setInterval(idleStep,700);else scheduleBot();}
+  try{clearLoops();requestedMode=mode;session=openSession(saved.snapshot);log=Array.isArray(saved.log)?saved.log:[];opponent=saved.opponent??"bot";elements.surrender.classList.toggle("hidden",mode!=="battle"&&mode!=="joker-classic");const publicView=session.view("public");viewer=publicView.boardSize===14?(opponent==="local"?actorForTurn(publicView.turn,true):"blue"):opponent==="local"&&publicView.turn==="b"?"black":"white";const edition=EDITIONS.find(({id})=>id===mode)!;elements.title.textContent=edition.title;elements.subtitle.textContent=edition.subtitle;elements.launcher.classList.add("hidden");elements.game.classList.remove("hidden");elements.game.dataset.mode=mode;void audioDirector.setMode(mode);refresh([]);startClockLoop();if(mode==="regicide-eternal")startIdleLoop();else scheduleBot();}
   catch{toast("That chronicle is corrupt. Its backups remain available.");}
 }
 async function importLegacy():Promise<void>{

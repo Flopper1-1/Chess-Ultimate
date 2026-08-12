@@ -2,6 +2,7 @@ import type { ModeId } from "../shared/modes";
 import { CROWN_FENS, CROWN_RELICS, CROWN_TACTICS, ROYAL_DECREES, crownShopCost } from "./crown-content";
 import { JOKERS, LUCK_CARDS, type CardRarity } from "./joker-content";
 import { applyFourMove, createFourPlayer, FOUR_COLORS, FOUR_SIZE, fourIndex, fourLegalMoves, fourSquare, fourVoid, resignFour, type FourColor, type FourPlayerState, type FourVariant } from "./four-player";
+import { IDLE_DECREES, idleMatchKind, idleOpening, idleStartingSouls, idleUnlocks, type IdleDoctrine } from "./idle-content";
 
 export type Color = "w" | "b";
 export type TurnColor = Color | FourColor;
@@ -21,6 +22,7 @@ export interface IdleUpgradeCommand { type: "idle-upgrade"; tree: "library" | "t
 export interface IdleAscendCommand { type: "idle-ascend"; }
 export interface IdleNextMatchCommand { type: "idle-next-match"; }
 export interface IdleParallelCommand { type:"idle-parallel"; }
+export interface IdleDecreeCommand { type:"idle-decree"; decreeId:string; }
 export interface CrownRewardCommand { type: "crown-reward"; choice: number; }
 export interface CrownPurchaseCommand { type: "crown-purchase"; itemId: string; }
 export interface CrownContinueCommand { type: "crown-continue"; }
@@ -30,7 +32,7 @@ export interface ClassicJokerCommand { type:"classic-joker"; jokerId:string; car
 export interface ClassicPossessionCommand { type:"classic-possession"; color:Color; }
 export interface SurrenderCommand { type:"surrender"; }
 export interface ClockTickCommand { type:"clock-tick"; elapsedMs:number; }
-export type GameCommand = MoveCommand | DropCommand | IdleUpgradeCommand | IdleAscendCommand | IdleNextMatchCommand | IdleParallelCommand | CrownRewardCommand | CrownPurchaseCommand | CrownContinueCommand | CrownTacticCommand | ClassicRewardCommand | ClassicJokerCommand | ClassicPossessionCommand | SurrenderCommand | ClockTickCommand;
+export type GameCommand = MoveCommand | DropCommand | IdleUpgradeCommand | IdleAscendCommand | IdleNextMatchCommand | IdleParallelCommand | IdleDecreeCommand | CrownRewardCommand | CrownPurchaseCommand | CrownContinueCommand | CrownTacticCommand | ClassicRewardCommand | ClassicJokerCommand | ClassicPossessionCommand | SurrenderCommand | ClockTickCommand;
 export interface Clock { now(): number; }
 
 export interface ClockSpec { initialMs: number | null; incrementMs: number; }
@@ -65,6 +67,7 @@ export type SemanticEvent =
   | { type: "season"; match: number }
   | { type:"upgrade"; tree:IdleUpgradeCommand["tree"]; level:number }
   | { type:"parallel"; result:string; moves:number; souls:number }
+  | { type:"idle-decree"; id:string; name:string }
   | { type: "tactic"; id: string; name: string }
   | { type: "boss-decree"; id: string; name: string }
   | { type: "prestige"; crowns: number }
@@ -605,7 +608,7 @@ function defaultModeState(mode: ModeId, rng: SeededRng, options: Record<string, 
     return { hands: { w: Array.from({ length: 5 }, draw), b: Array.from({ length: 5 }, draw) }, jokers: { w: [], b: [] }, luck: { w: [], b: [] }, pendingRewards:{w:null,b:null},openingFree:{w:0,b:0},checklistStacks:{w:0,b:0},checkStreak:{w:0,b:0},oddsBonus:{w:0,b:0},lastPlayed:{w:null,b:null},ply:0,effects:{protected:[],webs:[],flowers:[],tentacles:[],catapults:[],ghosted:[],activeMode:null,wx78:null,maxwell:null,wanda:{w:0,b:0}} };
   }
   if (mode === "crown-run") return { house: options.house ?? "iron", court: 1, encounter: 1, phase: "battle", favor: 0, crowns: 0, tactics: [], relics: [], rewardOffers: [], shopOffers: [], decree: null, seed: rng.state };
-  if (mode === "regicide-eternal") return { doctrine: options.doctrine ?? "positional", seasonMatch: 1, souls: 0, crowns: 0, upgrades: { library: 0, treasury: 0, hourglass: 0, parallel: 0 }, parallelSummary:{completed:0,wins:0,draws:0,losses:0,lastResult:null,lastMoves:0},ascensions: 0, lastOfflineClaim: now, offlineAward: 0 };
+  if (mode === "regicide-eternal") {const doctrine=["aggressive","positional","chaotic"].includes(String(options.doctrine))?options.doctrine:"positional";return { doctrine,season:1,seasonMatch:1,phase:"match",souls:0,crowns:0,upgrades:{library:0,treasury:0,hourglass:0,parallel:0},seasonRecord:{wins:0,draws:0,losses:0,league:0,rival:0,throne:0},careerRecord:{wins:0,draws:0,losses:0},parallelSummary:{completed:0,wins:0,draws:0,losses:0,lastResult:null,lastMoves:0},decreeOffers:[],selectedDecree:null,lastDecree:null,unlocks:[],ascensions:0,lastOfflineClaim:now,offlineAward:0 };}
   return {};
 }
 
@@ -621,6 +624,7 @@ function createState(spec: SessionSpec, now = Date.now()): SessionState {
   const bughouse=variant==="bughouse"?{boards:[board,initialBoard("standard",rng)] as [BoardState,BoardState]}:undefined;
   if(bughouse)bughouse.boards[1].repetition[boardKey(bughouse.boards[1])]=1;
   const modeState=defaultModeState(spec.mode,rng,spec.modeOptions,now);
+  if(spec.mode==="regicide-eternal"&&!spec.initialFen){const idle=modeState as any;Object.assign(board,boardFromFen(idleOpening(idle.doctrine as IdleDoctrine,seed,idle.season,idle.upgrades.library)));}
   const seats=spec.seats??(multi?["blue","green","red","yellow"]:bughouse?["white","black","red","blue"]:["white","black"]),initial=spec.clock?.initialMs??null,clocks:Partial<Record<PlayerActor,number|null>>={};
   for(const actor of seats)if(playerActor(actor))clocks[actor]=initial;
   return {
@@ -695,7 +699,7 @@ class Session implements GameSession {
     const color = actorColor(actor);
     if(command.type==="classic-reward"||command.type==="classic-joker")return this.submitClassic(actor,commandId,command);
     if(command.type==="classic-possession")return this.submitClassicPossession(actor,commandId,command);
-    if (command.type === "idle-upgrade" || command.type === "idle-ascend" || command.type === "idle-next-match" || command.type==="idle-parallel") return this.submitIdle(actor, commandId, command);
+    if (command.type === "idle-upgrade" || command.type === "idle-ascend" || command.type === "idle-next-match" || command.type==="idle-parallel"||command.type==="idle-decree") return this.submitIdle(actor, commandId, command);
     if (command.type === "crown-reward" || command.type === "crown-purchase" || command.type === "crown-continue" || command.type === "crown-tactic") return this.submitCrown(actor, commandId, command);
     if(this.state.mode==="joker-classic"&&(this.state.modeState.pendingRewards.w||this.state.modeState.pendingRewards.b))return reject("illegal-command");
     if (this.state.status === "complete") return reject("game-over");
@@ -896,7 +900,8 @@ class Session implements GameSession {
     if (this.state.mode !== "regicide-eternal") return;
     const dynasty = this.state.modeState, multiplier = 1 + dynasty.upgrades.treasury * .25;
     const reward = Math.round((this.state.winner === "w" ? 80 : this.state.winner === "b" ? 35 : 50) * multiplier);
-    dynasty.souls += reward; dynasty.seasonMatch++;
+    dynasty.souls += reward;const outcome=this.state.winner==="w"?"wins":this.state.winner==="b"?"losses":"draws",kind=idleMatchKind(dynasty.seasonMatch);dynasty.seasonRecord[outcome]++;dynasty.careerRecord[outcome]++;if(kind==="League Match")dynasty.seasonRecord.league++;else if(kind==="Rival House")dynasty.seasonRecord.rival++;else dynasty.seasonRecord.throne++;dynasty.seasonMatch++;
+    if(dynasty.seasonMatch>10){dynasty.phase="decree";dynasty.decreeOffers=IDLE_DECREES.map(({id})=>id);}
     events.push({ type: "reward", souls: reward }, { type: "season", match: dynasty.seasonMatch });
   }
 
@@ -959,30 +964,32 @@ class Session implements GameSession {
     this.accept(commandId); return { accepted:true,sequence:this.state.sequence,stateHash:stableHash(this.state),events };
   }
 
-  private submitIdle(actor: ActorId, commandId: string, command: IdleUpgradeCommand | IdleAscendCommand | IdleNextMatchCommand | IdleParallelCommand): StepResult {
+  private submitIdle(actor: ActorId, commandId: string, command: IdleUpgradeCommand | IdleAscendCommand | IdleNextMatchCommand | IdleParallelCommand | IdleDecreeCommand): StepResult {
     const reject = (error: StepResult["error"]): StepResult => ({ accepted: false, sequence: this.state.sequence, stateHash: stableHash(this.state), error, events: [] });
     if (actor !== "system" && actor !== "white") return reject("wrong-seat");
     if (this.state.mode !== "regicide-eternal") return reject("illegal-command");
     const events: SemanticEvent[] = [];
     if (command.type === "idle-next-match") {
-      if (this.state.status !== "complete" || this.state.modeState.seasonMatch > 10) return reject("illegal-command");
-      const rng = new SeededRng(this.state.rngState); this.state.board = initialBoard("standard", rng); this.state.rngState = rng.state;
+      if (this.state.status !== "complete" || this.state.modeState.seasonMatch > 10||this.state.modeState.phase!=="match") return reject("illegal-command");
+      const dynasty=this.state.modeState;this.state.board=boardFromFen(idleOpening(dynasty.doctrine,this.state.seed+dynasty.seasonMatch,dynasty.season,dynasty.upgrades.library));
       this.state.status = "active"; this.state.result = null; this.state.winner = null;
       events.push({ type: "season", match: this.state.modeState.seasonMatch });
     } else if(command.type==="idle-parallel"){
-      const count=Math.min(3,this.state.modeState.upgrades.parallel);if(count<1)return reject("illegal-command");const rng=new SeededRng(this.state.rngState),summary=this.state.modeState.parallelSummary,result=simulateParallelCourt(Math.floor(rng.next()*0xffffffff),this.state.modeState.doctrine);this.state.rngState=rng.state;const souls=Math.round((result.winner==="w"?32:result.winner==="b"?14:22)*(1+this.state.modeState.upgrades.treasury*.25));this.state.modeState.souls+=souls;summary.completed++;summary[result.winner==="w"?"wins":result.winner==="b"?"losses":"draws"]++;summary.lastResult=result.result;summary.lastMoves=result.moves;events.push({type:"parallel",result:result.result,moves:result.moves,souls});
+      const count=Math.min(3,this.state.modeState.upgrades.parallel);if(count<1)return reject("illegal-command");const rng=new SeededRng(this.state.rngState),summary=this.state.modeState.parallelSummary;let souls=0,moves=0,last="";for(let court=0;court<count;court++){const result=simulateParallelCourt(Math.floor(rng.next()*0xffffffff),this.state.modeState.doctrine);souls+=Math.round((result.winner==="w"?32:result.winner==="b"?14:22)*(1+this.state.modeState.upgrades.treasury*.25));moves+=result.moves;summary.completed++;summary[result.winner==="w"?"wins":result.winner==="b"?"losses":"draws"]++;last=result.result;}this.state.rngState=rng.state;this.state.modeState.souls+=souls;summary.lastResult=last;summary.lastMoves=moves;events.push({type:"parallel",result:last,moves,souls});
     } else if (command.type === "idle-upgrade") {
       const levels = this.state.modeState.upgrades, level = levels[command.tree], max = command.tree === "parallel" ? 3 : 20;
       const cost = 50 * (level + 1) * (level + 1);
       if (level >= max || this.state.modeState.souls < cost) return reject("insufficient-currency");
       this.state.modeState.souls -= cost; levels[command.tree]++;events.push({type:"upgrade",tree:command.tree,level:levels[command.tree]});
+    } else if(command.type==="idle-decree"){
+      const dynasty=this.state.modeState,decree=IDLE_DECREES.find(({id})=>id===command.decreeId);if(dynasty.phase!=="decree"||!dynasty.decreeOffers.includes(command.decreeId)||!decree)return reject("illegal-command");dynasty.selectedDecree=decree.id;dynasty.phase="ascension";events.push({type:"idle-decree",id:decree.id,name:decree.name});
     } else {
-      if (this.state.modeState.seasonMatch <= 10 || this.state.status !== "complete") return reject("illegal-command");
+      if (this.state.modeState.seasonMatch <= 10 || this.state.status !== "complete"||this.state.modeState.phase!=="ascension") return reject("illegal-command");
       const crowns = Math.max(1, Math.floor(this.state.modeState.souls / 1000));
-      this.state.modeState.crowns += crowns; this.state.modeState.souls = 0;
-      this.state.modeState.upgrades = { library: 0, treasury: 0, hourglass: 0, parallel: 0 };
-      this.state.modeState.ascensions++; this.state.modeState.seasonMatch = 1;
-      const rng = new SeededRng(this.state.rngState); this.state.board = initialBoard("standard", rng); this.state.rngState = rng.state;
+      const dynasty=this.state.modeState,decree=IDLE_DECREES.find(({id})=>id===dynasty.selectedDecree)!;dynasty.crowns += crowns;const totalCrowns=dynasty.crowns,library=decree.effect==="retain-library"?Math.min(decree.value,dynasty.upgrades.library):0,hourglass=decree.effect==="retain-hourglass"?Math.min(decree.value,dynasty.upgrades.hourglass):0;
+      dynasty.souls = idleStartingSouls(totalCrowns)+(decree.effect==="starting-souls"?decree.value:0);dynasty.upgrades={library,treasury:0,hourglass,parallel:0};
+      dynasty.ascensions++;dynasty.season++;dynasty.seasonMatch=1;dynasty.phase="match";dynasty.seasonRecord={wins:0,draws:0,losses:0,league:0,rival:0,throne:0};dynasty.lastDecree=decree.id;dynasty.selectedDecree=null;dynasty.decreeOffers=[];dynasty.unlocks=idleUnlocks(totalCrowns);
+      this.state.board=boardFromFen(idleOpening(dynasty.doctrine,this.state.seed,dynasty.season,library));
       this.state.status = "active"; this.state.result = null; this.state.winner = null;
       events.push({ type: "prestige", crowns });
     }
@@ -1026,7 +1033,7 @@ function applyOfflineProgress(state: SessionState, now: number): void {
 function normalizeLoadedState(state:SessionState):void{
   const allowed=VARIANT_MODIFIERS[state.variant];if(!allowed||!Array.isArray(state.modifiers)||state.modifiers.some((modifier)=>!allowed.includes(modifier)))throw new Error("Invalid saved rules");
   const stored=state.clocks as Record<string,number|null|undefined>,clocks:Partial<Record<PlayerActor,number|null>>={};for(const actor of state.seats)if(playerActor(actor)){const value=stored?.[actor]??(actor==="white"?stored?.w:actor==="black"?stored?.b:undefined);clocks[actor]=typeof value==="number"&&Number.isFinite(value)?Math.max(0,value):null;}state.clocks=clocks;state.incrementMs=Math.max(0,Number(state.incrementMs??0));
-  const mode=state.modeState;if(state.mode==="regicide-eternal"){mode.parallelSummary={completed:Number(mode.parallelSummary?.completed??0),wins:Number(mode.parallelSummary?.wins??0),draws:Number(mode.parallelSummary?.draws??0),losses:Number(mode.parallelSummary?.losses??0),lastResult:mode.parallelSummary?.lastResult??null,lastMoves:Number(mode.parallelSummary?.lastMoves??0)};return;}if(state.mode!=="joker-classic")return;
+  const mode=state.modeState;if(state.mode==="regicide-eternal"){mode.doctrine=["aggressive","positional","chaotic"].includes(mode.doctrine)?mode.doctrine:"positional";mode.season=Math.max(1,Number(mode.season??1));mode.selectedDecree=mode.selectedDecree??null;mode.phase=mode.seasonMatch>10&&(!mode.phase||mode.phase==="match")?(mode.selectedDecree?"ascension":"decree"):mode.phase??"match";mode.seasonRecord=mode.seasonRecord??{wins:0,draws:0,losses:0,league:0,rival:0,throne:0};mode.careerRecord=mode.careerRecord??{wins:0,draws:0,losses:0};mode.decreeOffers=Array.isArray(mode.decreeOffers)&&mode.decreeOffers.length?mode.decreeOffers:mode.phase==="decree"?IDLE_DECREES.map(({id})=>id):[];mode.lastDecree=mode.lastDecree??null;mode.unlocks=Array.isArray(mode.unlocks)?mode.unlocks:idleUnlocks(Number(mode.crowns??0));mode.parallelSummary={completed:Number(mode.parallelSummary?.completed??0),wins:Number(mode.parallelSummary?.wins??0),draws:Number(mode.parallelSummary?.draws??0),losses:Number(mode.parallelSummary?.losses??0),lastResult:mode.parallelSummary?.lastResult??null,lastMoves:Number(mode.parallelSummary?.lastMoves??0)};return;}if(state.mode!=="joker-classic")return;
   mode.hands={w:Array.isArray(mode.hands?.w)?mode.hands.w:[],b:Array.isArray(mode.hands?.b)?mode.hands.b:[]};mode.jokers={w:Array.isArray(mode.jokers?.w)?mode.jokers.w:[],b:Array.isArray(mode.jokers?.b)?mode.jokers.b:[]};mode.luck={w:Array.isArray(mode.luck?.w)?mode.luck.w:[],b:Array.isArray(mode.luck?.b)?mode.luck.b:[]};
   mode.pendingRewards={w:mode.pendingRewards?.w??null,b:mode.pendingRewards?.b??null};mode.openingFree={w:Number(mode.openingFree?.w??0),b:Number(mode.openingFree?.b??0)};mode.checklistStacks={w:Number(mode.checklistStacks?.w??0),b:Number(mode.checklistStacks?.b??0)};mode.checkStreak={w:Number(mode.checkStreak?.w??0),b:Number(mode.checkStreak?.b??0)};mode.oddsBonus={w:Number(mode.oddsBonus?.w??0),b:Number(mode.oddsBonus?.b??0)};mode.lastPlayed={w:mode.lastPlayed?.w??null,b:mode.lastPlayed?.b??null};
   mode.ply=Number(mode.ply??0);const effects=mode.effects??{},active=effects.activeMode;mode.effects={protected:Array.isArray(effects.protected)?effects.protected:[],webs:Array.isArray(effects.webs)?effects.webs:[],flowers:Array.isArray(effects.flowers)?effects.flowers:[],tentacles:Array.isArray(effects.tentacles)?effects.tentacles:[],catapults:Array.isArray(effects.catapults)?effects.catapults:[],ghosted:Array.isArray(effects.ghosted)?effects.ghosted:[],activeMode:active&&["woodie","wortox"].includes(active.id)&&(active.color==="w"||active.color==="b")?active:null,wx78:effects.wx78??null,maxwell:effects.maxwell??null,wanda:{w:Number(effects.wanda?.w??0),b:Number(effects.wanda?.b??0)}};
@@ -1113,10 +1120,10 @@ function botSearch(session:GameSession,root:ActorId,depth:number,alpha:number,be
 
 export function chooseBotCommand(session:GameSession,actor:ActorId):GameCommand|null{
   const view=session.view(actor),color=actorColor(actor);if(view.mode==="joker-classic"&&color){const state=view.modeState as any,reward=state.pendingRewards?.[color];if(reward){if(reward.kind==="luck")return{type:"classic-reward",action:"keep"};const definition=JOKERS.find(({id})=>id===reward.id),owned:string[]=state.jokers[color];if(!definition||(!definition.stackable&&owned.includes(reward.id)))return{type:"classic-reward",action:"discard"};if(owned.length<5)return{type:"classic-reward",action:"keep"};const rank=(rarity:CardRarity)=>["common","uncommon","rare","ultra","legendary"].indexOf(rarity),replaceIndex=owned.findIndex((id)=>JOKERS.find((joker)=>joker.id===id)?.rarity==="common");return replaceIndex>=0&&rank(reward.rarity)>0?{type:"classic-reward",action:"keep",replaceIndex}:{type:"classic-reward",action:"discard"};}}
-  const moves=orderedBotMoves(view);if(!moves.length)return null;
+  let moves=orderedBotMoves(view);if(view.mode==="regicide-eternal"){const doctrine=String(view.modeState.doctrine);if(doctrine==="aggressive")moves=[...moves].sort((a,b)=>Number(Boolean(view.board[indexOf(b.to)]))-Number(Boolean(view.board[indexOf(a.to)])));else if(doctrine==="chaotic"&&moves.length){const offset=view.sequence%moves.length;moves=[...moves.slice(offset),...moves.slice(0,offset)];}}if(!moves.length)return null;
   if(view.boardSize!==8||actorColor(actor)===null)return botCommand(moves[0]!);
-  let selected=moves[0]!,best=-Infinity;const budget:BotBudget={nodes:0,limit:900};
-  for(let depth=1;depth<=3&&budget.nodes<budget.limit;depth++){
+  let selected=moves[0]!,best=-Infinity;const library=view.mode==="regicide-eternal"?Number(view.modeState.upgrades?.library??0):0,maxDepth=Math.min(5,3+Math.floor(library/5)),budget:BotBudget={nodes:0,limit:900+library*150};
+  for(let depth=1;depth<=maxDepth&&budget.nodes<budget.limit;depth++){
     let depthBest=selected,depthScore=-Infinity;
     for(let index=0;index<moves.length&&budget.nodes<budget.limit;index++){
       const child=openSession(session.snapshot()),result=child.submit(actor,`bot-root-${depth}-${index}`,view.sequence,botCommand(moves[index]!));if(!result.accepted)continue;
