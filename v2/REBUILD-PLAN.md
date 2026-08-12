@@ -396,7 +396,7 @@ Work proceeds in two narrow lanes so mechanics continue without mass-producing r
 6. **Done:** wire clock presets, accessible live display, local autosave/Continue, server-side ticking, command-time settlement, and bounded empty-room grace into the real Electron and authoritative-room paths.
 7. **Done:** close Bughouse mate/team completion, four-color promotion and king-capture elimination, plus a real-client underpromotion selector.
 8. **Done:** make Chess960 modifiers change setup/castling metadata, preserve Atomic + Crazyhouse behavior, define simultaneous Hill/Three-Check precedence, reject forged unsupported save combinations, and keep variant positions out of Stockfish.
-9. **Next:** cover the remaining matrices through authoritative rooms, restart recovery, bots, saves, and seat-filtered views.
+9. **In progress:** authoritative rooms now preserve claimed-seat ownership separately from connection state, prevent reconnect-token duplication, reject wrong-seat/stale commands, transfer Bughouse captures across private board views, and permanently fill unclaimed `bot` seats after grace. Continue the remaining restart and seat-filter matrices.
 
 No environment batch, portrait batch, or complete card skin batch begins before the new Battle presentation proof is approved. Mechanic work may continue because it does not lock in rejected art.
 

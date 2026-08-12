@@ -20,7 +20,7 @@ const BATTLE_VARIANTS = new Set([
 const dataDirectory = path.resolve(process.env.CHESS_DATA_DIR ?? "server-data");
 mkdirSync(dataDirectory, { recursive: true });
 
-interface Seat { actor: ActorId; token: string; connected: boolean; disconnectedAt: number | null; bot: boolean; }
+interface Seat { actor: ActorId; token: string; claimed: boolean; connected: boolean; disconnectedAt: number | null; bot: boolean; }
 interface RoomRecord { code: string; snapshot: SaveV2; seats: Seat[]; policy: "wait" | "bot"; createdAt: number; updatedAt: number; clockAt:number; }
 interface ClientState { room: RoomRecord | null; seat: Seat | null; count: number; rateWindow: number; }
 
@@ -66,7 +66,7 @@ function persist(room: RoomRecord): void {
 function loadRoom(code: string): RoomRecord | null {
   const cached = liveRooms.get(code); if (cached) return cached;
   const row = loadRoomStatement.get(code) as any; if (!row) return null;
-  const seats=(JSON.parse(row.seats) as Seat[]).map((seat)=>({...seat,connected:false,disconnectedAt:seat.disconnectedAt??row.updated_at}));
+  const seats=(JSON.parse(row.seats) as Seat[]).map((seat,index)=>{const claimed=seat.claimed??(index===0||Boolean(seat.bot||seat.disconnectedAt));return{...seat,claimed,connected:false,disconnectedAt:seat.disconnectedAt??(claimed?row.updated_at:null)};});
   const room: RoomRecord = { code, snapshot: JSON.parse(row.snapshot), seats, policy: row.policy, createdAt: row.created_at, updatedAt: row.updated_at,clockAt:row.updated_at };
   liveRooms.set(code, room); return room;
 }
@@ -122,11 +122,11 @@ function handleCreate(socket: WebSocket, state: ClientState, message: any): void
   if (!BATTLE_VARIANTS.has(variant) || (spec.mode === "joker-classic" && variant !== "standard")) return send(socket, { type: "error", error: "unsupported-variant" });
   if (spec.modifiers !== undefined && (!Array.isArray(spec.modifiers) || spec.modifiers.some((item) => typeof item !== "string" || !BATTLE_VARIANTS.has(item)))) return send(socket, { type: "error", error: "unsupported-modifier" });
   if(spec.clock!==undefined&&(!spec.clock||!(spec.clock.initialMs===null||Number.isInteger(spec.clock.initialMs)&&spec.clock.initialMs>0&&spec.clock.initialMs<=86_400_000)||!Number.isInteger(spec.clock.incrementMs)||spec.clock.incrementMs<0||spec.clock.incrementMs>3_600_000))return send(socket,{type:"error",error:"invalid-clock"});
-  const actors = actorsFor(spec), code = roomCode(), now = Date.now();
-  const seats = actors.map((actor) => ({ actor, token: randomBytes(32).toString("hex"), connected: false, disconnectedAt: null, bot: false }));
-  seats[0].connected = true;
+  const actors = actorsFor(spec), code = roomCode(), now = Date.now(),policy=message.policy === "wait" ? "wait" : "bot";
+  const seats = actors.map((actor,index) => ({ actor, token: randomBytes(32).toString("hex"), claimed:false,connected: false, disconnectedAt: index===0||policy==="wait"?null:now, bot: false }));
+  seats[0].claimed=true;seats[0].connected = true;
   const session = openSession({ ...spec, seats: actors });
-  const room: RoomRecord = { code, snapshot: session.snapshot(), seats, policy: message.policy === "wait" ? "wait" : "bot", createdAt: now, updatedAt: now,clockAt:now };
+  const room: RoomRecord = { code, snapshot: session.snapshot(), seats, policy, createdAt: now, updatedAt: now,clockAt:now };
   liveRooms.set(code, room); state.room = room; state.seat = seats[0]; persist(room);
   send(socket, { type: "created", protocol: PROTOCOL, room: code, actor: seats[0].actor, token: seats[0].token });
   sendViews(room);
@@ -136,16 +136,16 @@ function handleJoin(socket: WebSocket, state: ClientState, message: any): void {
   const room = loadRoom(String(message.room ?? "").toUpperCase());
   if (!room) return send(socket, { type: "error", error: "room-not-found" });
   tickRoom(room);
-  const seat = room.seats.find((candidate) => !candidate.connected && !candidate.bot);
+  const seat = room.seats.find((candidate) => !candidate.claimed && !candidate.bot);
   if (!seat) return send(socket, { type: "error", error: "room-full" });
-  seat.connected = true; seat.disconnectedAt = null; state.room = room; state.seat = seat; persist(room);
+  seat.claimed=true;seat.connected = true; seat.disconnectedAt = null; state.room = room; state.seat = seat; persist(room);
   send(socket, { type: "joined", protocol: PROTOCOL, room: room.code, actor: seat.actor, token: seat.token });
   sendViews(room);
 }
 
 function handleResume(socket: WebSocket, state: ClientState, message: any): void {
   const room = loadRoom(String(message.room ?? "").toUpperCase());
-  const seat = room?.seats.find((candidate) => candidate.token === message.token && !candidate.bot);
+  const seat = room?.seats.find((candidate) => candidate.claimed&&candidate.token === message.token && !candidate.bot&&!candidate.connected);
   if (!room || !seat) return send(socket, { type: "error", error: "invalid-reconnect" });
   tickRoom(room);seat.connected = true; seat.disconnectedAt = null; state.room = room; state.seat = seat; persist(room);room.clockAt=Date.now();
   send(socket, { type: "resumed", protocol: PROTOCOL, room: room.code, actor: seat.actor, token: seat.token });
@@ -221,7 +221,7 @@ setInterval(() => {
     if (botSeat) {
       const command = chooseBotCommand(session,botSeat.actor);
       if (command) {
-        const result = session.submit(botSeat.actor, `bot-${Date.now()}`, room.snapshot.state.sequence, command);
+        const result = session.submit(botSeat.actor, `bot-${botSeat.actor}-${Date.now()}`, room.snapshot.state.sequence, command);
         if (result.accepted) { room.snapshot = session.snapshot(); persist(room); sendViews(room, result.events);session=openSession(room.snapshot); }
       }
     }}

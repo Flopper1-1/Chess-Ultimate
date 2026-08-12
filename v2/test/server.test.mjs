@@ -31,6 +31,8 @@ async function connect(port) {
   return { socket, next };
 }
 
+async function stateAt(client,sequence){for(;;){const message=await client.next("state");if(message.view.sequence===sequence)return message;}}
+
 async function waitForServer(port) {
   for (let attempt = 0; attempt < 50; attempt++) {
     try { if ((await fetch(`http://127.0.0.1:${port}/health`)).ok) return; } catch {}
@@ -55,11 +57,13 @@ test("room stays authoritative after its creator leaves", { timeout: 20_000 }, a
     opponent.socket.send(JSON.stringify({ protocol: 2, type: "join", room: created.room }));
     const joined = await opponent.next("joined"); await opponent.next("state");
     assert.equal(joined.actor, "black");
+    opponent.socket.send(JSON.stringify({protocol:2,type:"command",commandId:"wrong-turn",expectedSequence:0,command:{type:"move",from:"e7",to:"e5"}}));assert.equal((await opponent.next("rejected")).error,"wrong-seat");
     opponent.socket.send(JSON.stringify({protocol:2,type:"chat",text:"<b>plain text</b>"}));
     const chat=await creator.next("chat");assert.equal(chat.text,"<b>plain text</b>");
     creator.socket.send(JSON.stringify({ protocol: 2, type: "command", commandId: "white-1", expectedSequence: 0, command: { type: "move", from: "e2", to: "e4" } }));
     await opponent.next("accepted"); const afterWhite = await opponent.next("state"); assert.equal(afterWhite.view.sequence, 1);
     creator.socket.close();
+    opponent.socket.send(JSON.stringify({ protocol: 2, type: "command", commandId: "stale-black", expectedSequence: 0, command: { type: "move", from: "e7", to: "e5" } }));assert.equal((await opponent.next("rejected")).error,"stale-sequence");
     opponent.socket.send(JSON.stringify({ protocol: 2, type: "command", commandId: "black-1", expectedSequence: 1, command: { type: "move", from: "e7", to: "e5" } }));
     await opponent.next("accepted"); const afterBlack = await opponent.next("state"); assert.equal(afterBlack.view.sequence, 2);
     opponent.socket.send(JSON.stringify({ protocol: 2, type: "command", commandId: "black-1", expectedSequence: 2, command: { type: "move", from: "e7", to: "e5" } }));
@@ -69,6 +73,7 @@ test("room stays authoritative after its creator leaves", { timeout: 20_000 }, a
     const resumed = await connect(port); sockets.push(resumed.socket);
     resumed.socket.send(JSON.stringify({ protocol: 2, type: "resume", room: created.room, token: joined.token }));
     await resumed.next("resumed"); const recovered = await resumed.next("state"); assert.equal(recovered.view.sequence, 2);
+    const duplicateResume=await connect(port);sockets.push(duplicateResume.socket);duplicateResume.socket.send(JSON.stringify({protocol:2,type:"resume",room:created.room,token:joined.token}));assert.equal((await duplicateResume.next("error")).error,"invalid-reconnect");
     resumed.socket.send(JSON.stringify({protocol:2,type:"command",commandId:"black-surrenders",expectedSequence:2,command:{type:"surrender"}}));await resumed.next("accepted");const surrendered=await resumed.next("state");assert.equal(surrendered.view.status,"complete");assert.equal(surrendered.view.winner,"w");assert.match(surrendered.view.result,/surrendered/i);
 
     const blue=await connect(port),green=await connect(port),red=await connect(port),yellow=await connect(port);sockets.push(blue.socket,green.socket,red.socket,yellow.socket);
@@ -78,6 +83,12 @@ test("room stays authoritative after its creator leaves", { timeout: 20_000 }, a
     await green.next("state");await green.next("state");
     const opening=blueState.view.legalMoves[0];blue.socket.send(JSON.stringify({protocol:2,type:"command",commandId:"blue-1",expectedSequence:0,command:{type:"move",from:opening.from,to:opening.to,promotion:"q"}}));
     await green.next("accepted");const fourAfter=await green.next("state");assert.equal(fourAfter.view.sequence,1);assert.equal(fourAfter.view.turn,"g");assert.ok(fourAfter.view.legalMoves.length>0);
+
+    const owner=await connect(port);sockets.push(owner.socket);owner.socket.send(JSON.stringify({protocol:2,type:"create",spec:{mode:"battle",variant:"standard",seed:19},policy:"wait"}));const owned=await owner.next("created");await owner.next("state");owner.socket.close();await new Promise((resolve)=>setTimeout(resolve,100));const newcomer=await connect(port);sockets.push(newcomer.socket);newcomer.socket.send(JSON.stringify({protocol:2,type:"join",room:owned.room}));assert.equal((await newcomer.next("joined")).actor,"black");await newcomer.next("state");const full=await connect(port);sockets.push(full.socket);full.socket.send(JSON.stringify({protocol:2,type:"join",room:owned.room}));assert.equal((await full.next("error")).error,"room-full");const reclaimed=await connect(port);sockets.push(reclaimed.socket);reclaimed.socket.send(JSON.stringify({protocol:2,type:"resume",room:owned.room,token:owned.token}));assert.equal((await reclaimed.next("resumed")).actor,"white");await reclaimed.next("state");
+
+    const bugWhite=await connect(port),bugBlack=await connect(port),bugRed=await connect(port),bugBlue=await connect(port);sockets.push(bugWhite.socket,bugBlack.socket,bugRed.socket,bugBlue.socket);bugWhite.socket.send(JSON.stringify({protocol:2,type:"create",spec:{mode:"battle",variant:"bughouse",seed:23},policy:"wait"}));const bugCreated=await bugWhite.next("created");await bugWhite.next("state");for(const [client,actor] of [[bugBlack,"black"],[bugRed,"red"],[bugBlue,"blue"]]){client.socket.send(JSON.stringify({protocol:2,type:"join",room:bugCreated.room}));assert.equal((await client.next("joined")).actor,actor);await client.next("state");}for(const [client,id,from,to,sequence] of [[bugWhite,"a1","e2","e4",0],[bugRed,"b1","e2","e4",1],[bugBlack,"a2","d7","d5",2],[bugBlue,"b2","d7","d5",3]]){client.socket.send(JSON.stringify({protocol:2,type:"command",commandId:id,expectedSequence:sequence,command:{type:"move",from,to}}));await bugBlue.next("accepted");await stateAt(bugBlue,sequence+1);}bugWhite.socket.send(JSON.stringify({protocol:2,type:"command",commandId:"a3",expectedSequence:4,command:{type:"move",from:"e4",to:"d5"}}));await bugBlue.next("accepted");const transferred=await stateAt(bugBlue,5);assert.equal(transferred.view.modeState.board,"B");assert.equal(transferred.view.reserves.b.p,1);assert.equal(transferred.view.board.filter(Boolean).length,32);
+
+    const botOwner=await connect(port);sockets.push(botOwner.socket);botOwner.socket.send(JSON.stringify({protocol:2,type:"create",spec:{mode:"battle",variant:"standard",seed:29},policy:"bot"}));await botOwner.next("created");await botOwner.next("state");const takeover=await botOwner.next("seat-bot");assert.equal(takeover.actor,"black");botOwner.socket.send(JSON.stringify({protocol:2,type:"command",commandId:"human-opener",expectedSequence:0,command:{type:"move",from:"e2",to:"e4"}}));await botOwner.next("accepted");await botOwner.next("state");const botReply=await botOwner.next("state");assert.equal(botReply.view.sequence,2);assert.equal(botReply.view.turn,"w");
 
     const classicWhite=await connect(port),classicBlack=await connect(port);sockets.push(classicWhite.socket,classicBlack.socket);
     const captureFen="k7/3pp3/7p/1p6/8/1pN5/P7/2BRQ2K w - - 0 1";
