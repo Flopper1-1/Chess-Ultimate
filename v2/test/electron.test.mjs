@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { mkdir, rename, rm } from "node:fs/promises";
+import { mkdir, rename, rm, writeFile } from "node:fs/promises";
 import { _electron as electron } from "playwright";
 import { build } from "esbuild";
 
@@ -64,6 +64,7 @@ test("secure launcher opens and starts a Battle session", { timeout: 30_000 }, a
     assert.equal(preferences.sandbox, true);
     assert.equal(preferences.contextIsolation, true);
     assert.equal(preferences.nodeIntegration, false);
+    assert.equal(await application.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows()[0].webContents.isAudioMuted()),true);
   } finally {
     await application.close();
   }
@@ -77,6 +78,16 @@ test("Battle surrender is confirmed and sealed by the real client",{timeout:30_0
 test("Battle clock selection ticks visibly and survives Continue",{timeout:30_000},async()=>{
   const environment=Object.fromEntries(Object.entries(process.env).filter(([name])=>name!=="ELECTRON_RUN_AS_NODE")),application=await electron.launch({args:[root],env:environment});try{const page=await application.firstWindow();await page.locator('[data-id="battle"] button').first().click();await page.locator("#opponentSelect").selectOption("local");await page.locator("#clockSelect").selectOption("180000:2000");await page.getByRole("button",{name:"Begin"}).click();await page.waitForSelector('#game[data-mode="battle"] .clock-strip:not(.hidden)');assert.equal(await page.locator("#clockStrip span").count(),2);await page.waitForTimeout(1150);const ticking=await page.locator("#clockStrip span").first().innerText();assert.match(ticking,/2:5[89]/);await page.getByRole("button",{name:"Save",exact:true}).click();await page.getByRole("button",{name:"Return to launcher"}).click();await page.locator('[data-id="battle"] button').nth(1).click();await page.waitForSelector('#game[data-mode="battle"] .clock-strip:not(.hidden)');const restored=await page.locator("#clockStrip span").first().innerText();assert.match(restored,/2:5[89]/);}
   finally{await application.close();}
+});
+
+test("corrupt latest autosave recovers from the newest valid rolling backup",{timeout:30_000},async()=>{
+  const environment=Object.fromEntries(Object.entries(process.env).filter(([name])=>name!=="ELECTRON_RUN_AS_NODE")),application=await electron.launch({args:[root],env:environment});
+  try{
+    const page=await application.firstWindow(),{openSession}=await loadCore(),first=openSession({mode:"battle",seed:11}).snapshot(),second=openSession({mode:"battle",seed:12}).snapshot();
+    await page.evaluate(async([one,two])=>{await window.chessUltimate.saveJson("autosave-battle",{snapshot:one,log:["recover-me"],opponent:"local"});await window.chessUltimate.saveJson("autosave-battle",{snapshot:two,log:["latest"],opponent:"local"});},[first,second]);
+    const userData=await application.evaluate(({app})=>app.getPath("userData")),file=path.join(userData,"v2","autosave-battle.json");await writeFile(file,JSON.stringify({snapshot:{...second,checksum:"corrupt"},log:["bad"]}),"utf8");
+    const recovered=await page.evaluate(()=>window.chessUltimate.readJson("autosave-battle"));assert.deepEqual(recovered.log,["recover-me"]);assert.equal(recovered.snapshot.checksum,first.checksum);
+  }finally{await application.close();}
 });
 
 test("Joker Classic identity slice deals a tactile private hand",{timeout:30_000},async()=>{

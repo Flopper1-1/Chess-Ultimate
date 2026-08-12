@@ -37,6 +37,12 @@ function savePath(name: string): string {
   return path.join(saveRoot(), `${name}.json`);
 }
 
+function stableHash(value:unknown):string{const text=JSON.stringify(value);let hash=2166136261;for(let index=0;index<text.length;index++){hash^=text.charCodeAt(index);hash=Math.imul(hash,16777619);}return(hash>>>0).toString(16).padStart(8,"0");}
+function validStoredValue(name:string,value:any):boolean{
+  if(!name.startsWith("autosave-"))return true;
+  const snapshot=value?.snapshot;return snapshot?.schemaVersion===2&&typeof snapshot.checksum==="string"&&snapshot.checksum===stableHash(snapshot.state);
+}
+
 function stockfishPath():string{return app.isPackaged
   ? path.join(process.resourcesPath,"app.asar.unpacked","vendor","stockfish-18","stockfish-windows-x86-64-avx2.exe")
   : path.join(appRoot(),"vendor","stockfish-18","stockfish-windows-x86-64-avx2.exe");}
@@ -91,6 +97,7 @@ function createWindow(): void {
       backgroundThrottling: false,
     },
   });
+  if(process.env.NODE_TEST_CONTEXT)window.webContents.setAudioMuted(true);
   window.once("ready-to-show", () => window?.show());
   window.webContents.setWindowOpenHandler(({ url }) => {
     if (/^https:\/\/(phaser\.io|github\.com)\//.test(url)) void shell.openExternal(url);
@@ -171,7 +178,7 @@ function registerIpc(): void {
     const file = savePath(name);
     let found = false, latestError: unknown = null;
     for (const candidate of [file, `${file}.bak1`, `${file}.bak2`, `${file}.bak3`]) {
-      try { found = true; return JSON.parse(await readFile(candidate, "utf8")); }
+      try { found = true;const value=JSON.parse(await readFile(candidate, "utf8"));if(!validStoredValue(name,value)){latestError=new Error("Invalid save checksum");continue;}return value; }
       catch (error: any) { if (error?.code !== "ENOENT") { found = true; latestError = error; } }
     }
     if (found && latestError) throw latestError;
