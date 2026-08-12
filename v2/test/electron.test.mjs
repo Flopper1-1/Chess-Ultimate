@@ -23,6 +23,9 @@ test("secure launcher opens and starts a Battle session", { timeout: 45_000 }, a
     assert.equal(await application.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows()[0]?.webContents.isAudioMuted()),true);
     const failed=[];page.on("requestfailed",request=>failed.push(`${request.url()} ${request.failure()?.errorText}`));
     await page.waitForSelector(".edition-card");
+    await page.waitForTimeout(50);
+    assert.equal(await application.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows()[0]?.isVisible()),true);
+    assert.deepEqual(await application.evaluate(({BrowserWindow})=>{const window=BrowserWindow.getAllWindows()[0];return{focusable:window?.isFocusable(),opacity:window?.getOpacity(),x:window?.getBounds().x,y:window?.getBounds().y};}),{focusable:false,opacity:0,x:-32_000,y:-32_000});
     assert.equal(await page.locator(".edition-card").count(), 4);
     assert.equal(await page.locator(".legacy-card").count(), 3);
     if(process.env.LAUNCHER_SCREENSHOT)await page.screenshot({path:process.env.LAUNCHER_SCREENSHOT,fullPage:true});
@@ -66,9 +69,21 @@ test("secure launcher opens and starts a Battle session", { timeout: 45_000 }, a
     assert.equal(preferences.contextIsolation, true);
     assert.equal(preferences.nodeIntegration, false);
     assert.equal(await application.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows()[0].webContents.isAudioMuted()),true);
+    assert.equal(await application.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows()[0].isVisible()),true);
   } finally {
     await application.close();
   }
+});
+
+test("the main window blocks unapproved local and remote navigation",{timeout:30_000},async()=>{
+  const environment=Object.fromEntries(Object.entries(process.env).filter(([name])=>name!=="ELECTRON_RUN_AS_NODE")),application=await electron.launch({args:[root],env:environment});
+  try{
+    const page=await application.firstWindow();await page.waitForSelector(".edition-card");
+    for(const destination of ["https://example.com/","file:///C:/Windows/System32/drivers/etc/hosts"]){
+      await page.evaluate(url=>{const anchor=document.createElement("a");anchor.href=url;anchor.textContent="leave";document.body.append(anchor);anchor.click();},destination);
+      await page.waitForTimeout(100);assert.match(page.url(),/^app:\/\/bundle\/index\.html$/);
+    }
+  }finally{await application.close();}
 });
 
 test("Battle surrender is confirmed and sealed by the real client",{timeout:30_000},async()=>{
@@ -232,7 +247,7 @@ test("Battle Rook heavy capture triggers the royal checkmate finisher",{timeout:
   const {openSession}=await loadCore(),fixture=openSession({mode:"battle",variant:"standard",seed:1,initialFen:"k1r5/8/1K6/8/8/8/8/2R5 w - - 0 1"}).snapshot(),videoTarget=process.env.BATTLE_MATE_VIDEO,videoDir=videoTarget?path.dirname(videoTarget):undefined;if(videoDir)await mkdir(videoDir,{recursive:true});const environment=Object.fromEntries(Object.entries(process.env).filter(([name])=>name!=="ELECTRON_RUN_AS_NODE")),application=await electron.launch({args:[root],env:environment,recordVideo:videoDir?{dir:videoDir,size:{width:1280,height:720}}:undefined});let video;
   try{
     const page=await application.firstWindow();video=page.video();page.setDefaultTimeout(7_000);await page.evaluate((snapshot)=>window.chessUltimate.saveJson("autosave-battle",{snapshot,log:[],opponent:"local"}),fixture);await page.locator('[data-id="battle"] button').nth(1).click();await page.waitForSelector('#game:not(.hidden) canvas[data-sequence="0"]');await page.locator("canvas").focus();await keyboardMoves(page)("c1","c8");
-    assert.equal(await page.locator("canvas").getAttribute("data-last-choreography"),"rook-charge");assert.equal(await page.locator("canvas").getAttribute("data-last-finisher"),"rook-mate");assert.equal(await page.locator("#cinematicText").getAttribute("data-event"),"game-over");assert.equal(await page.locator("#cinematicText").innerText(),"CHECKMATE");assert.match(await page.locator("#statusText").innerText(),/checkmate/i);if(process.env.BATTLE_MATE_SCREENSHOT)await page.locator(".game-layout").screenshot({path:process.env.BATTLE_MATE_SCREENSHOT});if(videoTarget)await page.waitForTimeout(13_000);
+    assert.equal(await page.locator("canvas").getAttribute("data-last-choreography"),"rook-charge");assert.equal(await page.locator("canvas").getAttribute("data-last-finisher"),"rook-mate");await page.waitForSelector('#cinematicText[data-event="game-over"]');assert.equal(await page.locator("#cinematicText").innerText(),"CHECKMATE");assert.match(await page.locator("#statusText").innerText(),/checkmate/i);if(process.env.BATTLE_MATE_SCREENSHOT)await page.locator(".game-layout").screenshot({path:process.env.BATTLE_MATE_SCREENSHOT});if(videoTarget)await page.waitForTimeout(13_000);
   }finally{await application.close();if(videoTarget&&video){const recorded=await video.path();await rm(videoTarget,{force:true});await rename(recorded,videoTarget);}}
 });
 

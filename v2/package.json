@@ -6,11 +6,13 @@
   "scripts": {
     "start": "npm run build:v2 && npm run stockfish:fetch && electron .",
     "build:v2": "node scripts/build-v2.mjs",
+    "typecheck": "tsc --noEmit",
     "test:v2": "node scripts/test-v2.mjs",
     "test:electron": "npm run build:v2 && node --test --test-concurrency=1 test/electron.test.mjs",
     "test:packaged": "node --test test/packaged.test.mjs",
     "test:server": "npm run build:v2 && node --test test/server.test.mjs",
     "server": "npm run build:v2 && node dist/server.cjs",
+    "package:server": "npm run build:v2 && node scripts/package-server.mjs",
     "icon:render": "node scripts/render-icon.mjs",
     "stockfish:fetch": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/fetch-stockfish.ps1",
     "build": "npm run build:v2 && npm run stockfish:fetch && node scripts/do-build.js"

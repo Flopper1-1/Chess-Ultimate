@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "generatedBy": "scripts/refresh-asset-manifest.mjs",
-  "packagingPolicy": "Only files listed here are copied into the renderer build. Rejected generated art is excluded; unapproved art is limited to the explicit carved-gothic Knight/Pawn proof vectors.",
+  "packagingPolicy": "Only entries whose status begins with production are copied into a renderer build. Rejected concept references remain local and are never packaged.",
   "assets": [
     {
       "path": "audio/music/battle/atmosphere.ogg",

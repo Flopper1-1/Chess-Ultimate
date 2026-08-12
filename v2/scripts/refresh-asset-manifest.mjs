@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { readdir, readFile, writeFile } from "node:fs/promises";
+import { readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 const root = path.resolve(import.meta.dirname, "..");
@@ -78,7 +78,13 @@ for(const relative of pieceFiles){
 const manifest = {
   schemaVersion: 2,
   generatedBy: "scripts/refresh-asset-manifest.mjs",
-  packagingPolicy: "Only files listed here are copied into the renderer build. Rejected generated art is excluded; unapproved art is limited to the explicit carved-gothic Knight/Pawn proof vectors.",
+  packagingPolicy: "Only entries whose status begins with production are copied into a renderer build. Rejected concept references remain local and are never packaged.",
   assets,
 };
-await writeFile(path.join(assetRoot, "manifest.json"), `${JSON.stringify(manifest, null, 2)}\n`, "utf8");
+const manifestPath=path.join(assetRoot,"manifest.json"),text=`${JSON.stringify(manifest,null,2)}\n`;
+let current="";try{current=await readFile(manifestPath,"utf8");}catch{}
+if(current!==text){
+  const temporary=`${manifestPath}.${process.pid}.tmp`;await writeFile(temporary,text,"utf8");
+  for(let attempt=0;;attempt++)try{await rename(temporary,manifestPath);break;}catch(error){if(attempt===9)throw error;await new Promise(resolve=>setTimeout(resolve,25*(attempt+1)));}
+  await rm(temporary,{force:true});
+}

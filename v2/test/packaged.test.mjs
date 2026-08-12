@@ -11,6 +11,9 @@ test("packaged Windows app launches with unpacked Stockfish", { timeout:30_000 }
     const page=await application.firstWindow();
     await page.waitForSelector(".edition-card");
     assert.equal(await page.locator(".edition-card").count(),4);
+    assert.equal(await application.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows()[0]?.webContents.isAudioMuted()),true);
+    assert.equal(await application.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows()[0]?.isVisible()),true);
+    assert.equal(await application.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows()[0]?.getOpacity()),0);
     const bestMove=await page.evaluate(()=>window.chessUltimate.bestMove("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",false,100,10));
     assert.match(bestMove,/^[a-h][1-8][a-h][1-8][qrbn]?$/);
   }finally{await application.close();}

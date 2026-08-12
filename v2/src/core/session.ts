@@ -764,7 +764,7 @@ class Session implements GameSession {
       const piece=typeOf(move.captured) as Exclude<PieceType,"k">;board.reserves[seat.color][piece]--;
       const partnerBoard=this.state.bughouse!.boards[seat.board===0?1:0],partnerColor=opposite(seat.color);partnerBoard.reserves[partnerColor][piece]++;
     }
-    const finish={...temp,status:"active" as const,result:null,winner:null};finishState(finish,events);
+    const finish:SessionState={...temp,status:"active",result:null,winner:null};finishState(finish,events);
     if(finish.status==="complete"){
       const winningActor=finish.winner?bughouseActor(seat.board,finish.winner):null,team=winningActor==="white"||winningActor==="blue"?"White and Blue":"Black and Red";
       this.state.status="complete";this.state.winner=finish.winner?(team==="White and Blue"?"w":"b"):null;this.state.result=finish.winner?`${team} win Bughouse.`:"Bughouse drawn.";events[events.length-1]={type:"game-over",result:this.state.result,winner:this.state.winner};
@@ -950,7 +950,7 @@ class Session implements GameSession {
       if (index < 0 || !tactic) return reject("illegal-command");
       if(tactic.effect==="reroll"?!["reward","shop"].includes(run.phase):run.phase!=="battle")return reject("illegal-command");
       const pawn=tactic.effect==="transmute"?this.state.board.board.findIndex(piece=>piece==="P"):-1;
-      let target=-1;if(tactic.effect==="banish"){target=this.state.board.board.findIndex(piece=>piece?.toLowerCase()===tactic.piece&&piece===piece.toLowerCase());if(target<0)target=this.state.board.board.findIndex(piece=>piece==="p");}
+      let target=-1;if(tactic.effect==="banish"){target=this.state.board.board.findIndex(piece=>typeof piece==="string"&&piece.toLowerCase()===tactic.piece&&piece===piece.toLowerCase());if(target<0)target=this.state.board.board.findIndex(piece=>piece==="p");}
       if(tactic.effect==="transmute"&&pawn<0||tactic.effect==="banish"&&target<0)return reject("illegal-command");
       run.tactics.splice(index, 1);
       if (tactic.effect === "favor") { const bonus=CROWN_RELICS.filter(({id,effect})=>run.relics.includes(id)&&effect==="tactic-bonus").reduce((sum,relic)=>sum+relic.value,0),favor=tactic.power+bonus;run.favor += favor; events.push({ type:"reward",favor }); }
@@ -1123,7 +1123,7 @@ export function chooseBotCommand(session:GameSession,actor:ActorId):GameCommand|
   const view=session.view(actor),color=actorColor(actor);if(view.mode==="joker-classic"&&color){const state=view.modeState as any,reward=state.pendingRewards?.[color];if(reward){if(reward.kind==="luck")return{type:"classic-reward",action:"keep"};const definition=JOKERS.find(({id})=>id===reward.id),owned:string[]=state.jokers[color];if(!definition||(!definition.stackable&&owned.includes(reward.id)))return{type:"classic-reward",action:"discard"};if(owned.length<5)return{type:"classic-reward",action:"keep"};const rank=(rarity:CardRarity)=>["common","uncommon","rare","ultra","legendary"].indexOf(rarity),replaceIndex=owned.findIndex((id)=>JOKERS.find((joker)=>joker.id===id)?.rarity==="common");return replaceIndex>=0&&rank(reward.rarity)>0?{type:"classic-reward",action:"keep",replaceIndex}:{type:"classic-reward",action:"discard"};}}
   let moves=orderedBotMoves(view);if(view.mode==="regicide-eternal"){const doctrine=String(view.modeState.doctrine);if(doctrine==="aggressive")moves=[...moves].sort((a,b)=>Number(Boolean(view.board[indexOf(b.to)]))-Number(Boolean(view.board[indexOf(a.to)])));else if(doctrine==="chaotic"&&moves.length){const offset=view.sequence%moves.length;moves=[...moves.slice(offset),...moves.slice(0,offset)];}}if(!moves.length)return null;
   if(view.boardSize!==8||actorColor(actor)===null)return botCommand(moves[0]!);
-  let selected=moves[0]!,best=-Infinity;const library=view.mode==="regicide-eternal"?Number(view.modeState.upgrades?.library??0):0,maxDepth=Math.min(5,3+Math.floor(library/5)),budget:BotBudget={nodes:0,limit:900+library*150};
+  let selected=moves[0]!,best=-Infinity;const idle=view.modeState as {upgrades?:{library?:number}},library=view.mode==="regicide-eternal"?Number(idle.upgrades?.library??0):0,maxDepth=Math.min(5,3+Math.floor(library/5)),budget:BotBudget={nodes:0,limit:900+library*150};
   for(let depth=1;depth<=maxDepth&&budget.nodes<budget.limit;depth++){
     let depthBest=selected,depthScore=-Infinity;
     for(let index=0;index<moves.length&&budget.nodes<budget.limit;index++){

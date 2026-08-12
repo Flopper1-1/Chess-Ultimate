@@ -48,13 +48,14 @@ test("semantic audio contact follows each presentation preset",()=>{
   assert.equal(eventContactDelay("fast",true),150);assert.equal(eventContactDelay("low-vfx",true),220);assert.equal(eventContactDelay("reduced",true),0);
 });
 
-test("the production asset manifest excludes rejected art and verifies every audio checksum", () => {
+test("the asset manifest separates production files from rejected references and verifies every checksum", () => {
   const assetRoot=path.resolve("assets/v2"),manifest=JSON.parse(readFileSync(path.join(assetRoot,"manifest.json"),"utf8"));
   assert.equal(manifest.schemaVersion,2);
   assert.ok(manifest.assets.length>0);
   assert.ok(manifest.assets.every((asset:{path:string})=>asset.path.startsWith("audio/")||asset.path.startsWith("pieces/")));
   const candidates=manifest.assets.filter((asset:{status:string})=>asset.status==="production-candidate");assert.equal(candidates.length,0);assert.equal(manifest.assets.filter((asset:{path:string;status:string})=>asset.path.startsWith("audio/sfx/")&&asset.status==="production-approved").length,63);
   assert.equal(manifest.assets.filter((asset:{path:string;status:string})=>asset.path.startsWith("pieces/proof/")&&asset.status==="rejected-reference").length,6);
+  assert.match(manifest.packagingPolicy,/status begins with production/);
   assert.ok(manifest.assets.every((asset:{path:string})=>!asset.path.endsWith(".png")));
   assert.ok(manifest.assets.every((asset:{path:string;status:string})=>!asset.path.match(/^audio\/music\/.*\.wav$/)&&asset.status!=="temporary-review-placeholder"));
   assert.equal(manifest.assets.find((asset:{path:string})=>asset.path==="audio/music/menu/the-crown-awaits.ogg")?.status,"production-approved");

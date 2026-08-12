@@ -50,10 +50,6 @@ if (fs.existsSync(localesDir)) {
   console.log("Stripped locales");
 }
 
-// Remove 40MB license HTML
-const license = path.join(buildDir, "LICENSES.chromium.html");
-if (fs.existsSync(license)) { fs.rmSync(license); console.log("Removed LICENSES.chromium.html"); }
-
 // Ensure dist-pkg exists
 const distDir = path.join(__dirname, "dist-pkg");
 if (!fs.existsSync(distDir)) fs.mkdirSync(distDir);
@@ -84,4 +80,4 @@ try {
 }
 
 console.log(`\nBuild complete: ${path.relative(__dirname, zip)}`);
-console.log(`\nRelease:\n  gh release create v${v} "${zip}" --repo Flopper1-1/Chess-Ultimate --title "Chess Ultimate v${v}" --notes ""`);
+console.log("Local package only. Nothing was uploaded or published.");

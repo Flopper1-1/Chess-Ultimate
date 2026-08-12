@@ -1,66 +1,52 @@
 # Chess Ultimate v2
 
-Chess Ultimate v2 is a Windows 2.5D gothic chess game built with Electron, Phaser, TypeScript, and one deterministic session engine.
+Chess Ultimate v2 is a Windows 2.5D gothic chess game built around one deterministic rules engine, a sandboxed Electron client, Phaser presentation, and an optional authoritative private-room server.
 
-## Modes
+## Finished modes
 
-- **Battle Edition** — Standard Chess and compatible rule modifiers, local AI/hot-seat play, saves, and private authoritative rooms.
-- **Joker's Gambit Classic** — the original five-card movement economy, legacy Joker IDs under new royal-occult identities, deterministic rewards, and online play.
-- **Crown Run** — a seeded nine-encounter roguelike with three Courts, shops, 36 Tactics, 24 Relics, and nine Royal Decrees.
-- **Regicide Eternal** — ten-match gothic dynasty seasons, four upgrade trees, capped offline Souls, and Ascension.
+- **Battle Edition** — Standard, Chess960, Three-Check, Atomic, King of the Hill, Fog of War, Antichess, Crazyhouse, Four-Player Teams/FFA, Bughouse, Chaturaji, Setup Chess, Petrified, and Superchess.
+- **Joker's Gambit Classic** — the preserved five-card movement economy, 39 legacy Joker IDs, four Luck IDs, deterministic capture rewards, and private online hands.
+- **Crown Run** — three Houses and nine seeded encounters across three Courts, with 36 Tactics, 24 Relics, nine Royal Decrees, shops, rewards, and 18 unlocks.
+- **Regicide Eternal** — ten-match gothic dynasty seasons, three doctrines, four upgrade trees, legal Parallel Courts, capped offline Souls, Decrees, and Ascension.
 
-Wilderness Chess, Terraria Chess, and Kerbal Space Chess remain under **Legacy Experiments** with a permanent unfinished/broken warning. Their old pages and saves are not rewritten.
+Wilderness Chess, Terraria Chess, and Kerbal Space Chess remain unchanged under **Legacy Experiments**. Each is permanently labeled unfinished, broken, and unsupported before launch.
 
-## Run
+## Run and verify
 
 ```powershell
-npm install
+npm ci
 npm start
-```
-
-Start the private-room server separately:
-
-```powershell
-$env:CHESS_ORIGINS='app://bundle'
-$env:CHESS_DATA_DIR='server-data'
-npm run server
-```
-
-The client defaults to `ws://localhost:8787/v2` for development. Use a `wss://` endpoint behind TLS in production.
-
-## Verify
-
-```powershell
+npm run typecheck
 npm run test:v2
 npm run test:server
 npm run test:electron
 npm audit
 ```
 
-The suites cover canonical Standard perft through depth three, deterministic replay/save recovery, private views, Classic rewards, Crown offers/resume, Idle offline claims, migration fixtures, creator departure, server restart, Electron sandboxing, packaged Stockfish, asset checksums, and piece-class SFX headroom. The 61 legacy achievement paths remain frozen in the original application's test suite.
+Automated Electron launches stay hidden in the background and muted; a normal player launch opens visibly and uses the saved five-bus audio mixer. Current verification evidence is recorded in [RELEASE-AUDIT.md](RELEASE-AUDIT.md).
 
 ## Data and migration
 
-V2 saves are checksummed JSON under Electron `userData/v2` with three rolling backups. Use **Export v1 data** before migration. Imports are retained unchanged, keyed by content hash, and accompanied by a visible report; the source localStorage is never deleted.
+V2 saves are checksummed JSON under Electron `userData/v2`, written atomically with three rolling backups. The v1 bridge/import flow preserves the original export, imports each content hash once, converts supported Battle, Classic, and Idle data, and keeps incompatible or malformed records visible rather than discarding them.
 
 ## Presentation and audio
 
-Finished modes use code-authored layered pieces and environments; the rejected generated PNG art is not copied into production builds. Full, Fast, Reduced VFX, and Reduced Motion presentation presets keep the same authoritative game state.
+The production presentation uses recognizable classical silhouettes, code-authored materials, class weapons, shadows, environments, particles, typography, and semantic choreography. No AI-painted or generated PNG art is shipped. Rejected vector studies remain local references and are excluded from the distribution manifest.
 
-Music is a file-backed adaptive score with calm, active, and crisis mixes. Production compositions are authored as MIDI and rendered locally through pinned sampled instruments; the rejected ACE-Step experiments are not a production path. Menu, Battle, and Classic have long-form clean scores, while Crown and Idle remain temporary prototypes. Piece-class movement, capture, and victim-material effects are authored offline with deterministic layered DSP. The mixer has independent Master, Music, Ambience, SFX, and UI buses plus bounded voice playback.
+Each finished mode has its own original 48 kHz stereo score. Battle, Classic, Crown, and Regicide use aligned calm, active, and crisis mixes; the launcher has a 192-second seamless score. Sixty-three original DSP SFX cover piece-class movement and capture pools, victim materials, UI, checks, mate, promotion, Atomic explosions, cards, castling, drops, rewards, Decrees, upgrades, Parallel Courts, elimination, and Ascension.
 
-Asset provenance and SHA-256 checksums live in [`assets/v2/manifest.json`](assets/v2/manifest.json). Generated candidate directories and model weights are excluded from the application. See [`REBUILD-PLAN.md`](REBUILD-PLAN.md) for the verified baseline and remaining release gates.
+Full, Fast, Reduced VFX, and Reduced Motion presets consume the same semantic events and never alter rules, clocks, RNG, saves, replay order, or online authority.
 
 ## Architecture
 
-- Sandboxed renderer with context isolation, restrictive CSP, `app://` resources, typed allowlisted IPC, and validated save paths.
-- One `GameSession.submit()` mutation path shared by local play, bots, saves, replay, and the server.
-- Node/WebSocket/SQLite private-room server; clients send commands, never authoritative state or randomness.
-- DOM UI and accessibility layer around one Phaser canvas.
-- Official Stockfish 18 runs as a separately packaged UCI process for Standard and Chess960; the shared deterministic search handles other variants.
+- One `GameSession.submit()` mutation path serves local play, bots, saves, migration, campaigns, replays, and online rooms.
+- Standard and Chess960 can use the separately packaged Stockfish 18 UCI process; other rules use deterministic search over the shared legal generator.
+- The renderer is sandboxed with context isolation, a restrictive CSP, an `app://` protocol, validated paths, and a small typed IPC bridge.
+- The Node 24/WebSocket/SQLite server persists after creator departure and process restarts; clients send commands rather than positions or RNG results.
+- Keyboard, controller, scalable DOM UI, status announcements, color-safe highlights, and reduced-motion paths are included.
 
-See [`BUILDING.md`](BUILDING.md) for packaging and server deployment.
+See [BUILDING.md](BUILDING.md) for local packages and server deployment. Nothing in the release workflow uploads to GitHub.
 
 ## License
 
-MIT — see [`LICENSE`](LICENSE).
+MIT for project code. Bundled third-party notices and asset provenance remain alongside their respective files.

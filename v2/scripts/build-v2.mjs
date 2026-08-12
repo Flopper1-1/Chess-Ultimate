@@ -1,5 +1,5 @@
 import { build } from "esbuild";
-import { copyFile, mkdir, readFile, rm } from "node:fs/promises";
+import { copyFile, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 await import("./refresh-asset-manifest.mjs");
@@ -63,13 +63,19 @@ await Promise.all([
 await Promise.all([
   copyFile(path.join(root, "src/renderer/index.html"), path.join(dist, "renderer/index.html")),
   copyFile(path.join(root, "src/renderer/styles.css"), path.join(dist, "renderer/styles.css")),
+  copyFile(path.join(root, "node_modules/phaser/LICENSE.md"), path.join(dist, "renderer/PHASER-LICENSE.md")),
 ]);
 
 const manifestPath = path.join(root, "assets/v2/manifest.json");
 const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
-await Promise.all(manifest.assets.map(async ({ path: relative }) => {
+const productionAssets = manifest.assets.filter(({ status }) => status.startsWith("production"));
+await Promise.all(productionAssets.map(async ({ path: relative }) => {
   const target = path.join(dist, "renderer/assets", relative);
   await mkdir(path.dirname(target), { recursive: true });
   await copyFile(path.join(root, "assets/v2", relative), target);
 }));
-await copyFile(manifestPath, path.join(dist, "renderer/assets/manifest.json"));
+await writeFile(path.join(dist, "renderer/assets/manifest.json"), `${JSON.stringify({
+  ...manifest,
+  packagingPolicy: "This distribution manifest contains production assets only.",
+  assets: productionAssets,
+}, null, 2)}\n`, "utf8");

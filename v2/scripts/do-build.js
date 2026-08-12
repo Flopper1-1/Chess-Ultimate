@@ -12,10 +12,10 @@ fs.mkdirSync(OUT, { recursive: true });
 
 const root = path.resolve(__dirname, "..");
 const ignores = [
-  "node_modules/@breezystack", "node_modules/lamejs", "node_modules/node-lame",
+  "^/node_modules", "dist/server\\.cjs", "dist/server\\.cjs\\.map", "\\.map$",
   "\\.git$", "\\.gitignore", "build-out", "build-fresh", "build-release",
   "pkg-out", "dist-pkg", "screenshots", "scripts", "src", "test", "research", "review", "tools", "tmp", "^/assets", "dist-test",
-  "build-strip\\.js", "package-lock\\.json", "README\\.md", "BUILDING\\.md",
+  "build-strip\\.js", "package-lock\\.json", "README\\.md", "BUILDING\\.md", "SERVER-README\\.md", "REBUILD-PLAN\\.md", "RELEASE-AUDIT\\.md",
   "IMPLEMENTATION_PLAN\\.md", "Chess Ultimate Idea Board\\.txt", "AGENTS\\.md", "\\.vscode"
 ].map(i => `--ignore="${i}"`).join(" ");
 

@@ -101,7 +101,7 @@ test("Crown Tactics mutate the board, reroll offers, and reject atomically",()=>
   result=session.submit("white","banish",session.view("public").sequence,{type:"crown-tactic",tacticId:"tactic-35"});
   assert.equal(result.accepted,true);assert.equal(session.view("white").board.includes("q"),false);
   const before=session.snapshot();result=session.submit("white","bad-reroll",session.view("public").sequence,{type:"crown-tactic",tacticId:"tactic-04"});
-  assert.equal(result.accepted,false);assert.deepEqual(session.snapshot(),before);
+  assert.equal(result.accepted,false);const after=session.snapshot();assert.equal(after.checksum,before.checksum);assert.deepEqual(after.state,before.state);
   session=altered(session,state=>{state.status="complete";state.winner="w";state.result="Trial won.";state.modeState.phase="reward";state.modeState.rewardOffers=["tactic-01","relic-01","tactic-02"];});
   const offers=[...(session.view("white").modeState.rewardOffers as string[])];result=session.submit("white","reroll",session.view("public").sequence,{type:"crown-tactic",tacticId:"tactic-04"});
   assert.equal(result.accepted,true);assert.notDeepEqual(session.view("white").modeState.rewardOffers,offers);

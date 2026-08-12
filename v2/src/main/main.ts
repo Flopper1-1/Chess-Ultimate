@@ -3,9 +3,10 @@ import { createHash } from "node:crypto";
 import { spawn } from "node:child_process";
 import { copyFile, mkdir, readFile, readdir, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { pathToFileURL } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
-if(process.env.NODE_TEST_CONTEXT)app.disableHardwareAcceleration();
+const TEST_MODE=Boolean(process.env.NODE_TEST_CONTEXT);
+if(TEST_MODE)app.disableHardwareAcceleration();
 
 protocol.registerSchemesAsPrivileged([
   { scheme: "app", privileges: { standard: true, secure: true, supportFetchAPI: true } },
@@ -27,6 +28,16 @@ function appRoot(): string {
 
 function rendererRoot(): string {
   return path.join(__dirname, "renderer");
+}
+
+function allowedNavigation(url:string):boolean{
+  try{
+    const parsed=new URL(url);
+    if(parsed.protocol==="app:"&&parsed.hostname==="bundle")return true;
+    if(parsed.protocol!=="file:")return false;
+    const destination=path.resolve(fileURLToPath(parsed)).toLowerCase();
+    return [...LEGACY_FILES.values()].some(file=>destination===path.resolve(appRoot(),file).toLowerCase());
+  }catch{return false;}
 }
 
 function saveRoot(): string {
@@ -86,12 +97,17 @@ function createWindow(): void {
   window = new BrowserWindow({
     width: 1440,
     height: 900,
+    x: TEST_MODE?-32_000:undefined,
+    y: TEST_MODE?-32_000:undefined,
     minWidth: 960,
     minHeight: 640,
     backgroundColor: "#07050f",
     icon: path.join(appRoot(), "icon.png"),
     title: "Chess Ultimate v2",
     show: false,
+    skipTaskbar: TEST_MODE,
+    focusable: !TEST_MODE,
+    opacity: TEST_MODE?0:1,
     webPreferences: {
       preload: path.join(__dirname, "preload.cjs"),
       nodeIntegration: false,
@@ -102,14 +118,14 @@ function createWindow(): void {
       backgroundThrottling: false,
     },
   });
-  if(process.env.NODE_TEST_CONTEXT)window.webContents.setAudioMuted(true);
-  window.once("ready-to-show", () => window?.show());
+  if(TEST_MODE)window.webContents.setAudioMuted(true);
+  window.once("ready-to-show", () => {if(TEST_MODE)window?.showInactive();else window?.show();});
   window.webContents.setWindowOpenHandler(({ url }) => {
     if (/^https:\/\/(phaser\.io|github\.com)\//.test(url)) void shell.openExternal(url);
     return { action: "deny" };
   });
   window.webContents.on("will-navigate", (event, url) => {
-    if (!url.startsWith("app://") && !url.startsWith("file://")) event.preventDefault();
+    if (!allowedNavigation(url)) event.preventDefault();
   });
   void loadV2();
 }

@@ -103,6 +103,16 @@ test("room stays authoritative after its creator leaves", { timeout: 20_000 }, a
     await classicWhite.next("accepted");await classicBlack.next("accepted");await classicWhite.next("state");const choiceResolved=await classicBlack.next("state");assert.equal(choiceResolved.view.sequence,2);assert.ok(choiceResolved.view.legalMoves.length>0);
 
     const timedWhite=await connect(port),timedBlack=await connect(port);sockets.push(timedWhite.socket,timedBlack.socket);timedWhite.socket.send(JSON.stringify({protocol:2,type:"create",spec:{mode:"battle",variant:"standard",seed:5,clock:{initialMs:1600,incrementMs:0}},policy:"wait"}));const timedCreated=await timedWhite.next("created");await timedWhite.next("state");timedBlack.socket.send(JSON.stringify({protocol:2,type:"join",room:timedCreated.room}));await timedBlack.next("joined");await timedBlack.next("state");await timedWhite.next("state");const clockState=await timedWhite.next("state");assert.ok(clockState.view.clocks.white<1600&&clockState.view.clocks.white>0);await timedWhite.next("state");const flagged=await timedWhite.next("state");assert.equal(flagged.view.status,"complete");assert.equal(flagged.view.winner,"b");assert.match(flagged.view.result,/loses on time/i);
+
+    const variantClient=await connect(port);sockets.push(variantClient.socket);
+    for(const variant of ["standard","chess960","three_check","atomic","king_of_the_hill","fog_of_war","antichess","crazyhouse","four_player_teams","four_player_ffa","bughouse","chaturaji","setup_chess","petrified","superchess"]){
+      variantClient.socket.send(JSON.stringify({protocol:2,type:"create",spec:{mode:"battle",variant,seed:41},policy:"wait"}));
+      const opened=await variantClient.next("created"),state=await variantClient.next("state");assert.match(opened.room,/^[A-Z2-9]{6}$/);assert.equal(state.view.variant,variant);assert.ok(state.view.legalMoves.length>0,variant);
+    }
+
+    const hostile=new WebSocket(`ws://127.0.0.1:${port}/v2`,{origin:"https://untrusted.invalid"});
+    const hostileResult=await new Promise((resolve)=>{hostile.once("open",()=>resolve("opened"));hostile.once("error",()=>resolve("rejected"));hostile.once("close",()=>resolve("rejected"));});assert.equal(hostileResult,"rejected");
+    const oversized=await connect(port);sockets.push(oversized.socket);const oversizedClosed=new Promise(resolve=>oversized.socket.once("close",(code)=>resolve(code)));oversized.socket.send("x".repeat(16*1024+1));assert.equal(await oversizedClosed,1009);
   } finally {
     for (const socket of sockets) socket.close();
     server.kill();

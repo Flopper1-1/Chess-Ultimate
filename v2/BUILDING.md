@@ -4,36 +4,45 @@
 
 ```powershell
 npm ci
+npm run typecheck
 npm run test:v2
 npm run test:server
 npm run test:electron
+npm audit
 npm run build
 ```
 
-The unpacked x64 application is written to `C:\Temp\ChessUltimateBuild\ChessUltimate-win32-x64`. Code signing is intentionally not faked: configure a Windows signing certificate and sign the packaged executable before publishing.
+The unpacked x64 application is written to `C:\Temp\ChessUltimateV2Build\ChessUltimate-win32-x64`. The local archive is written to `dist-pkg/ChessUltimate-v2.0.0-win64.zip`. The build keeps Electron/Chromium and Stockfish license material, packages only production-status audiovisual assets, and prints no publishing command.
 
-`npm run build` fetches the pinned official Stockfish 18 Windows AVX2 archive when the verified executable is absent. The archive and executable hashes are recorded in `vendor/stockfish-18/PROVENANCE.json`; the large binary itself is not stored in Git. `npm run stockfish:fetch` performs this step independently.
+`npm run build` verifies or fetches the pinned official Stockfish 18 Windows AVX2 release. Its distribution and executable hashes, GPL notice, and corresponding complete source are under `vendor/stockfish-18`.
 
-Music WAV masters and rejected image experiments are development artifacts and are not tracked or packaged. Production music OGGs, SFX WAVs, score/SFX source recipes, licenses, and the generated checksum manifest are tracked.
-
-Pinned production tools are Electron 43.3.0, Phaser 4.2.1, TypeScript 7.0.2, esbuild 0.28.1, Playwright 1.62.1, and Electron Packager 20.1.1.
+The local archive is unsigned. Before distributing it publicly, sign the executable with the project's Authenticode certificate and verify that signature on a separate clean Windows x86-64 machine.
 
 ## Authoritative server
 
-Build with the development toolchain, then run `dist/server.cjs` with Node 24 on Linux behind Caddy or another TLS reverse proxy:
-
-```bash
-npm ci
-npm run build:v2
-CHESS_ORIGINS='app://bundle' CHESS_DATA_DIR='/var/lib/chess-ultimate' PORT=8787 node dist/server.cjs
+```powershell
+npm run package:server
 ```
 
-Persist `CHESS_DATA_DIR`; it contains the SQLite room database. Proxy `/v2` as WebSocket traffic and expose `/health` for supervision. Set the client room URL to the public `wss://` address.
+This writes `dist-pkg/ChessUltimate-v2.0.0-server.zip`. On a Node 24 Linux host:
 
-## Release checks
+```bash
+unzip ChessUltimate-v2.0.0-server.zip -d chess-ultimate-server
+cd chess-ultimate-server
+npm ci --omit=dev
+CHESS_ORIGINS='app://bundle' CHESS_DATA_DIR='/var/lib/chess-ultimate' PORT=8787 npm start
+```
 
-- `npm audit` reports zero vulnerabilities.
-- All automated suites pass.
-- `assets/v2/manifest.json` covers every shipped audiovisual asset.
-- The production room survives creator departure and a server restart.
-- Sign the Windows binaries and test the signature on a clean Windows x86-64 machine.
+Persist `CHESS_DATA_DIR`, proxy `/v2` as WebSocket traffic behind TLS, and supervise `/health`. Configure the client with the resulting `wss://` address. VPS credentials, domain DNS, and TLS deployment are operator-owned and are not embedded in the repository.
+
+## Pinned production tools
+
+- Electron 43.3.0
+- Phaser 4.2.1
+- TypeScript 7.0.2
+- esbuild 0.28.1
+- Playwright 1.62.1
+- Electron Packager 20.1.1
+- Node 24, ws 8.21.2, better-sqlite3 13.0.3
+
+See [RELEASE-AUDIT.md](RELEASE-AUDIT.md) for the last verified commands, checksums, and external release steps.
