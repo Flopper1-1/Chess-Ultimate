@@ -31,7 +31,7 @@ export class BoardScene extends Phaser.Scene {
   constructor() { super("board"); }
   preload():void{}
   create(): void {
-    this.drawFrame();const canvas=this.game.canvas;canvas.tabIndex=0;canvas.dataset.pieceKit="classic-war-relic-v3";canvas.setAttribute("role","application");canvas.setAttribute("aria-label","Chess board. Use arrow keys to choose a square and Enter to select or move.");canvas.addEventListener("pointerdown",()=>canvas.focus());
+    this.drawFrame();const canvas=this.game.canvas;canvas.tabIndex=0;canvas.dataset.pieceKit="monumental-edit-v4";canvas.setAttribute("role","application");canvas.setAttribute("aria-label","Chess board. Use arrow keys to choose a square and Enter to select or move.");canvas.addEventListener("pointerdown",()=>canvas.focus());
     this.input.keyboard?.on("keydown",(event:KeyboardEvent)=>{if(event.key==="ArrowUp")this.moveCursor(0,-1);else if(event.key==="ArrowDown")this.moveCursor(0,1);else if(event.key==="ArrowLeft")this.moveCursor(-1,0);else if(event.key==="ArrowRight")this.moveCursor(1,0);else if(event.key==="Enter"||event.key===" ")this.chooseSquare(this.keyboardSquare);else return;event.preventDefault();});
     this.input.gamepad?.on("down",(_pad:Phaser.Input.Gamepad.Gamepad,_button:Phaser.Input.Gamepad.Button,index:number)=>{if(index===0)this.chooseSquare(this.keyboardSquare);else if(index===12)this.moveCursor(0,-1);else if(index===13)this.moveCursor(0,1);else if(index===14)this.moveCursor(-1,0);else if(index===15)this.moveCursor(1,0);});
     this.ready=true;canvas.dataset.ready="true";if(this.view){this.renderPosition();if(this.animationsPending===0)canvas.dataset.sequence=String(this.view.sequence);}
@@ -105,10 +105,10 @@ export class BoardScene extends Phaser.Scene {
 
   private makePiece(square: string, piece: string): Phaser.GameObjects.Container | Phaser.GameObjects.Text {
     const index=(this.size-Number(square.slice(1)))*this.size+"abcdefghijklmn".indexOf(square[0]),r=Math.floor(index/this.size),c=index%this.size,multi=piece.length===2,code=multi?piece[1]:piece,white=!multi&&piece===piece.toUpperCase()&&piece!=="X";
-    const x=this.left+c*this.tile+this.tile/2,y=this.top+r*this.tile+this.tile/2,shadow=this.track(this.add.ellipse(x,y+this.tile*.28,this.tile*.68,this.tile*.21,0x000000,.36).setDepth(3));
+    const x=this.left+c*this.tile+this.tile/2,y=this.top+r*this.tile+this.tile/2,shadow=this.track(this.add.ellipse(x,y+this.tile*.29,this.tile*.62,this.tile*.16,0x000000,.52).setDepth(3));
     if(code.toLowerCase()==="x")return this.track(this.add.text(x,y,GLYPHS[code],{fontFamily:"Georgia, serif",fontSize:`${this.tile*.62}px`,color:"#493d52",stroke:"#c39a61",strokeThickness:2}).setOrigin(.5).setDepth(4).setData("shadow",shadow));
     const mode=document.querySelector<HTMLElement>(".game")?.dataset.mode??"battle",colors=multi?({b:[0x6b8cff,0x21325d],g:[0x69c78b,0x244c35],r:[0xe56b68,0x632a32],y:[0xe1bd58,0x58491f]} as Record<string,[number,number]>)[piece[0]]:this.pieceColors(mode,white);
-    const kind=code.toLowerCase(),classScale=({p:.88,n:.98,b:.95,r:.96,q:1.02,k:1} as Record<string,number>)[kind]??1;
+    const kind=code.toLowerCase(),classScale=({p:.92,n:1.02,b:.99,r:1,q:1.05,k:1.04} as Record<string,number>)[kind]??1;
     return this.track(this.drawSilhouette(kind,colors).setPosition(x,y-2).setScale(this.tile/80*classScale).setDepth(4).setData("shadow",shadow).setData("kind",kind));
   }
 
@@ -119,14 +119,10 @@ export class BoardScene extends Phaser.Scene {
   }
 
   private drawSilhouette(kind:string,[faceColor,accent]:[number,number]):Phaser.GameObjects.Container{
-    const glyph=GLYPHS[kind]??"?",face=`#${faceColor.toString(16).padStart(6,"0")}`,rim=`#${accent.toString(16).padStart(6,"0")}`,font='Georgia, "Segoe UI Symbol", serif';
-    const aura=this.add.graphics().fillStyle(accent,.12).fillCircle(0,1,33),weapon=this.add.graphics();
-    this.drawWeaponMark(weapon,kind,0x020407,6);this.drawWeaponMark(weapon,kind,accent,2);
-    const edge=this.add.text(1,3,glyph,{fontFamily:font,fontSize:"68px",color:rim,stroke:"#020407",strokeThickness:6}).setOrigin(.5).setAlpha(.86);
-    const body=this.add.text(0,0,glyph,{fontFamily:font,fontSize:"68px",color:face,stroke:"#030609",strokeThickness:4,shadow:{offsetX:0,offsetY:5,color:"#000000",blur:4,fill:true,stroke:true}}).setOrigin(.5);
-    const cut=this.add.text(-1,-2,glyph,{fontFamily:font,fontSize:"68px",color:"#ffffff"}).setOrigin(.5).setAlpha(.1);
-    const container=this.add.container(0,0,[aura,weapon,edge,body,cut]);
-    return container.setData("glyph",glyph).setData("light",faceColor).setData("dark",accent).setData("weapon",weapon);
+    const glyph=GLYPHS[kind]??"?",face=`#${faceColor.toString(16).padStart(6,"0")}`,rim=`#${accent.toString(16).padStart(6,"0")}`,font='"Segoe UI Symbol", "Cambria Math", serif';
+    const halo=this.add.ellipse(0,5,61,67,accent,.075).setStrokeStyle(1,accent,.2),edge=this.add.text(1,3,glyph,{fontFamily:font,fontSize:"72px",color:"#020408",stroke:"#020408",strokeThickness:8}).setOrigin(.5),body=this.add.text(0,-1,glyph,{fontFamily:font,fontSize:"72px",color:face,stroke:rim,strokeThickness:2,shadow:{offsetX:0,offsetY:5,color:"#000000",blur:3,fill:true,stroke:true}}).setOrigin(.5),shine=this.add.text(-1,-3,glyph,{fontFamily:font,fontSize:"72px",color:"#ffffff"}).setOrigin(.5).setAlpha(.09);
+    const base=this.add.graphics().lineStyle(2,accent,.55).lineBetween(-23,30,23,30).lineStyle(1,faceColor,.35).lineBetween(-15,27,15,27),container=this.add.container(0,0,[halo,edge,body,shine,base]);
+    return container.setData("glyph",glyph).setData("light",faceColor).setData("dark",accent);
   }
 
   private drawWeaponMark(graphics:Phaser.GameObjects.Graphics,kind:string,color:number,width:number):void{
@@ -270,11 +266,12 @@ export class BoardScene extends Phaser.Scene {
   }
 
   private editCut(kind:string,light=0xe8c277):void{
-    const labels:Record<string,string>={p:"ADVANCE",n:"LEAP",b:"CUT",r:"BREAK",q:"COMMAND",k:"DECREE"},glyph=GLYPHS[kind]??"",color=`#${light.toString(16).padStart(6,"0")}`;
-    const veil=this.add.rectangle(400,400,800,800,0x020306,.58).setDepth(18).setAlpha(0),bar=this.add.rectangle(400,400,800,88,0x020306,.86).setDepth(19).setScale(0,1),mark=this.add.text(91,400,glyph,{fontFamily:'"Segoe UI Symbol", "Noto Sans Symbols 2", sans-serif',fontSize:"112px",color,stroke:"#020306",strokeThickness:8}).setOrigin(.5).setDepth(20).setAlpha(0),word=this.add.text(165,400,labels[kind]??"TAKE",{fontFamily:"Arial Black, Impact, sans-serif",fontSize:"43px",fontStyle:"bold",color:"#f6f0e5",stroke:"#020306",strokeThickness:8,letterSpacing:8}).setOrigin(0,.5).setDepth(20).setAlpha(0);
+    const labels:Record<string,string>={p:"ADVANCE",n:"LEAP",b:"SEVER",r:"BREAK",q:"COMMAND",k:"DECREE"},glyph=GLYPHS[kind]??"",color=`#${light.toString(16).padStart(6,"0")}`;
+    const veil=this.add.rectangle(400,400,800,800,0x020306,.58).setDepth(18).setAlpha(0),bar=this.add.rectangle(400,400,800,104,0x020306,.92).setDepth(19).setScale(0,1),mark=this.add.text(82,400,glyph,{fontFamily:'"Segoe UI Symbol", "Cambria Math", serif',fontSize:"128px",color,stroke:"#020306",strokeThickness:9}).setOrigin(.5).setDepth(20).setAlpha(0),weapon=this.add.graphics().setDepth(20).setPosition(690,400).setAlpha(0),word=this.add.text(170,400,labels[kind]??"TAKE",{fontFamily:"Arial Black, Impact, sans-serif",fontSize:"46px",fontStyle:"bold",color:"#f6f0e5",stroke:"#020306",strokeThickness:8,letterSpacing:10}).setOrigin(0,.5).setDepth(20).setAlpha(0);
+    this.drawWeaponMark(weapon,kind,0x020306,10);this.drawWeaponMark(weapon,kind,light,3);weapon.setScale(1.45);
     this.tweens.add({targets:veil,alpha:.42,duration:45,yoyo:true,hold:155,onComplete:()=>veil.destroy()});
     this.tweens.add({targets:bar,scaleX:1,duration:70,ease:"Expo.Out",yoyo:true,hold:115,onComplete:()=>bar.destroy()});
-    this.tweens.add({targets:[mark,word],alpha:1,x:"+=18",duration:65,ease:"Cubic.Out",yoyo:true,hold:105,onComplete:(_tween,targets)=>targets.forEach((target:Phaser.GameObjects.GameObject)=>target.destroy())});
+    this.tweens.add({targets:[mark,word,weapon],alpha:1,x:"+=18",duration:65,ease:"Cubic.Out",yoyo:true,hold:105,onComplete:(_tween,targets)=>targets.forEach((target:Phaser.GameObjects.GameObject)=>target.destroy())});
   }
 
   private promotionFlare(square:string,piece:string):void{

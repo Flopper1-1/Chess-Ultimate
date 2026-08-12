@@ -372,8 +372,10 @@ Work proceeds in two narrow lanes so mechanics continue without mass-producing r
 9. **Rejected:** the live glyph set, launcher composition, and current SFX still do not reach the requested chess-edit quality.
 10. **Rejected:** the hand-built mascot-like silhouettes and centered cover still did not read like the original game's chess-edit identity.
 11. **Done:** restore severe classical silhouettes, restrained authored weapon marks, a split cinematic title screen, clean landing timing, and locally rendered hybrid capture/stinger SFX.
-12. **Now:** review the v3 launcher, board, Knight capture video, and SFX montage.
-13. Only after approval, propagate the accepted presentation kit to Classic, Crown, and Regicide.
+12. **Rejected:** the v3 launcher still reads like a UI list; duplicate glyph rims and permanent weapon marks weaken the resting pieces; the hybrid SFX remain unsatisfying.
+13. **Review:** the v4 proof uses a four-poster launcher, one monumental material silhouette per resting piece, and capture-only weapons/type.
+14. **Now:** replace hybrid sample stacks with one clean deterministic class signature per effect while preserving every approved music file byte-for-byte.
+15. Only after approval, propagate the accepted presentation kit to Classic, Crown, and Regicide.
 
 ### Lane B — Classic rules parity
 

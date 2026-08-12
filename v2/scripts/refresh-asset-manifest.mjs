@@ -46,9 +46,9 @@ for (const absolute of (await filesUnder(audioRoot)).sort()) {
       : isSoundLibraryNotice
         ? "license and attribution notice shipped with the sampled render"
         : isSfx
-      ? "project-authored deterministic DSP movement/victim cues; capture and semantic cues layered with locally rendered MS Basic orchestral samples by scripts/render-sampled-sfx.mjs"
+      ? "project-authored deterministic 48 kHz DSP rendered by scripts/render-sfx.mjs; one transient/body/signature family per cue with no generated audio or sampled orchestral stack"
       : "deterministic offline PCM composition rendered by scripts/render-audio.mjs",
-    license: isSfx ? "project-authored original DSP; hybrid cues include MS Basic/MuseScore_General samples under MIT with bundled attribution" : isApprovedLauncher || isApprovedBattle || isApprovedClassic || isApprovedCrown || isApprovedIdle || isSoundLibraryNotice ? "original composition; MS Basic/MuseScore_General samples under MIT with bundled attribution" : "project-authored original asset",
+    license: isSfx ? "project-authored original DSP" : isApprovedLauncher || isApprovedBattle || isApprovedClassic || isApprovedCrown || isApprovedIdle || isSoundLibraryNotice ? "original composition; MS Basic/MuseScore_General samples under MIT with bundled attribution" : "project-authored original asset",
     sha256: createHash("sha256").update(bytes).digest("hex"),
   });
 }
