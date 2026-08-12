@@ -244,6 +244,7 @@ function stableHash(value: unknown): string {
   for (let index = 0; index < text.length; index++) { hash ^= text.charCodeAt(index); hash = Math.imul(hash, 16777619); }
   return (hash >>> 0).toString(16).padStart(8, "0");
 }
+export function sessionChecksum(value:unknown):string{return stableHash(value);}
 
 function shuffledBackRank(rng: SeededRng): string[] {
   const rank = new Array<string>(8);
