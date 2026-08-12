@@ -20,3 +20,7 @@ test("Bughouse keeps two independent boards and transfers captures to the partne
   assert.equal(game.view("blue").reserves.b.p,0);
   assert.deepEqual(openSession(game.snapshot()).view("white"),game.view("white"));
 });
+
+test("Bughouse surrender ends both boards for the opposing team",()=>{
+  const game=openSession({mode:"battle",variant:"bughouse",seed:10}),result=game.submit("blue","resign",0,{type:"surrender"});assert.equal(result.accepted,true);assert.equal(game.view("public").status,"complete");assert.match(game.view("public").result!,/black and red win bughouse by surrender/i);assert.equal(game.view("public").winner,"b");assert.deepEqual(openSession(game.snapshot()).view("red"),game.view("red"));
+});

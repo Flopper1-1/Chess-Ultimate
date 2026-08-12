@@ -69,6 +69,7 @@ test("room stays authoritative after its creator leaves", { timeout: 20_000 }, a
     const resumed = await connect(port); sockets.push(resumed.socket);
     resumed.socket.send(JSON.stringify({ protocol: 2, type: "resume", room: created.room, token: joined.token }));
     await resumed.next("resumed"); const recovered = await resumed.next("state"); assert.equal(recovered.view.sequence, 2);
+    resumed.socket.send(JSON.stringify({protocol:2,type:"command",commandId:"black-surrenders",expectedSequence:2,command:{type:"surrender"}}));await resumed.next("accepted");const surrendered=await resumed.next("state");assert.equal(surrendered.view.status,"complete");assert.equal(surrendered.view.winner,"w");assert.match(surrendered.view.result,/surrendered/i);
 
     const blue=await connect(port),green=await connect(port),red=await connect(port),yellow=await connect(port);sockets.push(blue.socket,green.socket,red.socket,yellow.socket);
     blue.socket.send(JSON.stringify({protocol:2,type:"create",spec:{mode:"battle",variant:"four_player_teams",seed:11},policy:"wait"}));

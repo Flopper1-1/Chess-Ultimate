@@ -1,7 +1,7 @@
 import type { ModeId } from "../shared/modes";
 import { CROWN_FENS, CROWN_RELICS, CROWN_TACTICS, ROYAL_DECREES } from "./crown-content";
 import { JOKERS, LUCK_CARDS, type CardRarity } from "./joker-content";
-import { applyFourMove, createFourPlayer, FOUR_COLORS, FOUR_SIZE, fourIndex, fourLegalMoves, fourSquare, fourVoid, type FourColor, type FourPlayerState, type FourVariant } from "./four-player";
+import { applyFourMove, createFourPlayer, FOUR_COLORS, FOUR_SIZE, fourIndex, fourLegalMoves, fourSquare, fourVoid, resignFour, type FourColor, type FourPlayerState, type FourVariant } from "./four-player";
 
 export type Color = "w" | "b";
 export type TurnColor = Color | FourColor;
@@ -27,7 +27,8 @@ export interface CrownTacticCommand { type: "crown-tactic"; tacticId: string; }
 export interface ClassicRewardCommand { type:"classic-reward"; action:"keep"|"discard"; replaceIndex?:number; }
 export interface ClassicJokerCommand { type:"classic-joker"; jokerId:string; cardIndex?:number; target?:string; from?:string; to?:string; piece?:PieceType; }
 export interface ClassicPossessionCommand { type:"classic-possession"; color:Color; }
-export type GameCommand = MoveCommand | DropCommand | IdleUpgradeCommand | IdleAscendCommand | IdleNextMatchCommand | IdleParallelCommand | CrownRewardCommand | CrownPurchaseCommand | CrownContinueCommand | CrownTacticCommand | ClassicRewardCommand | ClassicJokerCommand | ClassicPossessionCommand;
+export interface SurrenderCommand { type:"surrender"; }
+export type GameCommand = MoveCommand | DropCommand | IdleUpgradeCommand | IdleAscendCommand | IdleNextMatchCommand | IdleParallelCommand | CrownRewardCommand | CrownPurchaseCommand | CrownContinueCommand | CrownTacticCommand | ClassicRewardCommand | ClassicJokerCommand | ClassicPossessionCommand | SurrenderCommand;
 export interface Clock { now(): number; }
 
 export interface ClockSpec { initialMs: number | null; incrementMs: number; }
@@ -55,6 +56,7 @@ export type SemanticEvent =
   | { type:"card-choice"; actor:ActorId; action:"keep"|"replace"|"discard"; id:string }
   | { type:"joker"; actor:ActorId; id:string }
   | { type:"push"; from:string; to:string; piece:string }
+  | { type:"surrender"; actor:ActorId }
   | { type: "reward"; favor?: number; souls?: number; crowns?: number }
   | { type:"run-choice"; id:string; kind:"reward"|"purchase" }
   | { type: "season"; match: number }
@@ -671,6 +673,7 @@ class Session implements GameSession {
     const reject = (error: StepResult["error"]): StepResult => ({ accepted: false, sequence: this.state.sequence, stateHash: stableHash(this.state), error, events: [] });
     if (expectedSequence !== this.state.sequence) return reject("stale-sequence");
     if (this.state.commandIds.includes(commandId)) return reject("duplicate-command");
+    if(command.type==="surrender")return this.submitSurrender(actor,commandId);
     if(this.state.multi)return this.submitFour(actor,commandId,command);
     if(this.state.bughouse)return this.submitBughouse(actor,commandId,command);
     const color = actorColor(actor);
@@ -702,6 +705,15 @@ class Session implements GameSession {
     const move=fourLegalMoves(multi).find((candidate)=>candidate.from===fourIndex(command.from)&&candidate.to===fourIndex(command.to)&&(!candidate.promotion||candidate.promotion[1].toLowerCase()===(command.promotion??"q")));if(!move)return reject("illegal-command");
     const events:SemanticEvent[]=[{type:"move",from:command.from,to:command.to,piece:move.piece}];if(move.captured)events.push({type:"capture",at:command.to,piece:move.captured});if(move.promotion)events.push({type:"promotion",at:command.to,piece:move.promotion});applyFourMove(multi,move);
     if(multi.result){this.state.status="complete";this.state.result=multi.result;events.push({type:"game-over",result:multi.result,winner:null});}this.accept(commandId);return{accepted:true,sequence:this.state.sequence,stateHash:stableHash(this.state),events};
+  }
+
+  private submitSurrender(actor:ActorId,commandId:string):StepResult{
+    const reject=(error:StepResult["error"]):StepResult=>({accepted:false,sequence:this.state.sequence,stateHash:stableHash(this.state),error,events:[]});if(this.state.status==="complete")return reject("game-over");if(!["battle","joker-classic"].includes(this.state.mode))return reject("illegal-command");
+    let result:string,winner:Color|null=null;
+    if(this.state.multi){const side=actorFourColor(actor);if(!side||this.state.multi.eliminated.includes(side))return reject("wrong-seat");resignFour(this.state.multi,side);result=this.state.multi.result??`${actor} surrendered.`;if(!this.state.multi.result){const events:SemanticEvent[]=[{type:"surrender",actor}];this.accept(commandId);return{accepted:true,sequence:this.state.sequence,stateHash:stableHash(this.state),events};}}
+    else if(this.state.bughouse){const seat=bughouseSeat(actor);if(!seat)return reject("wrong-seat");const losing=actor==="white"||actor==="blue"?"White and Blue":"Black and Red",winning=losing==="White and Blue"?"Black and Red":"White and Blue";winner=losing==="White and Blue"?"b":"w";result=`${winning} win Bughouse by surrender.`;}
+    else{const color=actorColor(actor);if(!color||!this.state.seats.includes(actor))return reject("wrong-seat");winner=opposite(color);result=`${color==="w"?"White":"Black"} surrendered. ${winner==="w"?"White":"Black"} wins.`;}
+    this.state.status="complete";this.state.result=result;this.state.winner=winner;const events:SemanticEvent[]=[{type:"surrender",actor},{type:"game-over",result,winner}];this.accept(commandId);return{accepted:true,sequence:this.state.sequence,stateHash:stableHash(this.state),events};
   }
 
   private submitBughouse(actor:ActorId,commandId:string,command:GameCommand):StepResult{

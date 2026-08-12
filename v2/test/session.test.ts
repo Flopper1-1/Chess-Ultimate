@@ -40,6 +40,11 @@ test("all state changes require the expected sequence and seat", () => {
   assert.equal(session.submit("black", "m1", 1, { type: "move", from: "e7", to: "e5" }).error, "duplicate-command");
 });
 
+test("surrender is authoritative, resumable, and unavailable to solo campaign modes",()=>{
+  const game=openSession({mode:"battle",variant:"standard",seed:7}),result=game.submit("white","resign",0,{type:"surrender"});assert.equal(result.accepted,true);assert.equal(game.view("public").winner,"b");assert.match(game.view("public").result!,/white surrendered/i);assert.ok(result.events.some((event)=>event.type==="surrender"&&event.actor==="white"));assert.deepEqual(openSession(game.snapshot()).view("public"),game.view("public"));assert.equal(game.submit("black","late",1,{type:"surrender"}).error,"game-over");
+  assert.equal(openSession({mode:"crown-run",seed:2}).submit("white","quit",0,{type:"surrender"}).error,"illegal-command");
+});
+
 test("fool's mate finishes the game", () => {
   const session = openSession({ mode: "battle", seed: 3 });
   const moves = [["white","f2","f3"],["black","e7","e5"],["white","g2","g4"],["black","d8","h4"]] as const;

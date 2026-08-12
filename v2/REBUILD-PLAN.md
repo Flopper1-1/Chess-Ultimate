@@ -390,8 +390,9 @@ Work proceeds in two narrow lanes so mechanics continue without mass-producing r
 1. **Done:** replace opening-only confidence with direct defining fixtures for every two-player base family.
 2. **Done:** restore non-royal king capture in Superchess/Antichess and atomic Chess960 castling for destination-overlap positions.
 3. **Done:** enforce Four-Player Teams alliances and immediate victory after automatic no-move elimination.
-4. **Next:** close Bughouse mate/team completion, four-color promotion/elimination, modifier-intersection, surrender, and clock fixtures.
-5. Then cover the same matrices through authoritative rooms, restart recovery, bots, saves, and seat-filtered views.
+4. **Done:** add authoritative surrender across two-player, four-player, Bughouse, the private-room protocol, saves, and the real client.
+5. **Next:** close Bughouse mate/team completion, four-color promotion/elimination, modifier-intersection, and deterministic clock fixtures.
+6. Then cover the same matrices through authoritative rooms, restart recovery, bots, saves, and seat-filtered views.
 
 No environment batch, portrait batch, or complete card skin batch begins before the new Battle presentation proof is approved. Mechanic work may continue because it does not lock in rejected art.
 

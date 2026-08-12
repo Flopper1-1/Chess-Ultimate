@@ -69,6 +69,11 @@ test("secure launcher opens and starts a Battle session", { timeout: 30_000 }, a
   }
 });
 
+test("Battle surrender is confirmed and sealed by the real client",{timeout:30_000},async()=>{
+  const environment=Object.fromEntries(Object.entries(process.env).filter(([name])=>name!=="ELECTRON_RUN_AS_NODE")),application=await electron.launch({args:[root],env:environment});try{const page=await application.firstWindow();await page.locator('[data-id="battle"] button').first().click();await page.getByRole("button",{name:"Begin"}).click();await page.waitForSelector('#game[data-mode="battle"] canvas[data-sequence="0"]');page.once("dialog",dialog=>dialog.accept());await page.getByRole("button",{name:"Surrender",exact:true}).click();await page.waitForSelector('canvas[data-sequence="1"]');await page.waitForSelector('#cinematicText.show[data-event="game-over"]');assert.match(await page.locator("#statusText").innerText(),/surrendered/i);assert.match(await page.locator("#cinematicText").innerText(),/court sealed/i);}
+  finally{await application.close();}
+});
+
 test("Joker Classic identity slice deals a tactile private hand",{timeout:30_000},async()=>{
   const environment=Object.fromEntries(Object.entries(process.env).filter(([name])=>name!=="ELECTRON_RUN_AS_NODE")),application=await electron.launch({args:[root],env:environment});
   try{

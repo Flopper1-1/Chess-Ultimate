@@ -13,6 +13,7 @@ export function fourVoid(row:number,col:number):boolean{return row<0||row>=FOUR_
 const color=(piece:string)=>piece[0] as FourColor,type=(piece:string)=>piece[1];
 const allied=(state:FourPlayerState,first:FourColor,second:FourColor)=>first===second||(state.variant==="four_player_teams"&&((first==="b"||first==="y")&&(second==="b"||second==="y")||(first==="r"||first==="g")&&(second==="r"||second==="g")));
 const updateResult=(state:FourPlayerState):boolean=>{const alive=FOUR_COLORS.filter((side)=>!state.eliminated.includes(side));if(state.variant==="four_player_teams"){if(state.eliminated.includes("r")&&state.eliminated.includes("g"))state.result="Blue and Yellow win.";else if(state.eliminated.includes("b")&&state.eliminated.includes("y"))state.result="Red and Green win.";}else if(alive.length===1)state.result=`${FOUR_NAMES[alive[0]]} wins.`;return Boolean(state.result);};
+function advance(state:FourPlayerState):void{if(updateResult(state))return;for(let step=1;step<=4;step++){const next=(state.turnIndex+step)%4,side=FOUR_COLORS[next];if(state.eliminated.includes(side))continue;state.turnIndex=next;if(fourLegalMoves(state).length)return;state.eliminated.push(side);if(updateResult(state))return;}}
 
 export function createFourPlayer(variant:FourVariant):FourPlayerState{
   const board=new Array<string|null>(FOUR_SIZE*FOUR_SIZE).fill(null),put=(r:number,c:number,piece:string)=>board[idx(r,c)]=piece;
@@ -50,9 +51,10 @@ export function fourLegalMoves(state:FourPlayerState):FourMove[]{
 
 export function applyFourMove(state:FourPlayerState,move:FourMove):void{
   state.board[move.from]=null;state.board[move.to]=move.promotion??move.piece;if(move.captured&&type(move.captured)==="K")state.eliminated.push(color(move.captured));
-  if(updateResult(state))return;
-  for(let step=1;step<=4;step++){const next=(state.turnIndex+step)%4,side=FOUR_COLORS[next];if(state.eliminated.includes(side))continue;state.turnIndex=next;if(fourLegalMoves(state).length)return;state.eliminated.push(side);if(updateResult(state))return;}
+  advance(state);
 }
+
+export function resignFour(state:FourPlayerState,side:FourColor):void{if(state.eliminated.includes(side)||state.result)return;state.eliminated.push(side);if(FOUR_COLORS[state.turnIndex]===side)advance(state);else updateResult(state);}
 
 export function fourSquare(index:number):string{return`${"abcdefghijklmn"[index%FOUR_SIZE]}${FOUR_SIZE-Math.floor(index/FOUR_SIZE)}`;}
 export function fourIndex(square:string):number{if(!/^[a-n](?:[1-9]|1[0-4])$/.test(square))return-1;return(FOUR_SIZE-Number(square.slice(1)))*FOUR_SIZE+"abcdefghijklmn".indexOf(square[0]);}

@@ -28,6 +28,7 @@ const elements = {
   modifierFields:document.querySelector<HTMLElement>("#modifierFields")!,modifierChoices:document.querySelector<HTMLElement>("#modifierChoices")!,
   title: document.querySelector<HTMLElement>("#modeTitle")!, subtitle: document.querySelector<HTMLElement>("#modeSubtitle")!, status: document.querySelector<HTMLElement>("#statusText")!, turn: document.querySelector<HTMLElement>("#turnBadge")!, modePanel: document.querySelector<HTMLElement>("#modePanel")!, moveLog: document.querySelector<HTMLOListElement>("#moveLog")!,
   cinematic: document.querySelector<HTMLElement>("#cinematicText")!, motion: document.querySelector<HTMLSelectElement>("#motionSelect")!, toast: document.querySelector<HTMLElement>("#toast")!,
+  surrender:document.querySelector<HTMLButtonElement>("#surrenderButton")!,
   legacyDialog: document.querySelector<HTMLDialogElement>("#legacyDialog")!, legacyWarning: document.querySelector<HTMLElement>("#legacyWarning")!, legacyLaunch: document.querySelector<HTMLButtonElement>("#legacyLaunch")!,
   migrationDialog: document.querySelector<HTMLDialogElement>("#migrationDialog")!, migrationReport: document.querySelector<HTMLElement>("#migrationReport")!,
   chatCard:document.querySelector<HTMLElement>("#chatCard")!,chatLog:document.querySelector<HTMLOListElement>("#chatLog")!,chatForm:document.querySelector<HTMLFormElement>("#chatForm")!,chatInput:document.querySelector<HTMLInputElement>("#chatInput")!,
@@ -87,6 +88,7 @@ elements.setup.addEventListener("close",()=>{if(elements.setup.returnValue!=="st
 elements.setupForm.addEventListener("submit",()=>{ elements.setup.returnValue="start"; });
 document.querySelector("#backButton")!.addEventListener("click",showLauncher);
 document.querySelector("#newGameButton")!.addEventListener("click",()=>openSetup(requestedMode));
+elements.surrender.addEventListener("click",()=>{if(!window.confirm("Surrender this match? This result cannot be undone."))return;const visible=remoteView??session?.view("public");if(!visible)return;if(onlineRoom&&remoteView)onlineRoom.command(remoteView.sequence,{type:"surrender"});else if(session){const result=session.submit(viewer,crypto.randomUUID(),visible.sequence,{type:"surrender"});if(result.accepted){refresh(result.events);void save(false);}else toast("This seat cannot surrender.");}});
 document.querySelector("#saveButton")!.addEventListener("click",()=>void save());
 document.querySelector("#importButton")!.addEventListener("click",()=>void importLegacy());
 document.querySelector("#exportButton")!.addEventListener("click",()=>void exportLegacy());
@@ -95,7 +97,7 @@ elements.chatForm.addEventListener("submit",(event)=>{event.preventDefault();con
 void window.chessUltimate?.appVersion().then((version)=>{document.querySelector("#versionLabel")!.textContent=`v${version}`;});
 
 function startMode(mode: ModeId): void {
-  clearLoops();requestedMode=mode;opponent=elements.opponent.value;viewer="white";log=[];
+  clearLoops();requestedMode=mode;opponent=elements.opponent.value;viewer="white";log=[];elements.surrender.classList.toggle("hidden",mode!=="battle"&&mode!=="joker-classic");
   const edition=EDITIONS.find(({id})=>id===mode)!;elements.title.textContent=edition.title;elements.subtitle.textContent=edition.subtitle;
   const variant=(mode==="battle"?elements.variant.value:"standard") as VariantId;
   const modifiers=[...elements.modifierChoices.querySelectorAll<HTMLInputElement>('input:checked')].map(({value})=>value as VariantId);
@@ -218,7 +220,7 @@ function toast(message:string):void{elements.toast.textContent=message;elements.
 
 async function save(notify=true):Promise<void>{if(!session)return;await window.chessUltimate.saveJson(`autosave-${requestedMode}`,{snapshot:session.snapshot(),log,opponent});if(notify)toast("Chronicle saved");}
 async function startOnline(mode:ModeId,variant:VariantId,modifiers:VariantId[]):Promise<void>{
-  session=null;remoteView=null;elements.launcher.classList.add("hidden");elements.game.classList.remove("hidden");elements.game.dataset.mode=mode;elements.status.textContent="Contacting the court server…";elements.chatCard.classList.remove("hidden");void audioDirector.setMode(mode);
+  session=null;remoteView=null;elements.surrender.classList.remove("hidden");elements.launcher.classList.add("hidden");elements.game.classList.remove("hidden");elements.game.dataset.mode=mode;elements.status.textContent="Contacting the court server…";elements.chatCard.classList.remove("hidden");void audioDirector.setMode(mode);
   const roomCode=elements.roomCode.value.trim().toUpperCase();
   try{
     const savedSeat=roomCode?await window.chessUltimate.readJson<{room:string;token:string}>(`online-seat-${roomCode}`):null;
@@ -234,7 +236,7 @@ async function startOnline(mode:ModeId,variant:VariantId,modifiers:VariantId[]):
 async function continueMode(mode:ModeId):Promise<void>{
   const saved=await window.chessUltimate.readJson<{snapshot:Parameters<typeof openSession>[0];log?:string[];opponent?:string}>(`autosave-${mode}`);
   if(!saved){toast("No chronicle exists for this mode yet.");return;}
-  try{clearLoops();requestedMode=mode;session=openSession(saved.snapshot);log=Array.isArray(saved.log)?saved.log:[];opponent=saved.opponent??"bot";const publicView=session.view("public");viewer=publicView.boardSize===14?(opponent==="local"?actorForTurn(publicView.turn,true):"blue"):opponent==="local"&&publicView.turn==="b"?"black":"white";const edition=EDITIONS.find(({id})=>id===mode)!;elements.title.textContent=edition.title;elements.subtitle.textContent=edition.subtitle;elements.launcher.classList.add("hidden");elements.game.classList.remove("hidden");elements.game.dataset.mode=mode;void audioDirector.setMode(mode);refresh([]);if(mode==="regicide-eternal")idleTimer=window.setInterval(idleStep,700);else scheduleBot();}
+  try{clearLoops();requestedMode=mode;session=openSession(saved.snapshot);log=Array.isArray(saved.log)?saved.log:[];opponent=saved.opponent??"bot";elements.surrender.classList.toggle("hidden",mode!=="battle"&&mode!=="joker-classic");const publicView=session.view("public");viewer=publicView.boardSize===14?(opponent==="local"?actorForTurn(publicView.turn,true):"blue"):opponent==="local"&&publicView.turn==="b"?"black":"white";const edition=EDITIONS.find(({id})=>id===mode)!;elements.title.textContent=edition.title;elements.subtitle.textContent=edition.subtitle;elements.launcher.classList.add("hidden");elements.game.classList.remove("hidden");elements.game.dataset.mode=mode;void audioDirector.setMode(mode);refresh([]);if(mode==="regicide-eternal")idleTimer=window.setInterval(idleStep,700);else scheduleBot();}
   catch{toast("That chronicle is corrupt. Its backups remain available.");}
 }
 async function importLegacy():Promise<void>{

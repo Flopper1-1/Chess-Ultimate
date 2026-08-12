@@ -23,3 +23,7 @@ test("four-player no-move elimination immediately resolves Teams and FFA",()=>{
   const teams=createFourPlayer("four_player_teams");teams.board.fill(null);teams.board[fourIndex("h8")]="bK";teams.board[fourIndex("d4")]="bR";teams.eliminated=["r"];applyFourMove(teams,{from:fourIndex("d4"),to:fourIndex("d5"),piece:"bR"});assert.deepEqual(teams.eliminated,["r","g"]);assert.equal(teams.result,"Blue and Yellow win.");
   const ffa=createFourPlayer("four_player_ffa");ffa.board.fill(null);ffa.board[fourIndex("h8")]="bK";ffa.board[fourIndex("d4")]="bR";ffa.eliminated=["g","r"];applyFourMove(ffa,{from:fourIndex("d4"),to:fourIndex("d5"),piece:"bR"});assert.deepEqual(ffa.eliminated,["g","r","y"]);assert.equal(ffa.result,"Blue wins.");
 });
+
+test("four-player surrender eliminates only that seat and resolves its team when applicable",()=>{
+  const game=openSession({mode:"battle",variant:"four_player_teams",seed:8});assert.equal(game.submit("green","early",0,{type:"surrender"}).accepted,true);assert.deepEqual((game.view("public").modeState as any).eliminated,["g"]);assert.equal(game.view("public").status,"active");const red=game.submit("red","team-out",1,{type:"surrender"});assert.equal(red.accepted,true);assert.equal(game.view("public").status,"complete");assert.match(game.view("public").result!,/blue and yellow win/i);assert.ok(red.events.some((event)=>event.type==="game-over"));
+});
