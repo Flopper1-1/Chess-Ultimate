@@ -12,6 +12,13 @@ npm audit
 npm run build
 ```
 
+For a public client build, set the deployed room endpoint first:
+
+```powershell
+$env:CHESS_SERVER_URL='wss://chess.example.com/v2'
+npm run build
+```
+
 The unpacked x64 application is written to `C:\Temp\ChessUltimateV2Build\ChessUltimate-win32-x64`. The local archive is written to `dist-pkg/ChessUltimate-v2.0.0-win64.zip`. The build keeps Electron/Chromium and Stockfish license material, packages only production-status audiovisual assets, and prints no publishing command.
 
 `npm run build` verifies or fetches the pinned official Stockfish 18 Windows AVX2 release. Its distribution and executable hashes, GPL notice, and corresponding complete source are under `vendor/stockfish-18`.
@@ -30,10 +37,26 @@ This writes `dist-pkg/ChessUltimate-v2.0.0-server.zip`. On a Node 24 Linux host:
 unzip ChessUltimate-v2.0.0-server.zip -d chess-ultimate-server
 cd chess-ultimate-server
 npm ci --omit=dev
-CHESS_ORIGINS='app://bundle' CHESS_DATA_DIR='/var/lib/chess-ultimate' PORT=8787 npm start
+HOST='127.0.0.1' CHESS_ORIGINS='app://bundle' CHESS_DATA_DIR='/var/lib/chess-ultimate' PORT=8787 npm start
 ```
 
-Persist `CHESS_DATA_DIR`, proxy `/v2` as WebSocket traffic behind TLS, and supervise `/health`. Configure the client with the resulting `wss://` address. VPS credentials, domain DNS, and TLS deployment are operator-owned and are not embedded in the repository.
+Persist `CHESS_DATA_DIR`, proxy `/v2` as WebSocket traffic behind TLS, and supervise `/health`. The server archive includes `deploy/Caddyfile`, `deploy/chess-ultimate.service`, and `deploy/chess-ultimate.env.example`. Configure the client with the resulting `wss://` address. VPS credentials, domain DNS, and TLS deployment are operator-owned and are not embedded in the repository.
+
+## Verify local archives
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/verify-release.ps1
+```
+
+After signing, add `-RequireSignature`. The verifier checks both SHA-256 entries, inspects the executable inside the client archive, and fails unless its Authenticode status is valid.
+
+To sign the unpacked client with a certificate already installed in the Windows certificate store:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/sign-client.ps1 -CertificateThumbprint 'YOUR_THUMBPRINT'
+```
+
+This deliberately refuses missing/expired/non-code-signing certificates. It signs the unpacked executable, recreates the client zip, updates `SHA256SUMS.txt`, and verifies the signature inside the archive. Re-run `npm run build` only before signing; rebuilding replaces the signed executable.
 
 ## Pinned production tools
 

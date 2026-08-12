@@ -35,10 +35,10 @@ Audit date: August 12, 2026. Scope: current `v2` worktree and locally built arti
 
 ## Local artifacts
 
-- `ChessUltimate-v2.0.0-win64.zip` — SHA-256 `3DA37550433794A94F9830A1A4976D0AFF7ECE4882015AC2B7AD4F28D6F401C9`.
-- `ChessUltimate-v2.0.0-server.zip` — SHA-256 `C0C337417AC06CB4727EE75C5EBD2CB09B06F2287C5C62C414356D550578D07A`.
+- `ChessUltimate-v2.0.0-win64.zip` — SHA-256 `C5F8B8B9CB9130B19F1506383ECE9836FC355538755C629BA13FA5CA024E5E73`.
+- `ChessUltimate-v2.0.0-server.zip` — SHA-256 `8FA0D5F63FF11F5962EBC51402749C500D84CAA94295603219C00509E77C7EA5`.
 
-The Windows asar was inspected after the packaged smoke: 137 entries, no source/test/scripts/research/review/server/source-map/rejected-proof content, and the Chromium notice remains beside the executable. The final server archive contains only `server.cjs`, its package/lock files, deployment README, project license, and bundled WebSocket license; a clean extraction installed two production packages and returned protocol 2 from `/health`.
+The Windows asar was inspected after the packaged smoke: no source/test/scripts/research/review/server/source-map/rejected-proof content, and the Chromium notice remains beside the executable. The final server archive contains `server.cjs`, its package/lock files, deployment README, project and WebSocket licenses, plus hardened systemd/Caddy/environment templates; a clean extraction installed two production packages and returned protocol 2 from `/health`.
 
 ## External operator gates
 

@@ -12,6 +12,7 @@ const ACTIVE_RETENTION = 30 * 24 * 60 * 60 * 1000;
 const COMPLETE_RETENTION = 7 * 24 * 60 * 60 * 1000;
 const BOT_GRACE = Math.max(100,Number(process.env.CHESS_BOT_GRACE_MS??60_000));
 const PORT = Number(process.env.PORT ?? 8787);
+const HOST = process.env.HOST ?? "127.0.0.1";
 const BATTLE_VARIANTS = new Set([
   "standard", "chess960", "three_check", "atomic", "king_of_the_hill", "fog_of_war",
   "antichess", "crazyhouse", "four_player_teams", "four_player_ffa", "bughouse",
@@ -230,4 +231,4 @@ setInterval(() => {
   deleteExpiredStatement.run(now - COMPLETE_RETENTION, 1);
 }, 1000).unref();
 
-http.listen(PORT, "0.0.0.0", () => console.log(`Chess Ultimate server listening on ${PORT}`));
+http.listen(PORT, HOST, () => console.log(`Chess Ultimate server listening on ${HOST}:${PORT}`));

@@ -60,8 +60,11 @@ await Promise.all([
   }),
 ]);
 
+const serverUrl=process.env.CHESS_SERVER_URL??"ws://localhost:8787/v2";
+if(!/^(?:wss:\/\/[^\s]+|ws:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?\/[^\s]*)$/.test(serverUrl))throw new Error("CHESS_SERVER_URL must be wss:// or a localhost ws:// URL");
+const rendererHtml=(await readFile(path.join(root,"src/renderer/index.html"),"utf8")).replace("ws://localhost:8787/v2",serverUrl);
 await Promise.all([
-  copyFile(path.join(root, "src/renderer/index.html"), path.join(dist, "renderer/index.html")),
+  writeFile(path.join(dist, "renderer/index.html"),rendererHtml,"utf8"),
   copyFile(path.join(root, "src/renderer/styles.css"), path.join(dist, "renderer/styles.css")),
   copyFile(path.join(root, "node_modules/phaser/LICENSE.md"), path.join(dist, "renderer/PHASER-LICENSE.md")),
 ]);

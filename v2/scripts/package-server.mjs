@@ -12,6 +12,8 @@ await Promise.all([
   copyFile(path.join(root,"node_modules","ws","LICENSE"),path.join(stage,"LICENSE-ws")),
   writeFile(path.join(stage,"package.json"),`${JSON.stringify(packageJson,null,2)}\n`),
 ]);
+await mkdir(path.join(stage,"deploy"));
+await Promise.all(["Caddyfile","chess-ultimate.service","chess-ultimate.env.example"].map(file=>copyFile(path.join(root,"deploy",file),path.join(stage,"deploy",file))));
 if(!process.env.npm_execpath)throw new Error("Run this packager through npm run package:server");
 execFileSync(process.execPath,[process.env.npm_execpath,"install","--package-lock-only","--ignore-scripts","--no-audit","--no-fund"],{cwd:stage,stdio:"inherit"});
 execFileSync("powershell",["-NoProfile","-Command",`Compress-Archive -Path '${stage}\\*' -DestinationPath '${output}'`],{stdio:"inherit"});
