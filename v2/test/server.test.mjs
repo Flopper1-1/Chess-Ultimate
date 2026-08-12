@@ -42,7 +42,7 @@ async function waitForServer(port) {
 test("room stays authoritative after its creator leaves", { timeout: 20_000 }, async () => {
   const data = await mkdtemp(path.join(tmpdir(), "chess-ultimate-server-"));
   const port = 20_000 + Math.floor(Math.random() * 10_000);
-  const launch = () => spawn(process.execPath, [path.resolve("dist/server.cjs")], { env: { ...process.env, PORT: String(port), CHESS_DATA_DIR: data }, stdio: "ignore" });
+  const launch = () => spawn(process.execPath, [path.resolve("dist/server.cjs")], { env: { ...process.env, PORT: String(port), CHESS_DATA_DIR: data,CHESS_BOT_GRACE_MS:"300" }, stdio: "ignore" });
   let server = launch();
   const sockets = [];
   try {
@@ -90,6 +90,8 @@ test("room stays authoritative after its creator leaves", { timeout: 20_000 }, a
     assert.ok(privateReward.view.modeState.pendingRewards.w);assert.equal(hiddenReward.view.modeState.pendingRewards.w,null);assert.ok(privateReward.events.some(({type})=>type==="card-reward"));assert.ok(!hiddenReward.events.some(({type})=>type==="card-reward"));assert.equal(hiddenReward.view.legalMoves.length,0);
     classicWhite.socket.send(JSON.stringify({protocol:2,type:"command",commandId:"classic-discard",expectedSequence:1,command:{type:"classic-reward",action:"discard"}}));
     await classicWhite.next("accepted");await classicBlack.next("accepted");await classicWhite.next("state");const choiceResolved=await classicBlack.next("state");assert.equal(choiceResolved.view.sequence,2);assert.ok(choiceResolved.view.legalMoves.length>0);
+
+    const timedWhite=await connect(port),timedBlack=await connect(port);sockets.push(timedWhite.socket,timedBlack.socket);timedWhite.socket.send(JSON.stringify({protocol:2,type:"create",spec:{mode:"battle",variant:"standard",seed:5,clock:{initialMs:1600,incrementMs:0}},policy:"wait"}));const timedCreated=await timedWhite.next("created");await timedWhite.next("state");timedBlack.socket.send(JSON.stringify({protocol:2,type:"join",room:timedCreated.room}));await timedBlack.next("joined");await timedBlack.next("state");await timedWhite.next("state");const clockState=await timedWhite.next("state");assert.ok(clockState.view.clocks.white<1600&&clockState.view.clocks.white>0);await timedWhite.next("state");const flagged=await timedWhite.next("state");assert.equal(flagged.view.status,"complete");assert.equal(flagged.view.winner,"b");assert.match(flagged.view.result,/loses on time/i);
   } finally {
     for (const socket of sockets) socket.close();
     server.kill();

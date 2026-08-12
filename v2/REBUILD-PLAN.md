@@ -392,8 +392,10 @@ Work proceeds in two narrow lanes so mechanics continue without mass-producing r
 2. **Done:** restore non-royal king capture in Superchess/Antichess and atomic Chess960 castling for destination-overlap positions.
 3. **Done:** enforce Four-Player Teams alliances and immediate victory after automatic no-move elimination.
 4. **Done:** add authoritative surrender across two-player, four-player, Bughouse, the private-room protocol, saves, and the real client.
-5. **Next:** close Bughouse mate/team completion, four-color promotion/elimination, modifier-intersection, and deterministic clock fixtures.
-6. Then cover the same matrices through authoritative rooms, restart recovery, bots, saves, and seat-filtered views.
+5. **Done:** add deterministic per-seat clocks through `GameSession`, including post-move increment, Standard timeout, four-player elimination, both simultaneous Bughouse boards, old-save key normalization, and exact resume.
+6. **Done:** wire clock presets, accessible live display, local autosave/Continue, server-side ticking, command-time settlement, and bounded empty-room grace into the real Electron and authoritative-room paths.
+7. **Next:** close Bughouse mate/team completion, four-color promotion/elimination, and modifier-intersection edge cases.
+8. Then cover the remaining matrices through authoritative rooms, restart recovery, bots, saves, and seat-filtered views.
 
 No environment batch, portrait batch, or complete card skin batch begins before the new Battle presentation proof is approved. Mechanic work may continue because it does not lock in rejected art.
 

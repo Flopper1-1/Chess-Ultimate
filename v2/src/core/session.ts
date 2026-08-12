@@ -6,6 +6,7 @@ import { applyFourMove, createFourPlayer, FOUR_COLORS, FOUR_SIZE, fourIndex, fou
 export type Color = "w" | "b";
 export type TurnColor = Color | FourColor;
 export type ActorId = "white" | "black" | "red" | "blue" | "yellow" | "green" | "system";
+export type PlayerActor = Exclude<ActorId,"system">;
 export type ViewerId = ActorId | "public";
 export type VariantId =
   | "standard" | "chess960" | "three_check" | "atomic" | "king_of_the_hill"
@@ -28,7 +29,8 @@ export interface ClassicRewardCommand { type:"classic-reward"; action:"keep"|"di
 export interface ClassicJokerCommand { type:"classic-joker"; jokerId:string; cardIndex?:number; target?:string; from?:string; to?:string; piece?:PieceType; }
 export interface ClassicPossessionCommand { type:"classic-possession"; color:Color; }
 export interface SurrenderCommand { type:"surrender"; }
-export type GameCommand = MoveCommand | DropCommand | IdleUpgradeCommand | IdleAscendCommand | IdleNextMatchCommand | IdleParallelCommand | CrownRewardCommand | CrownPurchaseCommand | CrownContinueCommand | CrownTacticCommand | ClassicRewardCommand | ClassicJokerCommand | ClassicPossessionCommand | SurrenderCommand;
+export interface ClockTickCommand { type:"clock-tick"; elapsedMs:number; }
+export type GameCommand = MoveCommand | DropCommand | IdleUpgradeCommand | IdleAscendCommand | IdleNextMatchCommand | IdleParallelCommand | CrownRewardCommand | CrownPurchaseCommand | CrownContinueCommand | CrownTacticCommand | ClassicRewardCommand | ClassicJokerCommand | ClassicPossessionCommand | SurrenderCommand | ClockTickCommand;
 export interface Clock { now(): number; }
 
 export interface ClockSpec { initialMs: number | null; incrementMs: number; }
@@ -57,6 +59,7 @@ export type SemanticEvent =
   | { type:"joker"; actor:ActorId; id:string }
   | { type:"push"; from:string; to:string; piece:string }
   | { type:"surrender"; actor:ActorId }
+  | { type:"clock"; actor:PlayerActor; remainingMs:number }
   | { type: "reward"; favor?: number; souls?: number; crowns?: number }
   | { type:"run-choice"; id:string; kind:"reward"|"purchase" }
   | { type: "season"; match: number }
@@ -82,7 +85,7 @@ export interface SessionView {
   legalMoves: Array<{ from?: string; to: string; promotion?: string; drop?: string; special?:"push" }>;
   checksGiven: Record<Color, number>;
   reserves: Record<Color, Record<Exclude<PieceType, "k">, number>>;
-  clocks: Record<Color, number | null>;
+  clocks: Partial<Record<PlayerActor, number | null>>;
   modeState: Record<string, unknown>;
 }
 
@@ -153,7 +156,7 @@ interface SessionState {
   result: string | null;
   winner: Color | null;
   seats: ActorId[];
-  clocks: Record<Color, number | null>;
+  clocks: Partial<Record<PlayerActor, number | null>>;
   incrementMs: number;
   modeState: Record<string, any>;
   multi?: FourPlayerState;
@@ -215,6 +218,14 @@ function fourActor(color:FourColor):ActorId{return color==="b"?"blue":color==="g
 function actorFourColor(actor:ActorId):FourColor|null{return actor==="blue"?"b":actor==="green"?"g":actor==="red"?"r":actor==="yellow"?"y":null;}
 function bughouseSeat(actor:ActorId):{board:0|1;color:Color}|null{return actor==="white"?{board:0,color:"w"}:actor==="black"?{board:0,color:"b"}:actor==="red"?{board:1,color:"w"}:actor==="blue"?{board:1,color:"b"}:null;}
 function bughouseActor(board:0|1,color:Color):ActorId{return board===0?(color==="w"?"white":"black"):(color==="w"?"red":"blue");}
+function playerActor(actor:ActorId):actor is PlayerActor{return actor!=="system";}
+function clockActors(state:SessionState):PlayerActor[]{
+  if(state.status==="complete")return[];
+  if(state.mode==="joker-classic"){if(state.modeState.pendingRewards?.w)return["white"];if(state.modeState.pendingRewards?.b)return["black"];}
+  if(state.multi)return[fourActor(FOUR_COLORS[state.multi.turnIndex]) as PlayerActor];
+  if(state.bughouse)return state.bughouse.boards.map((board,index)=>bughouseActor(index as 0|1,board.turn) as PlayerActor);
+  return[state.board.turn==="w"?"white":"black"];
+}
 function clone<T>(value: T): T { return structuredClone(value); }
 function hasClassicJoker(state: SessionState, color: Color, id: string): boolean { return state.mode === "joker-classic" && state.modeState.jokers[color].includes(id); }
 function classicJokerCount(state: SessionState, color: Color, id: string): number { return state.mode === "joker-classic" ? state.modeState.jokers[color].filter((value: string) => value === id).length : 0; }
@@ -600,6 +611,7 @@ function defaultModeState(mode: ModeId, rng: SeededRng, options: Record<string, 
 
 function createState(spec: SessionSpec, now = Date.now()): SessionState {
   const seed = (spec.seed ?? Date.now()) >>> 0, rng = new SeededRng(seed), variant = spec.variant ?? "standard";
+  if(spec.clock&&(!(spec.clock.initialMs===null||Number.isInteger(spec.clock.initialMs)&&spec.clock.initialMs>0&&spec.clock.initialMs<=86_400_000)||!Number.isInteger(spec.clock.incrementMs)||spec.clock.incrementMs<0||spec.clock.incrementMs>3_600_000))throw new Error("Invalid clock");
   const allowed = VARIANT_MODIFIERS[variant] ?? [];
   const modifiers = [...new Set(spec.modifiers ?? [])];
   if (modifiers.some((modifier) => !allowed.includes(modifier))) throw new Error(`Invalid modifier for ${variant}`);
@@ -608,10 +620,12 @@ function createState(spec: SessionSpec, now = Date.now()): SessionState {
   const bughouse=variant==="bughouse"?{boards:[board,initialBoard("standard",rng)] as [BoardState,BoardState]}:undefined;
   if(bughouse)bughouse.boards[1].repetition[boardKey(bughouse.boards[1])]=1;
   const modeState=defaultModeState(spec.mode,rng,spec.modeOptions,now);
+  const seats=spec.seats??(multi?["blue","green","red","yellow"]:bughouse?["white","black","red","blue"]:["white","black"]),initial=spec.clock?.initialMs??null,clocks:Partial<Record<PlayerActor,number|null>>={};
+  for(const actor of seats)if(playerActor(actor))clocks[actor]=initial;
   return {
     mode: spec.mode, variant, modifiers, rulesetVersion: 2, seed, rngState: rng.state, sequence: 0, commandIds: [], board,
-    status: "active", result: null, winner: null, seats: spec.seats ?? (multi?["blue","green","red","yellow"]:["white", "black"]),
-    clocks: { w: spec.clock?.initialMs ?? null, b: spec.clock?.initialMs ?? null }, incrementMs: spec.clock?.incrementMs ?? 0,
+    status: "active", result: null, winner: null, seats,
+    clocks, incrementMs: spec.clock?.incrementMs ?? 0,
     modeState,multi,bughouse,
   };
 }
@@ -673,6 +687,7 @@ class Session implements GameSession {
     const reject = (error: StepResult["error"]): StepResult => ({ accepted: false, sequence: this.state.sequence, stateHash: stableHash(this.state), error, events: [] });
     if (expectedSequence !== this.state.sequence) return reject("stale-sequence");
     if (this.state.commandIds.includes(commandId)) return reject("duplicate-command");
+    if(command.type==="clock-tick")return this.submitClock(actor,commandId,command);
     if(command.type==="surrender")return this.submitSurrender(actor,commandId);
     if(this.state.multi)return this.submitFour(actor,commandId,command);
     if(this.state.bughouse)return this.submitBughouse(actor,commandId,command);
@@ -692,6 +707,7 @@ class Session implements GameSession {
     if (!this.consumeClassicCard(color, move)) return reject("illegal-command");
     const events: SemanticEvent[] = [];
     executeMove(this.state, move, events);
+    this.incrementClock(actor);
     this.afterModeMove(color, move, events);
     finishState(this.state, events);
     this.afterGameFinished(events);
@@ -703,8 +719,24 @@ class Session implements GameSession {
     const reject=(error:StepResult["error"]):StepResult=>({accepted:false,sequence:this.state.sequence,stateHash:stableHash(this.state),error,events:[]}),multi=this.state.multi!;
     if(this.state.status==="complete")return reject("game-over");const side=actorFourColor(actor),turn=FOUR_COLORS[multi.turnIndex];if(!side||side!==turn)return reject("wrong-seat");if(command.type!=="move")return reject("illegal-command");
     const move=fourLegalMoves(multi).find((candidate)=>candidate.from===fourIndex(command.from)&&candidate.to===fourIndex(command.to)&&(!candidate.promotion||candidate.promotion[1].toLowerCase()===(command.promotion??"q")));if(!move)return reject("illegal-command");
-    const events:SemanticEvent[]=[{type:"move",from:command.from,to:command.to,piece:move.piece}];if(move.captured)events.push({type:"capture",at:command.to,piece:move.captured});if(move.promotion)events.push({type:"promotion",at:command.to,piece:move.promotion});applyFourMove(multi,move);
+    const events:SemanticEvent[]=[{type:"move",from:command.from,to:command.to,piece:move.piece}];if(move.captured)events.push({type:"capture",at:command.to,piece:move.captured});if(move.promotion)events.push({type:"promotion",at:command.to,piece:move.promotion});applyFourMove(multi,move);this.incrementClock(actor);
     if(multi.result){this.state.status="complete";this.state.result=multi.result;events.push({type:"game-over",result:multi.result,winner:null});}this.accept(commandId);return{accepted:true,sequence:this.state.sequence,stateHash:stableHash(this.state),events};
+  }
+
+  private submitClock(actor:ActorId,commandId:string,command:ClockTickCommand):StepResult{
+    const reject=(error:StepResult["error"]):StepResult=>({accepted:false,sequence:this.state.sequence,stateHash:stableHash(this.state),error,events:[]});
+    if(actor!=="system")return reject("wrong-seat");if(this.state.status==="complete")return reject("game-over");if(!Number.isInteger(command.elapsedMs)||command.elapsedMs<1||command.elapsedMs>86_400_000)return reject("illegal-command");
+    const ticking=clockActors(this.state).filter((seat)=>this.state.clocks[seat]!==null&&this.state.clocks[seat]!==undefined);if(!ticking.length)return reject("illegal-command");
+    const events:SemanticEvent[]=[],expired:PlayerActor[]=[];for(const seat of ticking){const remaining=Math.max(0,this.state.clocks[seat]!-command.elapsedMs);this.state.clocks[seat]=remaining;events.push({type:"clock",actor:seat,remainingMs:remaining});if(remaining===0)expired.push(seat);}
+    if(expired.length)this.finishTimeout(expired,events);this.accept(commandId);return{accepted:true,sequence:this.state.sequence,stateHash:stableHash(this.state),events};
+  }
+
+  private incrementClock(actor:ActorId):void{if(!playerActor(actor))return;const remaining=this.state.clocks[actor];if(remaining!==null&&remaining!==undefined)this.state.clocks[actor]=remaining+this.state.incrementMs;}
+
+  private finishTimeout(expired:PlayerActor[],events:SemanticEvent[]):void{
+    if(this.state.multi){const side=actorFourColor(expired[0]);if(!side)return;resignFour(this.state.multi,side);events.push({type:"surrender",actor:expired[0]});if(!this.state.multi.result)return;this.state.status="complete";this.state.result=this.state.multi.result.replace(/\.$/," on time.");this.state.winner=null;events.push({type:"game-over",result:this.state.result,winner:null});return;}
+    if(this.state.bughouse){const teams=new Set(expired.map((seat)=>seat==="white"||seat==="blue"?"white-blue":"black-red"));this.state.status="complete";this.state.winner=teams.size>1?null:teams.has("white-blue")?"b":"w";this.state.result=teams.size>1?"Bughouse drawn by simultaneous timeout.":`${teams.has("white-blue")?"Black and Red":"White and Blue"} win Bughouse on time.`;events.push({type:"game-over",result:this.state.result,winner:this.state.winner});return;}
+    const color=actorColor(expired[0]);if(!color)return;this.state.status="complete";this.state.winner=opposite(color);this.state.result=`${color==="w"?"White":"Black"} loses on time. ${this.state.winner==="w"?"White":"Black"} wins.`;events.push({type:"game-over",result:this.state.result,winner:this.state.winner});
   }
 
   private submitSurrender(actor:ActorId,commandId:string):StepResult{
@@ -721,7 +753,7 @@ class Session implements GameSession {
     if(this.state.status==="complete")return reject("game-over");if(!seat)return reject("wrong-seat");const board=this.state.bughouse!.boards[seat.board];if(board.turn!==seat.color)return reject("wrong-seat");
     const temp={...this.state,board,variant:"crazyhouse" as const,modifiers:[],bughouse:undefined},candidates=legalMoves(temp);
     const move=command.type==="move"?candidates.find((candidate)=>!candidate.dropPiece&&candidate.from===indexOf(command.from)&&candidate.to===indexOf(command.to)&&(!candidate.promotion||candidate.promotion.toLowerCase()===(command.promotion??"q"))):command.type==="drop"?candidates.find((candidate)=>candidate.dropPiece===command.piece&&candidate.to===indexOf(command.to)):undefined;
-    if(!move)return reject("illegal-command");const events:SemanticEvent[]=[];executeMove(temp,move,events);
+    if(!move)return reject("illegal-command");const events:SemanticEvent[]=[];executeMove(temp,move,events);this.incrementClock(actor);
     if(move.captured&&typeOf(move.captured)!=="k"&&typeOf(move.captured)!=="x"){
       const piece=typeOf(move.captured) as Exclude<PieceType,"k">;board.reserves[seat.color][piece]--;
       const partnerBoard=this.state.bughouse!.boards[seat.board===0?1:0],partnerColor=opposite(seat.color);partnerBoard.reserves[partnerColor][piece]++;
@@ -982,6 +1014,7 @@ function applyOfflineProgress(state: SessionState, now: number): void {
 }
 
 function normalizeLoadedState(state:SessionState):void{
+  const stored=state.clocks as Record<string,number|null|undefined>,clocks:Partial<Record<PlayerActor,number|null>>={};for(const actor of state.seats)if(playerActor(actor)){const value=stored?.[actor]??(actor==="white"?stored?.w:actor==="black"?stored?.b:undefined);clocks[actor]=typeof value==="number"&&Number.isFinite(value)?Math.max(0,value):null;}state.clocks=clocks;state.incrementMs=Math.max(0,Number(state.incrementMs??0));
   const mode=state.modeState;if(state.mode==="regicide-eternal"){mode.parallelSummary={completed:Number(mode.parallelSummary?.completed??0),wins:Number(mode.parallelSummary?.wins??0),draws:Number(mode.parallelSummary?.draws??0),losses:Number(mode.parallelSummary?.losses??0),lastResult:mode.parallelSummary?.lastResult??null,lastMoves:Number(mode.parallelSummary?.lastMoves??0)};return;}if(state.mode!=="joker-classic")return;
   mode.hands={w:Array.isArray(mode.hands?.w)?mode.hands.w:[],b:Array.isArray(mode.hands?.b)?mode.hands.b:[]};mode.jokers={w:Array.isArray(mode.jokers?.w)?mode.jokers.w:[],b:Array.isArray(mode.jokers?.b)?mode.jokers.b:[]};mode.luck={w:Array.isArray(mode.luck?.w)?mode.luck.w:[],b:Array.isArray(mode.luck?.b)?mode.luck.b:[]};
   mode.pendingRewards={w:mode.pendingRewards?.w??null,b:mode.pendingRewards?.b??null};mode.openingFree={w:Number(mode.openingFree?.w??0),b:Number(mode.openingFree?.b??0)};mode.checklistStacks={w:Number(mode.checklistStacks?.w??0),b:Number(mode.checklistStacks?.b??0)};mode.checkStreak={w:Number(mode.checkStreak?.w??0),b:Number(mode.checkStreak?.b??0)};mode.oddsBonus={w:Number(mode.oddsBonus?.w??0),b:Number(mode.oddsBonus?.b??0)};mode.lastPlayed={w:mode.lastPlayed?.w??null,b:mode.lastPlayed?.b??null};

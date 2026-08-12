@@ -10,7 +10,7 @@ const PROTOCOL = 2;
 const MAX_PAYLOAD = 16 * 1024;
 const ACTIVE_RETENTION = 30 * 24 * 60 * 60 * 1000;
 const COMPLETE_RETENTION = 7 * 24 * 60 * 60 * 1000;
-const BOT_GRACE = 60_000;
+const BOT_GRACE = Math.max(100,Number(process.env.CHESS_BOT_GRACE_MS??60_000));
 const PORT = Number(process.env.PORT ?? 8787);
 const BATTLE_VARIANTS = new Set([
   "standard", "chess960", "three_check", "atomic", "king_of_the_hill", "fog_of_war",
@@ -21,7 +21,7 @@ const dataDirectory = path.resolve(process.env.CHESS_DATA_DIR ?? "server-data");
 mkdirSync(dataDirectory, { recursive: true });
 
 interface Seat { actor: ActorId; token: string; connected: boolean; disconnectedAt: number | null; bot: boolean; }
-interface RoomRecord { code: string; snapshot: SaveV2; seats: Seat[]; policy: "wait" | "bot"; createdAt: number; updatedAt: number; }
+interface RoomRecord { code: string; snapshot: SaveV2; seats: Seat[]; policy: "wait" | "bot"; createdAt: number; updatedAt: number; clockAt:number; }
 interface ClientState { room: RoomRecord | null; seat: Seat | null; count: number; rateWindow: number; }
 
 const database = new Database(path.join(dataDirectory, "rooms.sqlite"));
@@ -66,7 +66,8 @@ function persist(room: RoomRecord): void {
 function loadRoom(code: string): RoomRecord | null {
   const cached = liveRooms.get(code); if (cached) return cached;
   const row = loadRoomStatement.get(code) as any; if (!row) return null;
-  const room: RoomRecord = { code, snapshot: JSON.parse(row.snapshot), seats: JSON.parse(row.seats), policy: row.policy, createdAt: row.created_at, updatedAt: row.updated_at };
+  const seats=(JSON.parse(row.seats) as Seat[]).map((seat)=>({...seat,connected:false,disconnectedAt:seat.disconnectedAt??row.updated_at}));
+  const room: RoomRecord = { code, snapshot: JSON.parse(row.snapshot), seats, policy: row.policy, createdAt: row.created_at, updatedAt: row.updated_at,clockAt:row.updated_at };
   liveRooms.set(code, room); return room;
 }
 
@@ -101,6 +102,13 @@ function sendViews(room: RoomRecord, events: unknown[] = []): void {
   }
 }
 
+function tickRoom(room:RoomRecord,now=Date.now()):void{
+  const timed=Object.values(room.snapshot.state.clocks??{}).some((value)=>typeof value==="number"),active=room.snapshot.state.status==="active";if(!timed||!active){room.clockAt=now;return;}
+  let until=now;if(!room.seats.some((seat)=>seat.connected&&!seat.bot)){const awayAt=Math.max(0,...room.seats.map((seat)=>seat.disconnectedAt??0));if(awayAt)until=Math.min(until,awayAt+BOT_GRACE);}
+  const elapsed=Math.min(86_400_000,Math.max(0,Math.floor(until-room.clockAt)));room.clockAt=now;if(!elapsed)return;
+  const session=openSession(room.snapshot),result=session.submit("system",`clock-${now}-${room.snapshot.state.sequence}`,room.snapshot.state.sequence,{type:"clock-tick",elapsedMs:elapsed});if(!result.accepted)return;room.snapshot=session.snapshot();persist(room);sendViews(room,result.events);
+}
+
 function rateAllowed(state: ClientState): boolean {
   const now = Date.now();
   if (now - state.rateWindow > 10_000) { state.rateWindow = now; state.count = 0; }
@@ -113,11 +121,12 @@ function handleCreate(socket: WebSocket, state: ClientState, message: any): void
   const variant = spec.variant ?? "standard";
   if (!BATTLE_VARIANTS.has(variant) || (spec.mode === "joker-classic" && variant !== "standard")) return send(socket, { type: "error", error: "unsupported-variant" });
   if (spec.modifiers !== undefined && (!Array.isArray(spec.modifiers) || spec.modifiers.some((item) => typeof item !== "string" || !BATTLE_VARIANTS.has(item)))) return send(socket, { type: "error", error: "unsupported-modifier" });
+  if(spec.clock!==undefined&&(!spec.clock||!(spec.clock.initialMs===null||Number.isInteger(spec.clock.initialMs)&&spec.clock.initialMs>0&&spec.clock.initialMs<=86_400_000)||!Number.isInteger(spec.clock.incrementMs)||spec.clock.incrementMs<0||spec.clock.incrementMs>3_600_000))return send(socket,{type:"error",error:"invalid-clock"});
   const actors = actorsFor(spec), code = roomCode(), now = Date.now();
   const seats = actors.map((actor) => ({ actor, token: randomBytes(32).toString("hex"), connected: false, disconnectedAt: null, bot: false }));
   seats[0].connected = true;
   const session = openSession({ ...spec, seats: actors });
-  const room: RoomRecord = { code, snapshot: session.snapshot(), seats, policy: message.policy === "wait" ? "wait" : "bot", createdAt: now, updatedAt: now };
+  const room: RoomRecord = { code, snapshot: session.snapshot(), seats, policy: message.policy === "wait" ? "wait" : "bot", createdAt: now, updatedAt: now,clockAt:now };
   liveRooms.set(code, room); state.room = room; state.seat = seats[0]; persist(room);
   send(socket, { type: "created", protocol: PROTOCOL, room: code, actor: seats[0].actor, token: seats[0].token });
   sendViews(room);
@@ -126,6 +135,7 @@ function handleCreate(socket: WebSocket, state: ClientState, message: any): void
 function handleJoin(socket: WebSocket, state: ClientState, message: any): void {
   const room = loadRoom(String(message.room ?? "").toUpperCase());
   if (!room) return send(socket, { type: "error", error: "room-not-found" });
+  tickRoom(room);
   const seat = room.seats.find((candidate) => !candidate.connected && !candidate.bot);
   if (!seat) return send(socket, { type: "error", error: "room-full" });
   seat.connected = true; seat.disconnectedAt = null; state.room = room; state.seat = seat; persist(room);
@@ -137,7 +147,7 @@ function handleResume(socket: WebSocket, state: ClientState, message: any): void
   const room = loadRoom(String(message.room ?? "").toUpperCase());
   const seat = room?.seats.find((candidate) => candidate.token === message.token && !candidate.bot);
   if (!room || !seat) return send(socket, { type: "error", error: "invalid-reconnect" });
-  seat.connected = true; seat.disconnectedAt = null; state.room = room; state.seat = seat; persist(room);
+  tickRoom(room);seat.connected = true; seat.disconnectedAt = null; state.room = room; state.seat = seat; persist(room);room.clockAt=Date.now();
   send(socket, { type: "resumed", protocol: PROTOCOL, room: room.code, actor: seat.actor, token: seat.token });
   sendViews(room);
 }
@@ -145,8 +155,8 @@ function handleResume(socket: WebSocket, state: ClientState, message: any): void
 function handleCommand(socket: WebSocket, state: ClientState, message: any): void {
   if (!state.room || !state.seat || state.seat.bot) return send(socket, { type: "error", error: "not-seated" });
   if (typeof message.commandId !== "string" || message.commandId.length > 80 || !Number.isInteger(message.expectedSequence)) return send(socket, { type: "error", error: "invalid-command" });
-  const session = openSession(state.room.snapshot);
-  const result = session.submit(state.seat.actor, message.commandId, message.expectedSequence, message.command as GameCommand);
+  const before=state.room.snapshot.state.sequence;if(message.expectedSequence===before)tickRoom(state.room);const session = openSession(state.room.snapshot),expected=message.expectedSequence===before?state.room.snapshot.state.sequence:message.expectedSequence;
+  const result = session.submit(state.seat.actor, message.commandId, expected, message.command as GameCommand);
   if (!result.accepted) return send(socket, { type: "rejected", ...result });
   state.room.snapshot = session.snapshot(); persist(state.room);
   broadcast(state.room, { type: "accepted", commandId: message.commandId, sequence: result.sequence, stateHash: result.stateHash });
@@ -200,6 +210,7 @@ server.on("connection", (socket: WebSocket) => {
 setInterval(() => {
   const now = Date.now();
   for (const room of liveRooms.values()) {
+    tickRoom(room,now);
     if (room.policy !== "bot") continue;
     for (const seat of room.seats) {
       if (seat.connected || seat.bot || !seat.disconnectedAt || now - seat.disconnectedAt < BOT_GRACE) continue;

@@ -74,6 +74,11 @@ test("Battle surrender is confirmed and sealed by the real client",{timeout:30_0
   finally{await application.close();}
 });
 
+test("Battle clock selection ticks visibly and survives Continue",{timeout:30_000},async()=>{
+  const environment=Object.fromEntries(Object.entries(process.env).filter(([name])=>name!=="ELECTRON_RUN_AS_NODE")),application=await electron.launch({args:[root],env:environment});try{const page=await application.firstWindow();await page.locator('[data-id="battle"] button').first().click();await page.locator("#opponentSelect").selectOption("local");await page.locator("#clockSelect").selectOption("180000:2000");await page.getByRole("button",{name:"Begin"}).click();await page.waitForSelector('#game[data-mode="battle"] .clock-strip:not(.hidden)');assert.equal(await page.locator("#clockStrip span").count(),2);await page.waitForTimeout(1150);const ticking=await page.locator("#clockStrip span").first().innerText();assert.match(ticking,/2:5[89]/);await page.getByRole("button",{name:"Save",exact:true}).click();await page.getByRole("button",{name:"Return to launcher"}).click();await page.locator('[data-id="battle"] button').nth(1).click();await page.waitForSelector('#game[data-mode="battle"] .clock-strip:not(.hidden)');const restored=await page.locator("#clockStrip span").first().innerText();assert.match(restored,/2:5[89]/);}
+  finally{await application.close();}
+});
+
 test("Joker Classic identity slice deals a tactile private hand",{timeout:30_000},async()=>{
   const environment=Object.fromEntries(Object.entries(process.env).filter(([name])=>name!=="ELECTRON_RUN_AS_NODE")),application=await electron.launch({args:[root],env:environment});
   try{

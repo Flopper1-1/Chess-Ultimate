@@ -55,7 +55,7 @@
         <div id="cinematicText" class="cinematic-text" aria-live="polite"></div>
       </div>
       <aside class="game-sidebar">
-        <section class="status-card"><p class="eyebrow">Court record</p><div id="statusText" class="status-text" role="status"></div><div id="turnBadge" class="turn-badge"></div></section>
+        <section class="status-card"><p class="eyebrow">Court record</p><div id="statusText" class="status-text" role="status"></div><div id="turnBadge" class="turn-badge"></div><div id="clockStrip" class="clock-strip hidden" aria-label="Chess clocks"></div></section>
         <section id="modePanel" class="mode-panel"></section>
         <section class="moves-card"><div class="panel-heading"><h3>Chronicle</h3><button id="saveButton" class="text-button">Save</button></div><ol id="moveLog" aria-label="Move history"></ol></section>
         <section id="chatCard" class="moves-card hidden"><h3>Room chat</h3><ol id="chatLog" aria-label="Plain-text room chat"></ol><form id="chatForm"><label class="sr-only" for="chatInput">Chat message</label><div class="chat-row"><input id="chatInput" maxlength="300" autocomplete="off"><button>Send</button></div></form></section>
@@ -69,6 +69,7 @@
       <label id="variantLabel">Variant<select id="variantSelect"></select></label>
       <fieldset id="modifierFields" class="hidden"><legend>Compatible modifiers</legend><div id="modifierChoices" class="modifier-choices"></div></fieldset>
       <label id="opponentLabel">Opponent<select id="opponentSelect"><option value="bot">The Court AI</option><option value="local">Local opponent</option><option value="online">Private online room</option></select></label>
+      <label id="clockLabel">Clock<select id="clockSelect"><option value="0:0">Unlimited</option><option value="180000:2000">3 minutes + 2 seconds</option><option value="300000:3000">5 minutes + 3 seconds</option><option value="600000:0">10 minutes</option></select></label>
       <fieldset id="onlineFields" class="hidden"><legend>Private room</legend><label>Server<input id="serverUrl" value="ws://localhost:8787/v2" spellcheck="false"></label><label>Room code <small>leave blank to create</small><input id="roomCode" maxlength="6" autocomplete="off" spellcheck="false"></label><label>Disconnect policy<select id="roomPolicy"><option value="bot">Bot after 60 seconds</option><option value="wait">Wait for player</option></select></label></fieldset>
       <label id="houseLabel" class="hidden">House<select id="houseSelect"><option value="iron">House Iron</option><option value="ash">House Ash</option><option value="veils">House Veils</option></select></label>
       <label id="doctrineLabel" class="hidden">Doctrine<select id="doctrineSelect"><option value="positional">Positional</option><option value="aggressive">Aggressive</option><option value="chaotic">Chaotic</option></select></label>

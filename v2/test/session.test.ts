@@ -45,6 +45,27 @@ test("surrender is authoritative, resumable, and unavailable to solo campaign mo
   assert.equal(openSession({mode:"crown-run",seed:2}).submit("white","quit",0,{type:"surrender"}).error,"illegal-command");
 });
 
+test("authoritative clocks tick, increment, time out, and resume exactly",()=>{
+  assert.throws(()=>openSession({mode:"battle",clock:{initialMs:-1,incrementMs:0}}),/invalid clock/i);
+  const game=openSession({mode:"battle",variant:"standard",seed:7,clock:{initialMs:5_000,incrementMs:2_000}});
+  assert.deepEqual(game.view("public").clocks,{white:5_000,black:5_000});
+  assert.equal(game.submit("white","forged-clock",0,{type:"clock-tick",elapsedMs:1_200}).error,"wrong-seat");
+  const tick=game.submit("system","clock-1",0,{type:"clock-tick",elapsedMs:1_200});assert.equal(tick.accepted,true);assert.deepEqual(tick.events,[{type:"clock",actor:"white",remainingMs:3_800}]);
+  assert.equal(game.submit("white","move",1,{type:"move",from:"e2",to:"e4"}).accepted,true);assert.equal(game.view("public").clocks.white,5_800);
+  const flag=game.submit("system","clock-2",2,{type:"clock-tick",elapsedMs:5_000});assert.equal(flag.accepted,true);assert.equal(game.view("public").winner,"w");assert.match(game.view("public").result!,/black loses on time/i);assert.ok(flag.events.some((event)=>event.type==="game-over"));
+  assert.deepEqual(openSession(game.snapshot()).view("public"),game.view("public"));
+});
+
+test("four-player and Bughouse clocks charge every active board deterministically",()=>{
+  const four=openSession({mode:"battle",variant:"four_player_ffa",seed:9,clock:{initialMs:1_000,incrementMs:0}}),blueFlag=four.submit("system","blue-flag",0,{type:"clock-tick",elapsedMs:1_000});assert.equal(blueFlag.accepted,true);assert.equal(four.view("public").turn,"g");assert.deepEqual((four.view("public").modeState as any).eliminated,["b"]);assert.equal(four.view("public").status,"active");
+  const bughouse=openSession({mode:"battle",variant:"bughouse",seed:10,clock:{initialMs:1_000,incrementMs:500}}),tick=bughouse.submit("system","dual-clock",0,{type:"clock-tick",elapsedMs:400});assert.equal(tick.accepted,true);assert.deepEqual(tick.events,[{type:"clock",actor:"white",remainingMs:600},{type:"clock",actor:"red",remainingMs:600}]);assert.equal(bughouse.submit("white","board-a",1,{type:"move",from:"e2",to:"e4"}).accepted,true);assert.equal(bughouse.view("public").clocks.white,1_100);
+  const redFlag=bughouse.submit("system","red-flag",2,{type:"clock-tick",elapsedMs:600});assert.equal(redFlag.accepted,true);assert.equal(bughouse.view("public").winner,"w");assert.match(bughouse.view("public").result!,/white and blue win bughouse on time/i);
+});
+
+test("old w/b clock keys migrate without changing their checksum contract",()=>{
+  const original=openSession({mode:"battle",seed:3}).snapshot() as any;original.state.clocks={w:3210,b:4560};original.state.incrementMs=50;original.checksum=stateHash(original.state);const restored=openSession(original);assert.deepEqual(restored.view("public").clocks,{white:3210,black:4560});assert.equal(restored.snapshot().state.incrementMs,50);
+});
+
 test("fool's mate finishes the game", () => {
   const session = openSession({ mode: "battle", seed: 3 });
   const moves = [["white","f2","f3"],["black","e7","e5"],["white","g2","g4"],["black","d8","h4"]] as const;

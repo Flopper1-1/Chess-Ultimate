@@ -1,5 +1,5 @@
 import Phaser from "phaser";
-import { activeActors, actorForTurn, openSession, sessionFen, VARIANT_MODIFIERS, type ActorId, type GameCommand, type GameSession, type SaveV2, type SemanticEvent, type SessionView, type VariantId } from "../core/session";
+import { activeActors, actorForTurn, openSession, sessionFen, VARIANT_MODIFIERS, type ActorId, type ClockSpec, type GameCommand, type GameSession, type SaveV2, type SemanticEvent, type SessionView, type VariantId } from "../core/session";
 import { EDITIONS, FINISHED_EDITIONS, LEGACY_EDITIONS, LEGACY_WARNING, type EditionDefinition, type ModeId } from "../shared/modes";
 import { BoardScene } from "./board-scene";
 import { OnlineRoom } from "./online";
@@ -25,8 +25,8 @@ const elements = {
   variant: document.querySelector<HTMLSelectElement>("#variantSelect")!, variantLabel: document.querySelector<HTMLElement>("#variantLabel")!, opponentLabel: document.querySelector<HTMLElement>("#opponentLabel")!, houseLabel: document.querySelector<HTMLElement>("#houseLabel")!, doctrineLabel: document.querySelector<HTMLElement>("#doctrineLabel")!,
   opponent: document.querySelector<HTMLSelectElement>("#opponentSelect")!, house: document.querySelector<HTMLSelectElement>("#houseSelect")!, doctrine: document.querySelector<HTMLSelectElement>("#doctrineSelect")!,
   onlineFields: document.querySelector<HTMLElement>("#onlineFields")!, serverUrl: document.querySelector<HTMLInputElement>("#serverUrl")!, roomCode: document.querySelector<HTMLInputElement>("#roomCode")!, roomPolicy: document.querySelector<HTMLSelectElement>("#roomPolicy")!,
-  modifierFields:document.querySelector<HTMLElement>("#modifierFields")!,modifierChoices:document.querySelector<HTMLElement>("#modifierChoices")!,
-  title: document.querySelector<HTMLElement>("#modeTitle")!, subtitle: document.querySelector<HTMLElement>("#modeSubtitle")!, status: document.querySelector<HTMLElement>("#statusText")!, turn: document.querySelector<HTMLElement>("#turnBadge")!, modePanel: document.querySelector<HTMLElement>("#modePanel")!, moveLog: document.querySelector<HTMLOListElement>("#moveLog")!,
+  modifierFields:document.querySelector<HTMLElement>("#modifierFields")!,modifierChoices:document.querySelector<HTMLElement>("#modifierChoices")!,clockLabel:document.querySelector<HTMLElement>("#clockLabel")!,clock:document.querySelector<HTMLSelectElement>("#clockSelect")!,
+  title: document.querySelector<HTMLElement>("#modeTitle")!, subtitle: document.querySelector<HTMLElement>("#modeSubtitle")!, status: document.querySelector<HTMLElement>("#statusText")!, turn: document.querySelector<HTMLElement>("#turnBadge")!,clockStrip:document.querySelector<HTMLElement>("#clockStrip")!, modePanel: document.querySelector<HTMLElement>("#modePanel")!, moveLog: document.querySelector<HTMLOListElement>("#moveLog")!,
   cinematic: document.querySelector<HTMLElement>("#cinematicText")!, motion: document.querySelector<HTMLSelectElement>("#motionSelect")!, toast: document.querySelector<HTMLElement>("#toast")!,
   surrender:document.querySelector<HTMLButtonElement>("#surrenderButton")!,
   legacyDialog: document.querySelector<HTMLDialogElement>("#legacyDialog")!, legacyWarning: document.querySelector<HTMLElement>("#legacyWarning")!, legacyLaunch: document.querySelector<HTMLButtonElement>("#legacyLaunch")!,
@@ -35,7 +35,7 @@ const elements = {
 };
 
 let requestedMode: ModeId = "battle", pendingLegacy: string | null = null, session: GameSession | null = null;
-let viewer: ActorId = "white", opponent = "bot", log: string[] = [], botTimer: number | null = null, idleTimer: number | null = null;
+let viewer: ActorId = "white", opponent = "bot", log: string[] = [], botTimer: number | null = null, idleTimer: number | null = null,clockTimer:number|null=null,clockLastAt=0;
 let onlineRoom: OnlineRoom | null = null, remoteView: SessionView | null = null;
 let idleBusy=false;
 let pendingDrop:"p"|"n"|"b"|"r"|"q"|null=null;
@@ -75,6 +75,7 @@ elements.variant.append(...VARIANTS.map(([value,label])=>{const option=document.
 function openSetup(mode: ModeId): void {
   requestedMode=mode;const edition=EDITIONS.find(({id})=>id===mode)!;elements.setupTitle.textContent=edition.title;
   elements.variantLabel.classList.toggle("hidden",mode!=="battle");elements.opponentLabel.classList.toggle("hidden",mode==="crown-run"||mode==="regicide-eternal");
+  elements.clockLabel.classList.toggle("hidden",mode!=="battle"&&mode!=="joker-classic");
   elements.houseLabel.classList.toggle("hidden",mode!=="crown-run");elements.doctrineLabel.classList.toggle("hidden",mode!=="regicide-eternal");elements.setup.showModal();
   updateOnlineFields();renderModifierChoices();
 }
@@ -88,7 +89,7 @@ elements.setup.addEventListener("close",()=>{if(elements.setup.returnValue!=="st
 elements.setupForm.addEventListener("submit",()=>{ elements.setup.returnValue="start"; });
 document.querySelector("#backButton")!.addEventListener("click",showLauncher);
 document.querySelector("#newGameButton")!.addEventListener("click",()=>openSetup(requestedMode));
-elements.surrender.addEventListener("click",()=>{if(!window.confirm("Surrender this match? This result cannot be undone."))return;const visible=remoteView??session?.view("public");if(!visible)return;if(onlineRoom&&remoteView)onlineRoom.command(remoteView.sequence,{type:"surrender"});else if(session){const result=session.submit(viewer,crypto.randomUUID(),visible.sequence,{type:"surrender"});if(result.accepted){refresh(result.events);void save(false);}else toast("This seat cannot surrender.");}});
+elements.surrender.addEventListener("click",()=>{if(!window.confirm("Surrender this match? This result cannot be undone."))return;if(!onlineRoom)settleClock();const visible=remoteView??session?.view("public");if(!visible)return;if(onlineRoom&&remoteView)onlineRoom.command(remoteView.sequence,{type:"surrender"});else if(session){const result=session.submit(viewer,crypto.randomUUID(),visible.sequence,{type:"surrender"});if(result.accepted){refresh(result.events);void save(false);}else toast("This seat cannot surrender.");}});
 document.querySelector("#saveButton")!.addEventListener("click",()=>void save());
 document.querySelector("#importButton")!.addEventListener("click",()=>void importLegacy());
 document.querySelector("#exportButton")!.addEventListener("click",()=>void exportLegacy());
@@ -101,19 +102,24 @@ function startMode(mode: ModeId): void {
   const edition=EDITIONS.find(({id})=>id===mode)!;elements.title.textContent=edition.title;elements.subtitle.textContent=edition.subtitle;
   const variant=(mode==="battle"?elements.variant.value:"standard") as VariantId;
   const modifiers=[...elements.modifierChoices.querySelectorAll<HTMLInputElement>('input:checked')].map(({value})=>value as VariantId);
-  if(opponent==="online"&&(mode==="battle"||mode==="joker-classic")){void startOnline(mode,variant,modifiers);return;}
+  const clock=selectedClock();if(opponent==="online"&&(mode==="battle"||mode==="joker-classic")){void startOnline(mode,variant,modifiers,clock);return;}
   if(mode==="crown-run"||mode==="regicide-eternal")opponent="bot";
-  session=openSession({mode,variant,modifiers,seed:crypto.getRandomValues(new Uint32Array(1))[0],modeOptions:{house:elements.house.value,doctrine:elements.doctrine.value}});
+  session=openSession({mode,variant,modifiers,seed:crypto.getRandomValues(new Uint32Array(1))[0],clock:mode==="battle"||mode==="joker-classic"?clock:undefined,modeOptions:{house:elements.house.value,doctrine:elements.doctrine.value}});
   if(session.view("public").boardSize===14)viewer="blue";
   void audioDirector.setMode(mode);
-  elements.launcher.classList.add("hidden");elements.game.classList.remove("hidden");elements.game.dataset.mode=mode;refresh([]);void save(false);
+  elements.launcher.classList.add("hidden");elements.game.classList.remove("hidden");elements.game.dataset.mode=mode;refresh([]);void save(false);startClockLoop();
   if(mode==="regicide-eternal") idleTimer=window.setInterval(idleStep,700);
 }
 
 function showLauncher(): void { clearLoops();elements.game.classList.add("hidden");elements.launcher.classList.remove("hidden");void audioDirector.setMode("menu"); }
-function clearLoops(): void { if(botTimer)clearTimeout(botTimer);if(idleTimer)clearInterval(idleTimer);botTimer=idleTimer=null;idleBusy=false;onlineRoom?.close();onlineRoom=null;remoteView=null;elements.chatCard.classList.add("hidden");elements.chatLog.replaceChildren(); }
+function clearLoops(): void { if(botTimer)clearTimeout(botTimer);if(idleTimer)clearInterval(idleTimer);if(clockTimer)clearInterval(clockTimer);botTimer=idleTimer=clockTimer=null;clockLastAt=0;idleBusy=false;onlineRoom?.close();onlineRoom=null;remoteView=null;elements.chatCard.classList.add("hidden");elements.chatLog.replaceChildren(); }
+
+function selectedClock():ClockSpec{const [initial,increment]=elements.clock.value.split(":").map(Number);return{initialMs:initial||null,incrementMs:increment||0};}
+function startClockLoop():void{if(clockTimer)clearInterval(clockTimer);clockTimer=null;if(!session||onlineRoom||!Object.values(session.view("public").clocks).some((value)=>value!==null))return;clockLastAt=Date.now();clockTimer=window.setInterval(settleClock,1000);}
+function settleClock():void{if(!session||onlineRoom||!clockLastAt)return;const now=Date.now(),elapsed=Math.min(86_400_000,Math.max(0,now-clockLastAt));clockLastAt=now;const view=session.view("public");if(elapsed<1||view.status==="complete"||!Object.values(view.clocks).some((value)=>value!==null))return;const result=session.submit("system",crypto.randomUUID(),view.sequence,{type:"clock-tick",elapsedMs:elapsed});if(result.accepted){refresh(result.events);void save(false);}}
 
 function submitMove(from:string,to:string): void {
+  if(!onlineRoom)settleClock();
   const visible=remoteView??session?.view(viewer),special=visible?.legalMoves.some((move)=>move.from===from&&move.to===to&&move.special==="push")?"push" as const:undefined;
   if(onlineRoom&&remoteView){onlineRoom.command(remoteView.sequence,{type:"move",from,to,promotion:"q",special});return;}
   if(!session)return;const actor:ActorId=viewer,view=session.view(actor);const command={type:"move" as const,from,to,promotion:"q" as const,special};
@@ -123,7 +129,7 @@ function submitMove(from:string,to:string): void {
 function submitDrop(to:string):void{
   if(!pendingDrop)return;const command={type:"drop" as const,piece:pendingDrop,to};
   if(onlineRoom&&remoteView){onlineRoom.command(remoteView.sequence,command);pendingDrop=null;return;}
-  if(!session)return;const actor=viewer,result=session.submit(actor,crypto.randomUUID(),session.view(actor).sequence,command);if(!result.accepted){toast(result.error??"Drop rejected");return;}log.push(`${pendingDrop.toUpperCase()}@${to}`);pendingDrop=null;advanceLocalViewer(actor);refresh(result.events);void save(false);scheduleBot();
+  if(!session)return;settleClock();const actor=viewer,result=session.submit(actor,crypto.randomUUID(),session.view(actor).sequence,command);if(!result.accepted){toast(result.error??"Drop rejected");return;}log.push(`${pendingDrop.toUpperCase()}@${to}`);pendingDrop=null;advanceLocalViewer(actor);refresh(result.events);void save(false);scheduleBot();
 }
 
 function advanceLocalViewer(actor:ActorId):void{
@@ -132,7 +138,7 @@ function advanceLocalViewer(actor:ActorId):void{
 
 function classicCommand(command:GameCommand):void{
   if(onlineRoom&&remoteView){onlineRoom.command(remoteView.sequence,command);return;}
-  if(!session)return;const actor=viewer,result=session.submit(actor,crypto.randomUUID(),session.view(actor).sequence,command);if(!result.accepted){toast("The court rejected that choice.");return;}advanceLocalViewer(actor);refresh(result.events);if(!resolveMaxwellPossession()){void save(false);scheduleBot();}
+  if(!session)return;settleClock();const actor=viewer,result=session.submit(actor,crypto.randomUUID(),session.view(actor).sequence,command);if(!result.accepted){toast("The court rejected that choice.");return;}advanceLocalViewer(actor);refresh(result.events);if(!resolveMaxwellPossession()){void save(false);scheduleBot();}
 }
 
 function resolveMaxwellPossession():boolean{
@@ -142,7 +148,7 @@ function resolveMaxwellPossession():boolean{
 function scheduleBot(): void {
   if(!session||opponent!=="bot"||session.view("public").status==="complete")return;
   const actor=activeActors(session).find((candidate)=>candidate!==viewer);if(!actor)return;
-  botTimer=window.setTimeout(async()=>{if(!session)return;const sequence=session.view("public").sequence,command=await requestBot(session.snapshot(),actor);if(!session||session.view("public").sequence!==sequence||!command)return;const result=session.submit(actor,crypto.randomUUID(),sequence,command);if(result.accepted){log.push(command.type==="move"?`${command.from}–${command.to}`:command.type==="drop"?`${command.piece}@${command.to}`:"AI command");refresh(result.events);void save(false);scheduleBot();}},350);
+  botTimer=window.setTimeout(async()=>{if(!session)return;const source=session,command=await requestBot(source.snapshot(),actor);if(!session||session!==source||!command)return;settleClock();const view=session.view("public");if(view.status==="complete")return;const result=session.submit(actor,crypto.randomUUID(),view.sequence,command);if(result.accepted){log.push(command.type==="move"?`${command.from}–${command.to}`:command.type==="drop"?`${command.piece}@${command.to}`:"AI command");refresh(result.events);void save(false);scheduleBot();}},350);
 }
 
 async function idleStep(): Promise<void> {
@@ -159,8 +165,10 @@ function refresh(events: SemanticEvent[]): void {
   const view=session?.view(viewer)??remoteView;if(!view)return;if(view.mode==="crown-run"){elements.game.dataset.house=String((view.modeState as any).house??"iron");elements.game.dataset.crownPhase=String((view.modeState as any).decree?"boss":(view.modeState as any).phase??"battle");}else{delete elements.game.dataset.house;delete elements.game.dataset.crownPhase;}if(view.mode==="regicide-eternal")elements.game.dataset.idlePhase=idleMatchKind(Number((view.modeState as any).seasonMatch)).toLowerCase().replaceAll(" ","-");else delete elements.game.dataset.idlePhase;void boardScene.play(events,view);const sideName=turnName(view);elements.status.textContent=view.result??`${sideName} court to move.`;elements.turn.textContent=view.status==="complete"?"The chronicle is sealed":`${sideName} to move`;
   const pendingClassic=view.mode==="joker-classic"&&Object.values((view.modeState as any).pendingRewards??{}).some(Boolean);
   const crownBoss=view.mode==="crown-run"&&Boolean((view.modeState as any).decree),idleMatch=view.mode==="regicide-eternal"?Number((view.modeState as any).seasonMatch):0,intensity=view.status==="complete"?0:events.some(({type})=>type==="check"||type==="game-over")||crownBoss||idleMatch===10?1:events.some(({type})=>type==="joker")?0.9:idleMatch>=8?0.68:pendingClassic?0.62:events.some(({type})=>type==="capture")?0.45:0.2;
-  elements.moveLog.replaceChildren(...log.map((move)=>{const item=document.createElement("li");item.textContent=move;return item;}));renderModePanel(view);playCinematics(events);audioDirector.playEvents(events,elements.motion.value as "full"|"fast"|"low-vfx"|"reduced");audioDirector.setIntensity(intensity);
+  elements.moveLog.replaceChildren(...log.map((move)=>{const item=document.createElement("li");item.textContent=move;return item;}));renderClocks(view);renderModePanel(view);playCinematics(events);audioDirector.playEvents(events,elements.motion.value as "full"|"fast"|"low-vfx"|"reduced");audioDirector.setIntensity(intensity);
 }
+
+function renderClocks(view:SessionView):void{const order:ActorId[]=["white","black","blue","green","red","yellow"],timed=order.filter((actor)=>view.clocks[actor]!==null&&view.clocks[actor]!==undefined);elements.clockStrip.classList.toggle("hidden",!timed.length);elements.clockStrip.replaceChildren(...timed.map((actor)=>{const remaining=view.clocks[actor]!,seconds=Math.ceil(remaining/1000),box=document.createElement("span"),time=document.createElement("strong");box.classList.toggle("active",view.boardSize===14?actor===actorForTurn(view.turn,true):(actor==="white"&&view.turn==="w")||(actor==="black"&&view.turn==="b"));box.classList.toggle("danger",remaining<=10_000);time.textContent=`${Math.floor(seconds/60)}:${String(seconds%60).padStart(2,"0")}`;box.append(time,document.createTextNode(actor));return box;}));}
 
 function renderModePanel(view:SessionView):void {
   elements.modePanel.replaceChildren();
@@ -219,12 +227,12 @@ function playCinematics(events:SemanticEvent[]):void{
 function toast(message:string):void{elements.toast.textContent=message;elements.toast.classList.add("show");window.setTimeout(()=>elements.toast.classList.remove("show"),1800);}
 
 async function save(notify=true):Promise<void>{if(!session)return;await window.chessUltimate.saveJson(`autosave-${requestedMode}`,{snapshot:session.snapshot(),log,opponent});if(notify)toast("Chronicle saved");}
-async function startOnline(mode:ModeId,variant:VariantId,modifiers:VariantId[]):Promise<void>{
+async function startOnline(mode:ModeId,variant:VariantId,modifiers:VariantId[],clock:ClockSpec):Promise<void>{
   session=null;remoteView=null;elements.surrender.classList.remove("hidden");elements.launcher.classList.add("hidden");elements.game.classList.remove("hidden");elements.game.dataset.mode=mode;elements.status.textContent="Contacting the court server…";elements.chatCard.classList.remove("hidden");void audioDirector.setMode(mode);
   const roomCode=elements.roomCode.value.trim().toUpperCase();
   try{
     const savedSeat=roomCode?await window.chessUltimate.readJson<{room:string;token:string}>(`online-seat-${roomCode}`):null;
-    const request=savedSeat?.token?{type:"resume" as const,room:roomCode,token:savedSeat.token}:roomCode?{type:"join" as const,room:roomCode}:{type:"create" as const,spec:{mode,variant,modifiers,seed:crypto.getRandomValues(new Uint32Array(1))[0]},policy:elements.roomPolicy.value==="wait"?"wait" as const:"bot" as const};
+    const request=savedSeat?.token?{type:"resume" as const,room:roomCode,token:savedSeat.token}:roomCode?{type:"join" as const,room:roomCode}:{type:"create" as const,spec:{mode,variant,modifiers,clock,seed:crypto.getRandomValues(new Uint32Array(1))[0]},policy:elements.roomPolicy.value==="wait"?"wait" as const:"bot" as const};
     onlineRoom=new OnlineRoom(elements.serverUrl.value.trim(),request,{
       state:(view,events,identity)=>{viewer=identity.actor;remoteView=view;for(const event of events)if(event.type==="move")log.push(`${event.from}–${event.to}`);refresh(events);},
       status:(message)=>{elements.status.textContent=message;toast(message);},
@@ -236,7 +244,7 @@ async function startOnline(mode:ModeId,variant:VariantId,modifiers:VariantId[]):
 async function continueMode(mode:ModeId):Promise<void>{
   const saved=await window.chessUltimate.readJson<{snapshot:Parameters<typeof openSession>[0];log?:string[];opponent?:string}>(`autosave-${mode}`);
   if(!saved){toast("No chronicle exists for this mode yet.");return;}
-  try{clearLoops();requestedMode=mode;session=openSession(saved.snapshot);log=Array.isArray(saved.log)?saved.log:[];opponent=saved.opponent??"bot";elements.surrender.classList.toggle("hidden",mode!=="battle"&&mode!=="joker-classic");const publicView=session.view("public");viewer=publicView.boardSize===14?(opponent==="local"?actorForTurn(publicView.turn,true):"blue"):opponent==="local"&&publicView.turn==="b"?"black":"white";const edition=EDITIONS.find(({id})=>id===mode)!;elements.title.textContent=edition.title;elements.subtitle.textContent=edition.subtitle;elements.launcher.classList.add("hidden");elements.game.classList.remove("hidden");elements.game.dataset.mode=mode;void audioDirector.setMode(mode);refresh([]);if(mode==="regicide-eternal")idleTimer=window.setInterval(idleStep,700);else scheduleBot();}
+  try{clearLoops();requestedMode=mode;session=openSession(saved.snapshot);log=Array.isArray(saved.log)?saved.log:[];opponent=saved.opponent??"bot";elements.surrender.classList.toggle("hidden",mode!=="battle"&&mode!=="joker-classic");const publicView=session.view("public");viewer=publicView.boardSize===14?(opponent==="local"?actorForTurn(publicView.turn,true):"blue"):opponent==="local"&&publicView.turn==="b"?"black":"white";const edition=EDITIONS.find(({id})=>id===mode)!;elements.title.textContent=edition.title;elements.subtitle.textContent=edition.subtitle;elements.launcher.classList.add("hidden");elements.game.classList.remove("hidden");elements.game.dataset.mode=mode;void audioDirector.setMode(mode);refresh([]);startClockLoop();if(mode==="regicide-eternal")idleTimer=window.setInterval(idleStep,700);else scheduleBot();}
   catch{toast("That chronicle is corrupt. Its backups remain available.");}
 }
 async function importLegacy():Promise<void>{
