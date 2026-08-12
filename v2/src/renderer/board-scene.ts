@@ -31,7 +31,7 @@ export class BoardScene extends Phaser.Scene {
   constructor() { super("board"); }
   preload():void{}
   create(): void {
-    this.drawFrame();const canvas=this.game.canvas;canvas.tabIndex=0;canvas.dataset.pieceKit="ultimate-glyph-edit-v1";canvas.setAttribute("role","application");canvas.setAttribute("aria-label","Chess board. Use arrow keys to choose a square and Enter to select or move.");canvas.addEventListener("pointerdown",()=>canvas.focus());
+    this.drawFrame();const canvas=this.game.canvas;canvas.tabIndex=0;canvas.dataset.pieceKit="war-silhouette-edit-v2";canvas.setAttribute("role","application");canvas.setAttribute("aria-label","Chess board. Use arrow keys to choose a square and Enter to select or move.");canvas.addEventListener("pointerdown",()=>canvas.focus());
     this.input.keyboard?.on("keydown",(event:KeyboardEvent)=>{if(event.key==="ArrowUp")this.moveCursor(0,-1);else if(event.key==="ArrowDown")this.moveCursor(0,1);else if(event.key==="ArrowLeft")this.moveCursor(-1,0);else if(event.key==="ArrowRight")this.moveCursor(1,0);else if(event.key==="Enter"||event.key===" ")this.chooseSquare(this.keyboardSquare);else return;event.preventDefault();});
     this.input.gamepad?.on("down",(_pad:Phaser.Input.Gamepad.Gamepad,_button:Phaser.Input.Gamepad.Button,index:number)=>{if(index===0)this.chooseSquare(this.keyboardSquare);else if(index===12)this.moveCursor(0,-1);else if(index===13)this.moveCursor(0,1);else if(index===14)this.moveCursor(-1,0);else if(index===15)this.moveCursor(1,0);});
     this.ready=true;canvas.dataset.ready="true";if(this.view){this.renderPosition();if(this.animationsPending===0)canvas.dataset.sequence=String(this.view.sequence);}
@@ -113,19 +113,36 @@ export class BoardScene extends Phaser.Scene {
   }
 
   private pieceColors(mode:string,white:boolean):[number,number]{
-    const palettes:Record<string,[[number,number],[number,number]]>={battle:[[0x74e7ff,0x174d68],[0xff7048,0x70231e]],"joker-classic":[[0xf0d9a0,0x74542f],[0xb83c55,0x531628]],"crown-run":[[0xdac477,0x65531f],[0x8c68d8,0x35235f]],"regicide-eternal":[[0xd5dde0,0x56646b],[0x527e86,0x1c3941]]};
+    const palettes:Record<string,[[number,number],[number,number]]>={battle:[[0xdffaff,0x168ca8],[0xff7652,0x7b211b]],"joker-classic":[[0xf5e4bc,0x9a6e37],[0xc74661,0x661a31]],"crown-run":[[0xf0d982,0x887028],[0x9f7ae8,0x432b75]],"regicide-eternal":[[0xe6ecec,0x718185],[0x69a2aa,0x24474f]]};
     if(mode==="crown-run"){const house=document.querySelector<HTMLElement>(".game")?.dataset.house??"iron",houses:Record<string,[[number,number],[number,number]]>={iron:[[0xe4ce80,0x665321],[0x8392a3,0x303846]],ash:[[0xffad67,0x7b3522],[0x9b7bd8,0x38275d]],veils:[[0xbca2ff,0x513b88],[0x69d7cf,0x245c62]]};return (houses[house]??houses.iron)[white?0:1];}
     return (palettes[mode]??palettes.battle)[white?0:1];
   }
 
   private drawSilhouette(kind:string,[light,dark]:[number,number]):Phaser.GameObjects.Container{
-    const glyph=GLYPHS[kind]??"?",color=`#${light.toString(16).padStart(6,"0")}`,shade=`#${dark.toString(16).padStart(6,"0")}`,font='"Segoe UI Symbol", "Noto Sans Symbols 2", sans-serif';
-    const glow=this.add.text(0,1,glyph,{fontFamily:font,fontSize:"65px",color,stroke:color,strokeThickness:3}).setOrigin(.5).setAlpha(.13);
-    const depth=this.add.text(3,5,glyph,{fontFamily:font,fontSize:"65px",color:shade,stroke:"#020406",strokeThickness:7}).setOrigin(.5);
-    const face=this.add.text(0,0,glyph,{fontFamily:font,fontSize:"65px",color,stroke:"#05070a",strokeThickness:5,shadow:{offsetX:0,offsetY:4,color:"#000000",blur:5,fill:true,stroke:true}}).setOrigin(.5);
-    const rim=this.add.text(-1,-2,glyph,{fontFamily:font,fontSize:"65px",color:"#ffffff"}).setOrigin(.5).setAlpha(.12);
-    const container=this.add.container(0,0,[glow,depth,face,rim]);
-    return container.setData("glyph",glyph).setData("light",light).setData("face",face);
+    const weapon=this.add.graphics(),body=this.add.graphics(),shine=this.add.graphics(),edge=0x030609;
+    weapon.lineStyle(5,dark,.95);body.lineStyle(4,edge,1);body.fillStyle(light,1);shine.lineStyle(2,0xffffff,.35);
+    const base=()=>{body.fillRoundedRect(-25,19,50,10,3).strokeRoundedRect(-25,19,50,10,3);body.fillRoundedRect(-20,12,40,9,3).strokeRoundedRect(-20,12,40,9,3);shine.lineBetween(-17,16,15,16);};
+    if(kind==="p"){
+      weapon.lineBetween(11,-4,29,16);weapon.fillStyle(light,1).fillTriangle(24,9,33,20,27,15);weapon.fillStyle(dark,1).fillCircle(10,-5,4);
+      body.fillCircle(0,-17,12).strokeCircle(0,-17,12);body.fillRoundedRect(-7,-7,14,11,3).strokeRoundedRect(-7,-7,14,11,3);body.fillTriangle(-18,14,18,14,8,-2).strokeTriangle(-18,14,18,14,8,-2);body.fillTriangle(-18,14,-8,-2,8,-2).strokeTriangle(-18,14,-8,-2,8,-2);base();shine.arc(-3,-20,6,3.5,5.4);
+    }else if(kind==="n"){
+      weapon.lineStyle(6,dark,1).lineBetween(-27,-20,25,20).lineBetween(25,-20,-27,20);weapon.lineStyle(2,light,.9).lineBetween(-25,-18,23,18).lineBetween(23,-18,-25,18);
+      const horse=[{x:-23,y:20},{x:-14,y:5},{x:-10,y:-7},{x:-16,y:-21},{x:-5,y:-29},{x:7,y:-21},{x:18,y:-8},{x:15,y:4},{x:5,y:12},{x:20,y:20}];body.fillPoints(horse,true).strokePoints(horse,true);base();body.fillStyle(dark,1).fillCircle(7,-12,3);shine.lineBetween(-5,-24,9,-17).lineBetween(9,-17,13,-8);
+    }else if(kind==="b"){
+      weapon.lineStyle(7,dark,1).lineBetween(-25,24,25,-27);weapon.lineStyle(2,light,.9).lineBetween(-23,22,23,-25);weapon.fillStyle(light,1).fillTriangle(19,-21,30,-34,24,-17);
+      body.fillCircle(0,-16,13).strokeCircle(0,-16,13);body.fillTriangle(-17,13,17,13,6,-5).strokeTriangle(-17,13,17,13,6,-5);body.fillTriangle(-17,13,-6,-5,6,-5).strokeTriangle(-17,13,-6,-5,6,-5);base();body.lineStyle(3,dark,1).lineBetween(-6,-25,7,-8);shine.arc(-4,-18,7,3.4,5.2);
+    }else if(kind==="r"){
+      weapon.fillStyle(dark,1).fillRoundedRect(-35,-6,25,12,3);weapon.fillStyle(light,1).fillRoundedRect(-34,-3,24,5,2);weapon.fillStyle(dark,1).fillCircle(-8,0,9);
+      body.fillRect(-20,-24,40,12).strokeRect(-20,-24,40,12);body.fillRect(-17,-13,34,28).strokeRect(-17,-13,34,28);for(const x of [-20,-4,12])body.fillRect(x,-30,8,10).strokeRect(x,-30,8,10);base();shine.lineBetween(-11,-8,-11,10).lineBetween(-5,-20,13,-20);
+    }else if(kind==="q"){
+      weapon.lineStyle(3,dark,.9).strokeCircle(0,-9,31);weapon.lineStyle(2,light,.75).strokeCircle(0,-9,27);for(const [x,y] of [[-28,-20],[-19,-31],[0,-38],[19,-31],[28,-20]] as const){weapon.fillStyle(light,1).fillCircle(x,y,3);}
+      const crown=[{x:-22,y:-18},{x:-17,y:-31},{x:-7,y:-20},{x:0,y:-35},{x:7,y:-20},{x:17,y:-31},{x:22,y:-18},{x:17,y:-8},{x:-17,y:-8}];body.fillPoints(crown,true).strokePoints(crown,true);body.fillTriangle(-18,13,18,13,10,-7).strokeTriangle(-18,13,18,13,10,-7);body.fillTriangle(-18,13,-10,-7,10,-7).strokeTriangle(-18,13,-10,-7,10,-7);base();shine.lineBetween(-13,-14,13,-14);
+    }else{
+      weapon.lineStyle(7,dark,1).lineBetween(21,-27,-19,24);weapon.lineStyle(2,light,.9).lineBetween(19,-25,-17,22);weapon.fillStyle(light,1).fillTriangle(17,-22,29,-35,22,-18);
+      body.fillRect(-4,-37,8,20).strokeRect(-4,-37,8,20);body.fillRect(-12,-31,24,8).strokeRect(-12,-31,24,8);body.fillRoundedRect(-15,-18,30,12,5).strokeRoundedRect(-15,-18,30,12,5);body.fillTriangle(-18,13,18,13,10,-7).strokeTriangle(-18,13,18,13,10,-7);body.fillTriangle(-18,13,-10,-7,10,-7).strokeTriangle(-18,13,-10,-7,10,-7);base();shine.lineBetween(-9,-13,9,-13);
+    }
+    const glow=this.add.graphics().fillStyle(light,.16).fillCircle(0,0,34);const container=this.add.container(0,0,[glow,weapon,body,shine]);
+    return container.setData("glyph",GLYPHS[kind]??"").setData("light",light).setData("dark",dark).setData("weapon",weapon);
   }
 
   private chooseSquare(square: string): void {
@@ -158,22 +175,25 @@ export class BoardScene extends Phaser.Scene {
       const piece = this.pieces.get(move.from),victim=this.pieces.get(move.to),captureEvent=events.find((event):event is Extract<SemanticEvent,{type:"capture"}>=>event.type==="capture"),pushEvent=events.find((event):event is Extract<SemanticEvent,{type:"push"}>=>event.type==="push"),capture=Boolean(captureEvent);
       const target = this.squares.get(move.to);
       if (piece && target) {
-        const kind=move.piece.toLowerCase(),turn=target.x>(this.squares.get(move.from)?.x??target.x)?1:-1,baseX=piece.scaleX,baseY=piece.scaleY;
+        const origin=this.squares.get(move.from),kind=move.piece.toLowerCase(),turn=target.x>(origin?.x??target.x)?1:-1,baseX=piece.scaleX,baseY=piece.scaleY;
         if(capture)this.game.canvas.dataset.lastChoreography=kind==="n"?"knight-dive":kind==="r"?"rook-charge":kind==="b"?"bishop-cut":kind==="q"?"queen-command":kind==="k"?"royal-execution":"pawn-surge";
         if(pushEvent)this.game.canvas.dataset.lastChoreography="rook-push";
         if(capture&&this.motion==="full"){
           this.editCut(kind,piece.getData("light") as number|undefined);
           this.afterimage(piece,kind);
+          const weapon=piece.getData("weapon") as Phaser.GameObjects.Graphics|undefined;if(weapon)this.tweens.add({targets:weapon,angle:kind==="r"?-12:kind==="n"?26:kind==="q"?18:-20,scale:1.18,duration:78,yoyo:true,ease:"Back.Out"});
           await new Promise<void>((resolve)=>this.tweens.add({targets:piece,x:piece.x-turn*8,angle:kind==="n"?-turn*11:kind==="b"?-turn*7:0,scaleX:baseX*.9,scaleY:baseY*1.06,duration:95,ease:"Cubic.In",onComplete:()=>resolve()}));
         }
         this.tweens.add({targets:piece,angle:kind==="n"?turn*14:kind==="b"?turn*7:kind==="q"?turn*4:0,scaleX:baseX*(kind==="r" ? 1.12 : kind==="p" ? .96 : 1),scaleY:baseY*(kind==="n"?1.1:1),duration:duration*.7,ease:kind==="n"?"Sine.Out":"Cubic.Out"});
         if(pushEvent&&victim){const pushed=this.squares.get(pushEvent.to),victimShadow=victim.getData("shadow") as Phaser.GameObjects.GameObject&{x:number;y:number};if(pushed){this.tweens.add({targets:victim,x:pushed.x,y:pushed.y-2,angle:turn*18,duration:duration*.75,delay:duration*.2,ease:"Back.Out"});this.tweens.add({targets:victimShadow,x:pushed.x,y:pushed.y+this.tile*.28,duration:duration*.75,delay:duration*.2,ease:"Cubic.Out"});}}
         if(capture&&this.motion==="full")this.slashTrail(this.squares.get(move.from)?.x??target.x,this.squares.get(move.from)?.y??target.y,target.x,target.y,kind);
-        if(kind==="n"&&capture&&this.motion==="full"){
+        if(!capture&&this.motion==="full"&&origin)this.moveWake(origin.x,origin.y,target.x,target.y,kind);
+        if(kind==="n"&&this.motion==="full"){
           const startX=piece.x,startY=piece.y,controlX=(startX+target.x)/2,controlY=Math.min(startY,target.y)-this.tile*.9,pieceShadow=piece.getData("shadow") as Phaser.GameObjects.GameObject&{x:number;y:number},shadowStartX=pieceShadow.x,shadowStartY=pieceShadow.y;
           await new Promise<void>((resolve)=>this.tweens.addCounter({from:0,to:1,duration,ease:"Cubic.InOut",onUpdate:(tween)=>{const t=tween.getValue()??0,one=1-t;piece.x=one*one*startX+2*one*t*controlX+t*t*target.x;piece.y=one*one*startY+2*one*t*controlY+t*t*target.y;pieceShadow.x=shadowStartX+(target.x-shadowStartX)*t;pieceShadow.y=shadowStartY+(target.y+this.tile*.28-shadowStartY)*t;},onComplete:()=>resolve()}));
         }else await new Promise<void>((resolve) => this.tweens.add({ targets: [piece, piece.getData("shadow")], x: target.x, y: (_target: unknown, _key: string, start: number) => start + (target.y - (this.squares.get(move.from)?.y ?? target.y)), duration, ease: kind==="r"?"Back.In":kind==="q"?"Quart.In":"Cubic.InOut", onComplete: () => resolve() }));
         if(pushEvent){this.impact(target.x,target.y,"r");if(this.motion==="full")this.cameras.main.shake(110,.006);}
+        if(!capture&&this.motion==="full")this.landingSeal(target.x,target.y,kind);
         if(capture&&victim){
           this.impact(target.x,target.y,kind);
           const victimKind=captureEvent?.piece.toLowerCase()??"p",victimTurn=victimKind==="n"?62:victimKind==="q"?48:victimKind==="b"?36:22;
@@ -238,9 +258,20 @@ export class BoardScene extends Phaser.Scene {
     const tile=this.squares.get(square);if(!tile)return;const ring=this.add.rectangle(tile.x,tile.y,this.tile*.82,this.tile*.82,0xff294d,0).setStrokeStyle(5,0xff4968,1).setDepth(8);this.tweens.add({targets:ring,scale:1.18,alpha:0,duration:620,ease:"Sine.Out",repeat:this.motion==="full"?1:0,onComplete:()=>ring.destroy()});
   }
 
+  private moveWake(fromX:number,fromY:number,toX:number,toY:number,kind:string):void{
+    const color=kind==="q"?0xff7a9d:kind==="r"?0xff9a4d:kind==="b"?0xb998ff:kind==="n"?0x6beaff:0xffe9b0;
+    for(const [width,alpha,duration] of [[9,.1,330],[4,.3,260],[1,.9,180]] as const){const wake=this.add.line(0,0,fromX,fromY,toX,toY,color,alpha).setOrigin(0).setLineWidth(width).setDepth(7);this.tweens.add({targets:wake,alpha:0,duration,ease:"Quad.Out",onComplete:()=>wake.destroy()});}
+    const origin=this.add.circle(fromX,fromY,this.tile*.16,color,0).setStrokeStyle(2,color,.65).setDepth(7);this.tweens.add({targets:origin,scale:1.8,alpha:0,duration:260,ease:"Cubic.Out",onComplete:()=>origin.destroy()});
+  }
+
+  private landingSeal(x:number,y:number,kind:string):void{
+    const color=kind==="q"?0xff7a9d:kind==="r"?0xff9a4d:kind==="b"?0xb998ff:kind==="n"?0x6beaff:0xffe9b0,ring=this.add.circle(x,y,this.tile*.13,color,0).setStrokeStyle(3,color,.82).setDepth(8).setScale(.3),spark=this.add.rectangle(x,y,this.tile*.55,2,color,.72).setDepth(8).setAngle(kind==="b"?-45:kind==="n"?35:0);
+    this.tweens.add({targets:ring,scale:1.45,alpha:0,duration:280,ease:"Back.Out",onComplete:()=>ring.destroy()});this.tweens.add({targets:spark,scaleX:1.8,alpha:0,duration:190,ease:"Cubic.Out",onComplete:()=>spark.destroy()});
+  }
+
   private afterimage(piece:Phaser.GameObjects.Container|Phaser.GameObjects.Text,kind:string):void{
-    const glyph=piece.getData("glyph") as string|undefined,light=piece.getData("light") as number|undefined;if(!glyph||light===undefined)return;
-    const echo=this.add.text(piece.x,piece.y,glyph,{fontFamily:'"Segoe UI Symbol", "Noto Sans Symbols 2", sans-serif',fontSize:`${this.tile*.78}px`,color:`#${light.toString(16).padStart(6,"0")}`,stroke:"#05070a",strokeThickness:4}).setOrigin(.5).setDepth(8).setAlpha(.42).setAngle(kind==="n"?-8:0);
+    const light=piece.getData("light") as number|undefined,dark=piece.getData("dark") as number|undefined;if(light===undefined||dark===undefined)return;
+    const echo=this.drawSilhouette(kind,[light,dark]).setPosition(piece.x,piece.y).setScale(this.tile/80).setDepth(8).setAlpha(.34).setAngle(kind==="n"?-8:0);
     this.tweens.add({targets:echo,alpha:0,scale:kind==="r"?1.18:1.35,duration:260,ease:"Cubic.Out",onComplete:()=>echo.destroy()});
   }
 
