@@ -187,7 +187,7 @@ export class BoardScene extends Phaser.Scene {
       if (event.type === "capture" || event.type === "explosion") this.burst(event.type === "capture" ? event.at : event.squares[0], event.type === "explosion");
       if (event.type === "check" && this.motion === "full") this.cameras.main.shake(170, .006);
       if(event.type==="card-reward")this.ritualPulse(0xefb94f,"REWARD");
-      if(event.type==="joker")this.ritualPulse(0xd961a5,"JOKER");
+      if(event.type==="joker")this.ritualPulse(0xd961a5,event.id==="maxwell-possession"?"POSSESSED":"JOKER");
       if(event.type==="card-choice")this.ritualPulse(event.action==="discard"?0x7b6878:0x79c994,event.action.toUpperCase());
       if(event.type==="run-choice")this.ritualPulse(event.kind==="purchase"?0x7ac9a0:0xc5a5ff,event.kind==="purchase"?"BOUGHT":"CLAIMED");
       if(event.type==="boss-decree")this.ritualPulse(0xd9b35f,"ROYAL DECREE");

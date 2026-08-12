@@ -49,7 +49,7 @@ The existing v2 is a useful technical prototype, not a nearly finished game.
 | Core session | Deterministic command/sequence/save seam used by local play, bots, server, Crown, and Regicide | Strong foundation |
 | Standard chess | Legal play, canonical perft through depth three, castling, promotion, en passant, repetition, and fifty-move fixtures | Verified core |
 | Battle | Every advertised base can open; four-player and Bughouse have dedicated state | Broad skeleton, not parity |
-| Classic | All 39 legacy Joker IDs and four Luck IDs are named in executable fixtures; hands, gating, rewards, permission/draw/capture/economy passives, card-engine actives, targeted rites, hazards, movement replacements, timed effects, and Siege Rook push run through the authoritative session | Broad parity baseline; possession/tuning and edge cases remain |
+| Classic | All 39 legacy Joker IDs and four Luck IDs are named in executable fixtures; hands, gating, rewards, permission/draw/capture/economy passives, card-engine actives, targeted rites, hazards, movement replacements, timed effects, Siege Rook push, and deterministic Maxwell possession run through the authoritative session | Broad parity baseline; tuning and edge cases remain |
 | Crown | One scripted first-Court loop demonstrates Trial, reward, shop, boss Decree, victory, Crown award, and exact resume | Identity prototype only |
 | Regicide | Watched chess, one deterministic parallel result, upgrade purchase, offline Souls, Throne labeling, and Ascension reset exist | Identity prototype only |
 | Bots | Stockfish bridge for Standard/Chess960 and deterministic internal search for other rules | Foundation; strength/tuning incomplete |
@@ -57,14 +57,14 @@ The existing v2 is a useful technical prototype, not a nearly finished game.
 | Saves | Versioned checksummed JSON, atomic writes, rolling backups | Foundation |
 | Migration | Input classification, achievement fixture, malformed-entry handling | Export/conversion UI incomplete |
 | Music | Authored scores exist for menu and all four modes | Best accepted presentation asset so far |
-| SFX | All 55 class, victim, UI, and semantic files now combine project-authored DSP textures with a locally rendered MS Basic sample bank | New production candidate; listening approval remains |
-| Art/UI | Both the Herald and carved-gothic SVG studies are rejected. The live renderer now uses one non-AI six-class chess-glyph family, transient edit cuts, a dark gunmetal board, and a cinematic launcher/mode rail | New full-set identity candidate; approval remains |
+| SFX | All 55 class, victim, UI, and semantic files combine project-authored DSP textures with a locally rendered MS Basic sample bank | Rejected for weak impact; redesign required |
+| Art/UI | The Herald, carved-gothic, and live chess-glyph studies are rejected. The current board is readable but the pieces, launcher, and overall composition still do not deliver the requested chess-edit identity | Rejected; redesign required |
 
 Current verification on August 12, 2026:
 
-- `npm run test:v2`: **45 passing**.
+- `npm run test:v2`: **46 passing**.
 - `npm run build:v2`: **passing**.
-- Most recent Electron suite: **15 passing scenarios**.
+- Most recent Electron suite: **16 passing scenarios**.
 - Most recent server suite: **one broad passing integration scenario**.
 - Review images and clips exist in `screenshots`, but they prove wiring and timing—not final quality.
 - Gate 0 is preserved at commit `526b4ab`. The three-way piece study is preserved separately at commit `9679248` on branch `prototype/piece-directions` so rejected directions do not remain in the production tree.
@@ -269,7 +269,7 @@ Rules:
 
 ### Gate 3 — Joker's Gambit Classic parity
 
-**Status: broad authoritative catalog baseline complete; edge-case parity remains.** Every one of the 39 Joker IDs and four Luck IDs is named by an executable fixture. Black Market remains reusable. Card-engine, targeted-rite, hazard, replacement-movement, timed-state, permission/draw, capture/insurance/privacy/victory, Pawn Shop/Clover, and Heavy Rook/Siege push families execute through `submit()`, use saved RNG, resume exactly, and have golden coverage. The main remaining risks are the original bot-possession side effect, invalid-target depth, private online effect views, balance tuning, and presentation polish.
+**Status: broad authoritative catalog baseline complete; edge-case parity remains.** Every one of the 39 Joker IDs and four Luck IDs is named by an executable fixture. Black Market remains reusable. Card-engine, targeted-rite, hazard, replacement-movement, timed-state, permission/draw, capture/insurance/privacy/victory, Pawn Shop/Clover, Heavy Rook/Siege push, and Maxwell bot-possession families execute through `submit()`, use saved RNG, resume exactly, and have golden coverage. The main remaining risks are invalid-target depth, private online effect views, balance tuning, and presentation polish.
 
 - **Done:** implement the passive, hazard, privacy, insurance, economy, and Heavy Rook families.
 - **Done:** implement Woodie, Wortox, WX78, Maxwell, and Wanda through deterministic authoritative commands.
@@ -365,8 +365,9 @@ Work proceeds in two narrow lanes so mechanics continue without mass-producing r
 6. **Done:** rebuild Full capture timing around a brief class edit cut, anticipation, afterimage, class trajectory, contact flash, victim recoil, debris, camera impulse, and exact audio contact.
 7. **Done:** redesign the launcher as a cinematic title composition and mode rail instead of a dashboard.
 8. **Done:** layer locally rendered MS Basic percussion/orchestral/brass/bell/string/harp sources into all 55 SFX pools; keep the approved music unchanged.
-9. **Now:** approve the launcher still, board still, capture clip, and SFX montage. Review files stay outside packaging.
-10. Only after approval, propagate this presentation kit to Classic, Crown, and Regicide.
+9. **Rejected:** the live glyph set, launcher composition, and current SFX still do not reach the requested chess-edit quality.
+10. **Now:** rebuild one Battle proof around a stronger human-designed piece silhouette, editorial typography, darker board composition, and layered impact sound before touching the other modes.
+11. Only after approval, propagate the accepted presentation kit to Classic, Crown, and Regicide.
 
 ### Lane B — Classic rules parity
 
@@ -375,11 +376,11 @@ Work proceeds in two narrow lanes so mechanics continue without mass-producing r
 3. **Done:** implement Woodie and Wortox as one movement/teleport family, including original check/mate/fork exclusions and exact armed-state resume.
 4. **Done:** implement WX78, Maxwell, and Wanda as one timed-state family.
 5. **Done:** expose and execute Siege Rook's normal-capture versus push command through the shared protocol.
-6. **Next after the presentation gate:** close remaining possession/tuning and compatibility edge cases.
-5. Finish Heavy Rook and every remaining passive, then run a catalog-to-fixture coverage audit.
-6. Add bot decisions, private online views, invalid-target tests, save/resume at each duration boundary, and tactile UI/SFX only after the rules are stable.
+6. **Done:** restore deterministic Maxwell possession through the shared command seam and the real Electron client.
+7. **Next after the presentation proof:** close tuning and compatibility edge cases.
+8. Add bot decisions, private online views, invalid-target tests, save/resume at each duration boundary, and tactile UI/SFX only after the rules are stable.
 
-No environment batch, portrait batch, complete card skin batch, or remaining four piece classes begins before the Knight-versus-Pawn proof is approved. Mechanic work may continue because it does not lock in rejected art.
+No environment batch, portrait batch, or complete card skin batch begins before the new Battle presentation proof is approved. Mechanic work may continue because it does not lock in rejected art.
 
 ## 10. Definition of done
 

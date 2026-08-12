@@ -26,7 +26,8 @@ export interface CrownContinueCommand { type: "crown-continue"; }
 export interface CrownTacticCommand { type: "crown-tactic"; tacticId: string; }
 export interface ClassicRewardCommand { type:"classic-reward"; action:"keep"|"discard"; replaceIndex?:number; }
 export interface ClassicJokerCommand { type:"classic-joker"; jokerId:string; cardIndex?:number; target?:string; from?:string; to?:string; piece?:PieceType; }
-export type GameCommand = MoveCommand | DropCommand | IdleUpgradeCommand | IdleAscendCommand | IdleNextMatchCommand | IdleParallelCommand | CrownRewardCommand | CrownPurchaseCommand | CrownContinueCommand | CrownTacticCommand | ClassicRewardCommand | ClassicJokerCommand;
+export interface ClassicPossessionCommand { type:"classic-possession"; color:Color; }
+export type GameCommand = MoveCommand | DropCommand | IdleUpgradeCommand | IdleAscendCommand | IdleNextMatchCommand | IdleParallelCommand | CrownRewardCommand | CrownPurchaseCommand | CrownContinueCommand | CrownTacticCommand | ClassicRewardCommand | ClassicJokerCommand | ClassicPossessionCommand;
 export interface Clock { now(): number; }
 
 export interface ClockSpec { initialMs: number | null; incrementMs: number; }
@@ -670,6 +671,7 @@ class Session implements GameSession {
     if(this.state.bughouse)return this.submitBughouse(actor,commandId,command);
     const color = actorColor(actor);
     if(command.type==="classic-reward"||command.type==="classic-joker")return this.submitClassic(actor,commandId,command);
+    if(command.type==="classic-possession")return this.submitClassicPossession(actor,commandId,command);
     if (command.type === "idle-upgrade" || command.type === "idle-ascend" || command.type === "idle-next-match" || command.type==="idle-parallel") return this.submitIdle(actor, commandId, command);
     if (command.type === "crown-reward" || command.type === "crown-purchase" || command.type === "crown-continue" || command.type === "crown-tactic") return this.submitCrown(actor, commandId, command);
     if(this.state.mode==="joker-classic"&&(this.state.modeState.pendingRewards.w||this.state.modeState.pendingRewards.b))return reject("illegal-command");
@@ -814,6 +816,18 @@ class Session implements GameSession {
       this.state.rngState=rng.state;events.push({type:"joker",actor,id:command.jokerId});
     }
     this.accept(commandId);return{accepted:true,sequence:this.state.sequence,stateHash:stableHash(this.state),events};
+  }
+
+  private submitClassicPossession(actor:ActorId,commandId:string,command:ClassicPossessionCommand):StepResult{
+    const reject=(error:StepResult["error"]):StepResult=>({accepted:false,sequence:this.state.sequence,stateHash:stableHash(this.state),error,events:[]}),effects=this.state.modeState.effects,maxwell=effects?.maxwell,color=command.color;
+    if(actor!=="system"||this.state.mode!=="joker-classic")return reject("wrong-seat");
+    if(this.state.status==="complete")return reject("game-over");
+    if(this.state.board.turn!==opposite(color)||this.state.modeState.pendingRewards.w||this.state.modeState.pendingRewards.b||!maxwell||Number(maxwell.sanity?.[color]??100)>=85||Number(this.state.modeState.ply??0)-Number(maxwell.lastControlAt??-999)<5)return reject("illegal-command");
+    const temp=clone(this.state);temp.mode="battle";temp.variant="standard";temp.modifiers=[];temp.board.turn=color;
+    const candidates=legalMoves(temp).filter((move)=>!move.dropPiece&&(()=>{const next=clone(temp);executeMove(next,move);return!inCheck(next.board,next.board.turn);})());if(!candidates.length)return reject("illegal-command");
+    const rng=new SeededRng(this.state.rngState),move=rng.pick(candidates),savedTurn=this.state.board.turn,events:SemanticEvent[]=[{type:"joker",actor:"system",id:"maxwell-possession"}];maxwell.lastControlAt=Number(this.state.modeState.ply??0);this.state.rngState=rng.state;this.state.board.turn=color;executeMove(this.state,move,events);
+    const wrongKey=boardKey(this.state.board);if(this.state.board.repetition[wrongKey]>1)this.state.board.repetition[wrongKey]--;else delete this.state.board.repetition[wrongKey];if(color==="b")this.state.board.fullmove--;if(savedTurn==="b")this.state.board.fullmove++;this.state.board.turn=color;const key=boardKey(this.state.board);this.state.board.repetition[key]=(this.state.board.repetition[key]??0)+1;
+    this.afterModeMove(color,move,events);finishState(this.state,events);this.afterGameFinished(events);this.accept(commandId);return{accepted:true,sequence:this.state.sequence,stateHash:stableHash(this.state),events};
   }
 
   private afterGameFinished(events: SemanticEvent[]): void {

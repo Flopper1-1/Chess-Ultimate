@@ -116,7 +116,7 @@ function submitMove(from:string,to:string): void {
   if(onlineRoom&&remoteView){onlineRoom.command(remoteView.sequence,{type:"move",from,to,promotion:"q",special});return;}
   if(!session)return;const actor:ActorId=viewer,view=session.view(actor);const command={type:"move" as const,from,to,promotion:"q" as const,special};
   const result=session.submit(actor,crypto.randomUUID(),view.sequence,command);
-  if(!result.accepted){toast(result.error??"Move rejected");return;}log.push(`${from}–${to}`);advanceLocalViewer(actor);refresh(result.events);void save(false);scheduleBot();
+  if(!result.accepted){toast(result.error??"Move rejected");return;}log.push(`${from}–${to}`);advanceLocalViewer(actor);refresh(result.events);if(!resolveMaxwellPossession()){void save(false);scheduleBot();}
 }
 function submitDrop(to:string):void{
   if(!pendingDrop)return;const command={type:"drop" as const,piece:pendingDrop,to};
@@ -130,7 +130,11 @@ function advanceLocalViewer(actor:ActorId):void{
 
 function classicCommand(command:GameCommand):void{
   if(onlineRoom&&remoteView){onlineRoom.command(remoteView.sequence,command);return;}
-  if(!session)return;const actor=viewer,result=session.submit(actor,crypto.randomUUID(),session.view(actor).sequence,command);if(!result.accepted){toast("The court rejected that choice.");return;}advanceLocalViewer(actor);refresh(result.events);void save(false);scheduleBot();
+  if(!session)return;const actor=viewer,result=session.submit(actor,crypto.randomUUID(),session.view(actor).sequence,command);if(!result.accepted){toast("The court rejected that choice.");return;}advanceLocalViewer(actor);refresh(result.events);if(!resolveMaxwellPossession()){void save(false);scheduleBot();}
+}
+
+function resolveMaxwellPossession():boolean{
+  if(!session||opponent!=="bot"||requestedMode!=="joker-classic"||onlineRoom)return false;const color=viewer==="black"?"b":"w",result=session.submit("system",crypto.randomUUID(),session.view("public").sequence,{type:"classic-possession",color});if(!result.accepted)return false;const move=result.events.find((event):event is Extract<SemanticEvent,{type:"move"}>=>event.type==="move");if(move)log.push(`☾ ${move.from}–${move.to}`);refresh(result.events);void save(false);return true;
 }
 
 function scheduleBot(): void {
@@ -208,7 +212,7 @@ function crownCommand(command:GameCommand):void{if(!session)return;const result=
 
 function playCinematics(events:SemanticEvent[]):void{
   const supported=["card-reward","joker","card-choice","run-choice","upgrade","parallel","season","check","promotion","explosion","game-over","boss-decree","tactic","prestige"],queue=events.filter((event)=>supported.includes(event.type));if(!queue.length)return;const hold=elements.motion.value==="fast"?420:elements.motion.value==="low-vfx"?600:900;
-  queue.forEach((important,index)=>window.setTimeout(()=>{elements.cinematic.dataset.event=important.type;elements.cinematic.textContent=important.type==="game-over"?(important.result.toLowerCase().includes("checkmate")?"CHECKMATE":"COURT SEALED"):important.type==="boss-decree"||important.type==="tactic"?important.name:important.type==="run-choice"?contentName(important.id):important.type==="upgrade"?idleTreeName(important.tree):important.type==="parallel"?"PARALLEL COURT SEALED":important.type==="season"?idleMatchKind(important.match):important.type==="card-reward"||important.type==="card-choice"||important.type==="joker"?(JOKERS.find(({id})=>id===important.id)?.name??LUCK_CARDS.find(({id})=>id===important.id)?.name??"Reward"):important.type.toUpperCase();elements.cinematic.classList.add("show");window.setTimeout(()=>elements.cinematic.classList.remove("show"),hold*.72);},index*hold));
+  queue.forEach((important,index)=>window.setTimeout(()=>{elements.cinematic.dataset.event=important.type;elements.cinematic.textContent=important.type==="game-over"?(important.result.toLowerCase().includes("checkmate")?"CHECKMATE":"COURT SEALED"):important.type==="boss-decree"||important.type==="tactic"?important.name:important.type==="run-choice"?contentName(important.id):important.type==="upgrade"?idleTreeName(important.tree):important.type==="parallel"?"PARALLEL COURT SEALED":important.type==="season"?idleMatchKind(important.match):important.type==="joker"&&important.id==="maxwell-possession"?"POSSESSED":important.type==="card-reward"||important.type==="card-choice"||important.type==="joker"?(JOKERS.find(({id})=>id===important.id)?.name??LUCK_CARDS.find(({id})=>id===important.id)?.name??"Reward"):important.type.toUpperCase();elements.cinematic.classList.add("show");window.setTimeout(()=>elements.cinematic.classList.remove("show"),hold*.72);},index*hold));
 }
 function toast(message:string):void{elements.toast.textContent=message;elements.toast.classList.add("show");window.setTimeout(()=>elements.toast.classList.remove("show"),1800);}
 
