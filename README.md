@@ -1,120 +1,96 @@
-<h1 align="center">Chess Ultimate</h1>
+<h1 align="center">Chess Ultimate v2</h1>
 
-<p align="center"><strong>Four cinematic chess editions with reactive procedural soundtracks.</strong></p>
-<p align="center">Made by <strong>TheHollyCow</strong> and <strong>Masternazz</strong>.</p>
+<p align="center"><strong>Four gothic chess games. One deterministic engine. A complete 2.5D rebuild.</strong></p>
 
 <p align="center">
-  <a href="https://github.com/Flopper1-1/Chess-Ultimate/releases">
-    <img alt="Download latest release" src="https://img.shields.io/badge/Download-Latest%20Release-2ea44f?style=for-the-badge&logo=github">
+  <a href="https://github.com/Flopper1-1/Chess-Ultimate/releases/latest">
+    <img alt="Download Chess Ultimate" src="https://img.shields.io/badge/Download-Windows%20x64-d6a84f?style=for-the-badge&logo=windows">
+  </a>
+  <a href="v2/RELEASE-AUDIT.md">
+    <img alt="Release audit" src="https://img.shields.io/badge/Release-audited-42c6dd?style=for-the-badge">
   </a>
 </p>
 
 <p align="center">
-  <img src="assets/roadmap.svg" alt="Chess Ultimate roadmap — v1 foundation complete, Terraria Chess shipped in v1.5, graphics polish and Kerbal Space Program update ahead">
+  <img src="screenshots/v2-launcher.png" alt="Chess Ultimate v2 launcher with four finished editions">
 </p>
+
+## The rebuild
+
+Chess Ultimate v2 replaces the original presentation, audio, bots, save layer, and duplicated game logic with one secure Windows application. The current game lives in [`v2/`](v2/). The original root application remains in the repository as the behavioral and migration reference; its releases and source history have not been removed.
+
+### Chess Ultimate — Battle Edition
 
 <p align="center">
-  <img src="screenshots/launcher.png" alt="Chess Ultimate launcher showing all four editions">
+  <img src="screenshots/v2-battle.png" alt="Battle Edition in the Iron Cathedral">
 </p>
 
-## ⚔️ Four Editions
+Standard Chess plus Chess960, Three-Check, Atomic, King of the Hill, Fog of War, Antichess, Crazyhouse, Four-Player Teams and FFA, Bughouse, Chaturaji, Setup Chess, Petrified, Superchess, and the supported modifier combinations. Standard and Chess960 use the packaged Stockfish 18 process; other rules use deterministic search over the shared legal generator.
 
-### **Battle Edition**
+### Joker's Gambit Classic
 
-![Battle Edition gameplay](screenshots/battle.png)
+The original five-card movement economy rebuilt around a tactile occult-casino presentation. It preserves five Joker slots, Luck cards, capture rewards, rarity, active and passive powers, legacy card IDs, unlocks, and compatible saves.
 
-- Classic chess with per-piece weapon effects, screen shake, and cinematic move arcs.
-- Full annotation engine with brilliant moves, blunders, accuracy meters, and move badges.
-- Includes the main chess variant suite, from Atomic to Fog of War to 4-player boards.
+### Crown Run
 
-### **Joker's Gambit**
+A seeded chess roguelike spanning three Courts and nine encounters. Choose Iron, Ash, or Veils; collect 36 Tactics and 24 Relics; shop with Favor; defeat Kings with Royal Decrees; and unlock persistent Crown progression.
 
-![Joker's Gambit gameplay](screenshots/jokers_gambit.png)
+### Regicide Eternal — The Obsidian Court
 
-- Balatro-inspired piece cards gate movement and turn every move into a wager.
-- Jokers, luck cards, reward rolls, rarity tiers, and passive or active powers bend the rules.
-- Jazz-club presentation with card-table UI, suit bursts, and gambling-flavored momentum.
+Idle chess as a gothic dynasty. Play ten-match seasons, choose a doctrine, improve four upgrade trees, simulate legal Parallel Courts, earn capped offline Souls, choose seasonal Decrees, and Ascend after the Throne match.
 
-### **Wilderness**
+## Presentation and sound
 
-![Wilderness gameplay](screenshots/wilderness.png)
+- Code-authored 2.5D boards, recognizable classical silhouettes, piece-class weapons, particles, hit-stop, camera choreography, checks, promotions, explosions, and royal finishers.
+- Thirteen original 48 kHz stereo score files, including adaptive calm, active, and crisis mixes for each mode.
+- Sixty-three original DSP sound effects for movement, captures, UI, cards, rewards, special rules, and progression.
+- Full, Fast, Reduced VFX, and Reduced Motion presets that never change rules, clocks, RNG, saves, or results.
+- Keyboard and controller navigation, scalable UI, DOM status and move history, color-safe cues, and accessible motion controls.
 
-- Don't Starve-inspired sanity meters react to checks, captures, blunders, and brilliant moves.
-- The board darkens as sanity falls, with nightmare filters and survival pressure.
-- Eerie wilderness audio layers drones, crickets, heartbeat pulses, and sudden horror stingers.
+## Download
 
-### **Terraria Chess** *(new in v1.5)*
+Download the unsigned Windows x64 ZIP from [the latest GitHub release](https://github.com/Flopper1-1/Chess-Ultimate/releases/latest), extract it, and run `ChessUltimate.exe`.
 
-- Class system: K/R/N are Warriors, Q/B are Mages, P are Rangers — each with themed weapon overlays.
-- Capture pieces to earn XP. Level up your king from Spawn → Guide → Hardmode → Moon Lord.
-- XP thresholds: Pawn=10, Knight/Bishop=20, Rook=30, Queen=50. Levels at 50 / 100 / 150 XP.
-- Class combo detection: two consecutive captures with the same class triggers a combo burst.
-- 140 BPM D-major chiptune with square-wave arpeggios, NES-style bass, and boss drone at high tension.
-- Green/copper visual theme with king level-up banners and ore-pickup sound FX.
+Windows may display an unknown-publisher warning because this independent build is not Authenticode-signed. The release page publishes the SHA-256 checksum for verification.
 
-## ✨ Features
+## Build and test
 
-- **Procedural Web Audio music** — no audio files; every edition has its own synthesized score.
-- **Reactive tension system** — captures, checks, promotions, blunders, and game over events reshape BPM, filters, percussion, and counter-melodies in real time.
-- **Cinematic animations** — arcing piece movement, landing flashes, capture bursts, screen shake, and themed FX.
-- **11 chess variants** — Standard, Chess960, Three-Check, Atomic, King of the Hill, Fog of War, Antichess, Crazyhouse, Checkers vs Chess, Bughouse, and more.
-- **Annotation engine** — real-time `!!`, `!`, `?!`, `?`, and `??` labels with per-side accuracy tracking.
-- **4-player chess** — teams and free-for-all modes on a 14×14 board.
-- **Balatro card system** — piece hands, jokers, luck cards, reward chances, rarity rolls, and card-driven movement.
-- **Don't Starve sanity mechanic** — sanity bars, darkness states, Charlie pressure, and survival-flavored consequences.
-- **Terraria XP system** — class-based XP bars, king level progression, and combo chains.
-- **Discord Rich Presence** — optional activity status for launcher, edition, variant, mode, move count, and results.
+Requires Node.js 24 and Windows x64.
 
-## 🎵 Soundtracks
-
-| Edition | Style | Tempo | Harmony | Signature Texture |
-|---|---:|---:|---|---|
-| Battle | War march | 108 BPM | A minor modal | Distorted brass, double-kick drums, snare rolls |
-| Joker's Gambit | Jazz | 92 BPM | Cm7-Fm7-Bb7-Ebmaj7 | Swing groove, brushed percussion, sly counter-melody |
-| Wilderness | Eerie Phrygian drone | 60 BPM | A Phrygian | Cricket textures, heartbeat pulses, cave reverb |
-| Terraria Chess | NES chiptune | 140 BPM | D major | Square-wave arpeggios, bouncy sine bass, boss drone |
-
-## 🚀 Quick Start
-
-```bash
-git clone https://github.com/Flopper1-1/Chess-Ultimate.git
-cd Chess-Ultimate
-npm install
-npm start
-```
-
-## 📦 Build
-
-```bash
+```powershell
+cd v2
+npm ci
+npm run typecheck
+npm run test:v2
+npm run test:electron
 npm run build
 ```
 
-Output: `build-out/ChessUltimate-win32-x64/ChessUltimate.exe` (zipped to `dist-pkg/`).
+The packaged client is written to `v2/dist-pkg/ChessUltimate-v2.0.0-win64.zip`. Automated desktop tests run hidden, muted, and in isolated temporary profiles.
 
-## 🎮 Controls
+See [`BUILDING.md`](BUILDING.md) for the full workflow and [`v2/RELEASE-AUDIT.md`](v2/RELEASE-AUDIT.md) for current verification evidence.
 
-| Action | Input |
+## Architecture
+
+- Electron 43, Phaser 4, TypeScript 7, and esbuild.
+- One `GameSession.submit()` mutation seam across local play, bots, campaigns, saves, migration, replays, and private rooms.
+- Checksummed atomic saves with rolling backups and idempotent v1 migration.
+- Sandboxed renderer, context isolation, restrictive CSP, typed IPC, validated paths, and an `app://` origin.
+- Optional authoritative Node/WebSocket/SQLite private-room server. Public multiplayer deployment is currently deferred.
+
+## Repository map
+
+| Path | Purpose |
 |---|---|
-| Select a piece | Click a piece |
-| Move | Click a legal destination |
-| Drag move | Drag a piece to a square |
-| Promote | Choose from the promotion picker |
-| Planning arrow | Right-click drag or Shift-drag |
-| Highlight square | Right-click or Shift-click |
-| Select a card | Joker's Gambit: click a matching piece card |
-| Music | Press the Music button |
-| Menu | Press Esc or use the Menu button |
-| Back to launcher | Menu → Back to Menu |
+| [`v2/`](v2/) | Current supported game, tests, assets, server, and release audit |
+| [`docs/legacy-v1/`](docs/legacy-v1/) | Preserved v1 README and historical build instructions |
+| Root v1 source files | Frozen behavioral/migration reference and legacy experiments |
+| [`screenshots/`](screenshots/) | Current v2 previews plus preserved historical screenshots |
 
-## 🧩 Tech Notes
+## Legacy experiments
 
-- Electron desktop app with isolated preload APIs.
-- Web Audio API synthesis for all music and SFX — zero bundled audio files.
-- Local achievements stored per edition in `localStorage`.
-- Discord Rich Presence is optional. Set `CHESS_ULTIMATE_DISCORD_CLIENT_ID` or place `discord-client-id.txt` next to the exe/repo with a Discord Application Client ID.
-- To diagnose Discord status locally, run `npm run test:discord`; app logs are written to Discord's `discord-presence.log` under Electron `userData`.
-- No server required for normal play.
+Wilderness Chess, Terraria Chess, and Kerbal Space Chess remain launchable under **Legacy Experiments** and are permanently labeled unfinished, broken, and unsupported. Their old saves and pages remain unchanged.
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+Project code is MIT licensed. Third-party licenses and audiovisual provenance are stored beside their corresponding v2 assets and packaged components.

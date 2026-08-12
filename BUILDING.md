@@ -1,68 +1,59 @@
-# Building & Releasing Chess Ultimate
+# Building Chess Ultimate v2
 
-## 1. Build the exe
+The supported application lives in `v2`. The root JavaScript/HTML application is the preserved v1 reference.
 
-```bash
-npm install
+## Prerequisites
+
+- Windows x64
+- Node.js 24
+- PowerShell
+
+## Verify the source build
+
+```powershell
+cd v2
+npm ci
+npm run typecheck
+npm run test:v2
+npm run test:server
+npm run test:electron
+npm audit
+```
+
+Electron tests open off-screen, stay muted, and use per-process temporary player profiles.
+
+## Build the Windows archive
+
+```powershell
+cd v2
 npm run build
 ```
 
-Output: `build-out/ChessUltimate-win32-x64/ChessUltimate.exe`
+Outputs:
 
-The build script runs automatically and strips non-English locales + the Chromium license file (~68MB saved).
+- Unpacked application: `C:\Temp\ChessUltimateV2Build\ChessUltimate-win32-x64`
+- Local archive: `v2/dist-pkg/ChessUltimate-v2.0.0-win64.zip`
 
----
+Verify the release archive:
 
-## 2. Release to GitHub
-
-### Option A — GitHub CLI (recommended, one command)
-
-**First time only:** install the GitHub CLI from https://cli.github.com, then run:
-```bash
-gh auth login
-```
-Follow the prompts — choose HTTPS and authenticate via browser.
-
-**Every release:**
-
-**Step 1 — Zip the build** (PowerShell):
 ```powershell
-Compress-Archive -Path build-out\ChessUltimate-win32-x64\* -DestinationPath ChessUltimate-v1.0.0-win64.zip
+cd v2
+$env:CHESS_PACKAGED_EXE='C:\Temp\ChessUltimateV2Build\ChessUltimate-win32-x64\ChessUltimate.exe'
+npm run test:packaged
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/verify-release.ps1
 ```
-Replace `v1.0.0` with the actual version number.
 
-**Step 2 — Create the release and upload:**
+The current release is intentionally unsigned. Windows may show an unknown-publisher warning.
+
+## Private-room server
+
 ```powershell
-gh release create v1.0.0 ChessUltimate-v1.0.0-win64.zip --repo Flopper1-1/Chess-Ultimate --title "Chess Ultimate v1.0.0" --notes "What changed in this version"
+cd v2
+npm run package:server
 ```
 
-**Step 3 — Delete the local zip** (it's gitignored but no need to keep it):
-```powershell
-del ChessUltimate-v1.0.0-win64.zip
-```
+This creates `v2/dist-pkg/ChessUltimate-v2.0.0-server.zip`. Deployment is currently deferred. See [`v2/SERVER-README.md`](v2/SERVER-README.md) and [`v2/deploy/`](v2/deploy/) for the prepared self-hosting files.
 
----
+## Legacy v1
 
-### Option B — GitHub website (no CLI needed)
-
-1. Go to https://github.com/Flopper1-1/Chess-Ultimate
-2. Click **Releases** on the right sidebar
-3. Click **Draft a new release**
-4. Click **Choose a tag** → type `v1.0.0` → click **Create new tag**
-5. Fill in the title and release notes
-6. Click **Attach binaries** and upload the zip from `build-out\ChessUltimate-win32-x64\`
-7. Click **Publish release**
-
----
-
-## What's gitignored
-
-| Path | Reason |
-|------|--------|
-| `node_modules/` | Reinstall with `npm install` |
-| `build-out/` | Regenerate with `npm run build` |
-| `*.zip` | Upload to Releases, don't commit |
-| `*.mp3`, `*.wav`, `*.ogg` | No audio files — all sound is synthesized |
-| `.vscode/` | Editor config |
-| `AGENTS.md` | Local AI context file |
-| `build-strip.js` | Dev build tool, auto-runs during `npm run build` |
+Historical v1 instructions are preserved in [`docs/legacy-v1/BUILDING.md`](docs/legacy-v1/BUILDING.md). Existing v1 tags and GitHub releases remain intact.
