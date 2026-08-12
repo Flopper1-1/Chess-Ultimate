@@ -116,8 +116,16 @@
       "sha256": "d904f00dfc71ad69e305a1178c583e74968786f0384ba52f4d1115dc725be6b9"
     },
     {
+      "path": "audio/sfx/ascension.wav",
+      "status": "production-approved",
+      "source": "Chess Ultimate v2",
+      "generationMethod": "project-authored deterministic 48 kHz DSP rendered by scripts/render-sfx.mjs; one transient/body/signature family per cue with no generated audio or sampled orchestral stack",
+      "license": "project-authored original DSP",
+      "sha256": "8464f12f1b1e782861387e28161cd21f0240ce39fb8dfd9425eb9047d2da866e"
+    },
+    {
       "path": "audio/sfx/capture-bishop-1.wav",
-      "status": "production-candidate",
+      "status": "production-approved",
       "source": "Chess Ultimate v2",
       "generationMethod": "project-authored deterministic 48 kHz DSP rendered by scripts/render-sfx.mjs; one transient/body/signature family per cue with no generated audio or sampled orchestral stack",
       "license": "project-authored original DSP",
@@ -125,7 +133,7 @@
     },
     {
       "path": "audio/sfx/capture-bishop-2.wav",
-      "status": "production-candidate",
+      "status": "production-approved",
       "source": "Chess Ultimate v2",
       "generationMethod": "project-authored deterministic 48 kHz DSP rendered by scripts/render-sfx.mjs; one transient/body/signature family per cue with no generated audio or sampled orchestral stack",
       "license": "project-authored original DSP",
@@ -133,7 +141,7 @@
     },
     {
       "path": "audio/sfx/capture-bishop-3.wav",
-      "status": "production-candidate",
+      "status": "production-approved",
       "source": "Chess Ultimate v2",
       "generationMethod": "project-authored deterministic 48 kHz DSP rendered by scripts/render-sfx.mjs; one transient/body/signature family per cue with no generated audio or sampled orchestral stack",
       "license": "project-authored original DSP",
@@ -141,7 +149,7 @@
     },
     {
       "path": "audio/sfx/capture-bishop-4.wav",
-      "status": "production-candidate",
+      "status": "production-approved",
       "source": "Chess Ultimate v2",
       "generationMethod": "project-authored deterministic 48 kHz DSP rendered by scripts/render-sfx.mjs; one transient/body/signature family per cue with no generated audio or sampled orchestral stack",
       "license": "project-authored original DSP",
@@ -149,7 +157,7 @@
     },
     {
       "path": "audio/sfx/capture-king-1.wav",
-      "status": "production-candidate",
+      "status": "production-approved",
       "source": "Chess Ultimate v2",
       "generationMethod": "project-authored deterministic 48 kHz DSP rendered by scripts/render-sfx.mjs; one transient/body/signature family per cue with no generated audio or sampled orchestral stack",
       "license": "project-authored original DSP",
@@ -157,7 +165,7 @@
     },
     {
       "path": "audio/sfx/capture-king-2.wav",
-      "status": "production-candidate",
+      "status": "production-approved",
       "source": "Chess Ultimate v2",
       "generationMethod": "project-authored deterministic 48 kHz DSP rendered by scripts/render-sfx.mjs; one transient/body/signature family per cue with no generated audio or sampled orchestral stack",
       "license": "project-authored original DSP",
@@ -165,7 +173,7 @@
     },
     {
       "path": "audio/sfx/capture-king-3.wav",
-      "status": "production-candidate",
+      "status": "production-approved",
       "source": "Chess Ultimate v2",
       "generationMethod": "project-authored deterministic 48 kHz DSP rendered by scripts/render-sfx.mjs; one transient/body/signature family per cue with no generated audio or sampled orchestral stack",
       "license": "project-authored original DSP",
@@ -173,7 +181,7 @@
     },
     {
       "path": "audio/sfx/capture-king-4.wav",
-      "status": "production-candidate",
+      "status": "production-approved",
       "source": "Chess Ultimate v2",
       "generationMethod": "project-authored deterministic 48 kHz DSP rendered by scripts/render-sfx.mjs; one transient/body/signature family per cue with no generated audio or sampled orchestral stack",
       "license": "project-authored original DSP",
@@ -181,7 +189,7 @@
     },
     {
       "path": "audio/sfx/capture-knight-1.wav",
-      "status": "production-candidate",
+      "status": "production-approved",
       "source": "Chess Ultimate v2",
       "generationMethod": "project-authored deterministic 48 kHz DSP rendered by scripts/render-sfx.mjs; one transient/body/signature family per cue with no generated audio or sampled orchestral stack",
       "license": "project-authored original DSP",
@@ -189,7 +197,7 @@
     },
     {
       "path": "audio/sfx/capture-knight-2.wav",
-      "status": "production-candidate",
+      "status": "production-approved",
       "source": "Chess Ultimate v2",
       "generationMethod": "project-authored deterministic 48 kHz DSP rendered by scripts/render-sfx.mjs; one transient/body/signature family per cue with no generated audio or sampled orchestral stack",
       "license": "project-authored original DSP",
@@ -197,7 +205,7 @@
     },
     {
       "path": "audio/sfx/capture-knight-3.wav",
-      "status": "production-candidate",
+      "status": "production-approved",
       "source": "Chess Ultimate v2",
       "generationMethod": "project-authored deterministic 48 kHz DSP rendered by scripts/render-sfx.mjs; one transient/body/signature family per cue with no generated audio or sampled orchestral stack",
       "license": "project-authored original DSP",
@@ -205,7 +213,7 @@
     },
     {
       "path": "audio/sfx/capture-knight-4.wav",
-      "status": "production-candidate",
+      "status": "production-approved",
       "source": "Chess Ultimate v2",
       "generationMethod": "project-authored deterministic 48 kHz DSP rendered by scripts/render-sfx.mjs; one transient/body/signature family per cue with no generated audio or sampled orchestral stack",
       "license": "project-authored original DSP",
@@ -213,7 +221,7 @@
     },
     {
       "path": "audio/sfx/capture-pawn-1.wav",
-      "status": "production-candidate",
+      "status": "production-approved",
       "source": "Chess Ultimate v2",
       "generationMethod": "project-authored deterministic 48 kHz DSP rendered by scripts/render-sfx.mjs; one transient/body/signature family per cue with no generated audio or sampled orchestral stack",
       "license": "project-authored original DSP",
@@ -221,7 +229,7 @@
     },
     {
       "path": "audio/sfx/capture-pawn-2.wav",
-      "status": "production-candidate",
+      "status": "production-approved",
       "source": "Chess Ultimate v2",
       "generationMethod": "project-authored deterministic 48 kHz DSP rendered by scripts/render-sfx.mjs; one transient/body/signature family per cue with no generated audio or sampled orchestral stack",
       "license": "project-authored original DSP",
@@ -229,7 +237,7 @@
     },
     {
       "path": "audio/sfx/capture-pawn-3.wav",
-      "status": "production-candidate",
+      "status": "production-approved",
       "source": "Chess Ultimate v2",
       "generationMethod": "project-authored deterministic 48 kHz DSP rendered by scripts/render-sfx.mjs; one transient/body/signature family per cue with no generated audio or sampled orchestral stack",
       "license": "project-authored original DSP",
@@ -237,7 +245,7 @@
     },
     {
       "path": "audio/sfx/capture-pawn-4.wav",
-      "status": "production-candidate",
+      "status": "production-approved",
       "source": "Chess Ultimate v2",
       "generationMethod": "project-authored deterministic 48 kHz DSP rendered by scripts/render-sfx.mjs; one transient/body/signature family per cue with no generated audio or sampled orchestral stack",
       "license": "project-authored original DSP",
@@ -245,7 +253,7 @@
     },
     {
       "path": "audio/sfx/capture-queen-1.wav",
-      "status": "production-candidate",
+      "status": "production-approved",
       "source": "Chess Ultimate v2",
       "generationMethod": "project-authored deterministic 48 kHz DSP rendered by scripts/render-sfx.mjs; one transient/body/signature family per cue with no generated audio or sampled orchestral stack",
       "license": "project-authored original DSP",
@@ -253,7 +261,7 @@
     },
     {
       "path": "audio/sfx/capture-queen-2.wav",
-      "status": "production-candidate",
+      "status": "production-approved",
       "source": "Chess Ultimate v2",
       "generationMethod": "project-authored deterministic 48 kHz DSP rendered by scripts/render-sfx.mjs; one transient/body/signature family per cue with no generated audio or sampled orchestral stack",
       "license": "project-authored original DSP",
@@ -261,7 +269,7 @@
     },
     {
       "path": "audio/sfx/capture-queen-3.wav",
-      "status": "production-candidate",
+      "status": "production-approved",
       "source": "Chess Ultimate v2",
       "generationMethod": "project-authored deterministic 48 kHz DSP rendered by scripts/render-sfx.mjs; one transient/body/signature family per cue with no generated audio or sampled orchestral stack",
       "license": "project-authored original DSP",
@@ -269,7 +277,7 @@
     },
     {
       "path": "audio/sfx/capture-queen-4.wav",
-      "status": "production-candidate",
+      "status": "production-approved",
       "source": "Chess Ultimate v2",
       "generationMethod": "project-authored deterministic 48 kHz DSP rendered by scripts/render-sfx.mjs; one transient/body/signature family per cue with no generated audio or sampled orchestral stack",
       "license": "project-authored original DSP",
@@ -277,7 +285,7 @@
     },
     {
       "path": "audio/sfx/capture-rook-1.wav",
-      "status": "production-candidate",
+      "status": "production-approved",
       "source": "Chess Ultimate v2",
       "generationMethod": "project-authored deterministic 48 kHz DSP rendered by scripts/render-sfx.mjs; one transient/body/signature family per cue with no generated audio or sampled orchestral stack",
       "license": "project-authored original DSP",
@@ -285,7 +293,7 @@
     },
     {
       "path": "audio/sfx/capture-rook-2.wav",
-      "status": "production-candidate",
+      "status": "production-approved",
       "source": "Chess Ultimate v2",
       "generationMethod": "project-authored deterministic 48 kHz DSP rendered by scripts/render-sfx.mjs; one transient/body/signature family per cue with no generated audio or sampled orchestral stack",
       "license": "project-authored original DSP",
@@ -293,7 +301,7 @@
     },
     {
       "path": "audio/sfx/capture-rook-3.wav",
-      "status": "production-candidate",
+      "status": "production-approved",
       "source": "Chess Ultimate v2",
       "generationMethod": "project-authored deterministic 48 kHz DSP rendered by scripts/render-sfx.mjs; one transient/body/signature family per cue with no generated audio or sampled orchestral stack",
       "license": "project-authored original DSP",
@@ -301,7 +309,7 @@
     },
     {
       "path": "audio/sfx/capture-rook-4.wav",
-      "status": "production-candidate",
+      "status": "production-approved",
       "source": "Chess Ultimate v2",
       "generationMethod": "project-authored deterministic 48 kHz DSP rendered by scripts/render-sfx.mjs; one transient/body/signature family per cue with no generated audio or sampled orchestral stack",
       "license": "project-authored original DSP",
@@ -309,15 +317,23 @@
     },
     {
       "path": "audio/sfx/card.wav",
-      "status": "production-candidate",
+      "status": "production-approved",
       "source": "Chess Ultimate v2",
       "generationMethod": "project-authored deterministic 48 kHz DSP rendered by scripts/render-sfx.mjs; one transient/body/signature family per cue with no generated audio or sampled orchestral stack",
       "license": "project-authored original DSP",
       "sha256": "e4a78d50c0bdad74083165733c985c67296b8ed7978e06546d854f980810bfb1"
     },
     {
+      "path": "audio/sfx/castle.wav",
+      "status": "production-approved",
+      "source": "Chess Ultimate v2",
+      "generationMethod": "project-authored deterministic 48 kHz DSP rendered by scripts/render-sfx.mjs; one transient/body/signature family per cue with no generated audio or sampled orchestral stack",
+      "license": "project-authored original DSP",
+      "sha256": "f3e951bea9fbd120b545c59086fa259bee3bcc90d5c1c5c1c92eb05b5a0f5e79"
+    },
+    {
       "path": "audio/sfx/check.wav",
-      "status": "production-candidate",
+      "status": "production-approved",
       "source": "Chess Ultimate v2",
       "generationMethod": "project-authored deterministic 48 kHz DSP rendered by scripts/render-sfx.mjs; one transient/body/signature family per cue with no generated audio or sampled orchestral stack",
       "license": "project-authored original DSP",
@@ -325,15 +341,39 @@
     },
     {
       "path": "audio/sfx/checkmate.wav",
-      "status": "production-candidate",
+      "status": "production-approved",
       "source": "Chess Ultimate v2",
       "generationMethod": "project-authored deterministic 48 kHz DSP rendered by scripts/render-sfx.mjs; one transient/body/signature family per cue with no generated audio or sampled orchestral stack",
       "license": "project-authored original DSP",
       "sha256": "1feb9f9e789eeb730342a83947e736ba4b6d6b0646bfa583f5d0750e091e1827"
     },
     {
+      "path": "audio/sfx/decree.wav",
+      "status": "production-approved",
+      "source": "Chess Ultimate v2",
+      "generationMethod": "project-authored deterministic 48 kHz DSP rendered by scripts/render-sfx.mjs; one transient/body/signature family per cue with no generated audio or sampled orchestral stack",
+      "license": "project-authored original DSP",
+      "sha256": "318fe754606e8c87b04a8fc8491835f96a28602dad822733ff98c00904ecdb55"
+    },
+    {
+      "path": "audio/sfx/drop.wav",
+      "status": "production-approved",
+      "source": "Chess Ultimate v2",
+      "generationMethod": "project-authored deterministic 48 kHz DSP rendered by scripts/render-sfx.mjs; one transient/body/signature family per cue with no generated audio or sampled orchestral stack",
+      "license": "project-authored original DSP",
+      "sha256": "20238c00a51d58b9dab0bf8c209425a31175260a505e8669dc3e48a655b76579"
+    },
+    {
+      "path": "audio/sfx/elimination.wav",
+      "status": "production-approved",
+      "source": "Chess Ultimate v2",
+      "generationMethod": "project-authored deterministic 48 kHz DSP rendered by scripts/render-sfx.mjs; one transient/body/signature family per cue with no generated audio or sampled orchestral stack",
+      "license": "project-authored original DSP",
+      "sha256": "393e913a6440e06ce7a77a15c054613bc860b495f2c581e12bad59828a7cf3dd"
+    },
+    {
       "path": "audio/sfx/explosion.wav",
-      "status": "production-candidate",
+      "status": "production-approved",
       "source": "Chess Ultimate v2",
       "generationMethod": "project-authored deterministic 48 kHz DSP rendered by scripts/render-sfx.mjs; one transient/body/signature family per cue with no generated audio or sampled orchestral stack",
       "license": "project-authored original DSP",
@@ -341,7 +381,7 @@
     },
     {
       "path": "audio/sfx/move-bishop-1.wav",
-      "status": "production-candidate",
+      "status": "production-approved",
       "source": "Chess Ultimate v2",
       "generationMethod": "project-authored deterministic 48 kHz DSP rendered by scripts/render-sfx.mjs; one transient/body/signature family per cue with no generated audio or sampled orchestral stack",
       "license": "project-authored original DSP",
@@ -349,7 +389,7 @@
     },
     {
       "path": "audio/sfx/move-bishop-2.wav",
-      "status": "production-candidate",
+      "status": "production-approved",
       "source": "Chess Ultimate v2",
       "generationMethod": "project-authored deterministic 48 kHz DSP rendered by scripts/render-sfx.mjs; one transient/body/signature family per cue with no generated audio or sampled orchestral stack",
       "license": "project-authored original DSP",
@@ -357,7 +397,7 @@
     },
     {
       "path": "audio/sfx/move-king-1.wav",
-      "status": "production-candidate",
+      "status": "production-approved",
       "source": "Chess Ultimate v2",
       "generationMethod": "project-authored deterministic 48 kHz DSP rendered by scripts/render-sfx.mjs; one transient/body/signature family per cue with no generated audio or sampled orchestral stack",
       "license": "project-authored original DSP",
@@ -365,7 +405,7 @@
     },
     {
       "path": "audio/sfx/move-king-2.wav",
-      "status": "production-candidate",
+      "status": "production-approved",
       "source": "Chess Ultimate v2",
       "generationMethod": "project-authored deterministic 48 kHz DSP rendered by scripts/render-sfx.mjs; one transient/body/signature family per cue with no generated audio or sampled orchestral stack",
       "license": "project-authored original DSP",
@@ -373,7 +413,7 @@
     },
     {
       "path": "audio/sfx/move-knight-1.wav",
-      "status": "production-candidate",
+      "status": "production-approved",
       "source": "Chess Ultimate v2",
       "generationMethod": "project-authored deterministic 48 kHz DSP rendered by scripts/render-sfx.mjs; one transient/body/signature family per cue with no generated audio or sampled orchestral stack",
       "license": "project-authored original DSP",
@@ -381,7 +421,7 @@
     },
     {
       "path": "audio/sfx/move-knight-2.wav",
-      "status": "production-candidate",
+      "status": "production-approved",
       "source": "Chess Ultimate v2",
       "generationMethod": "project-authored deterministic 48 kHz DSP rendered by scripts/render-sfx.mjs; one transient/body/signature family per cue with no generated audio or sampled orchestral stack",
       "license": "project-authored original DSP",
@@ -389,7 +429,7 @@
     },
     {
       "path": "audio/sfx/move-pawn-1.wav",
-      "status": "production-candidate",
+      "status": "production-approved",
       "source": "Chess Ultimate v2",
       "generationMethod": "project-authored deterministic 48 kHz DSP rendered by scripts/render-sfx.mjs; one transient/body/signature family per cue with no generated audio or sampled orchestral stack",
       "license": "project-authored original DSP",
@@ -397,7 +437,7 @@
     },
     {
       "path": "audio/sfx/move-pawn-2.wav",
-      "status": "production-candidate",
+      "status": "production-approved",
       "source": "Chess Ultimate v2",
       "generationMethod": "project-authored deterministic 48 kHz DSP rendered by scripts/render-sfx.mjs; one transient/body/signature family per cue with no generated audio or sampled orchestral stack",
       "license": "project-authored original DSP",
@@ -405,7 +445,7 @@
     },
     {
       "path": "audio/sfx/move-queen-1.wav",
-      "status": "production-candidate",
+      "status": "production-approved",
       "source": "Chess Ultimate v2",
       "generationMethod": "project-authored deterministic 48 kHz DSP rendered by scripts/render-sfx.mjs; one transient/body/signature family per cue with no generated audio or sampled orchestral stack",
       "license": "project-authored original DSP",
@@ -413,7 +453,7 @@
     },
     {
       "path": "audio/sfx/move-queen-2.wav",
-      "status": "production-candidate",
+      "status": "production-approved",
       "source": "Chess Ultimate v2",
       "generationMethod": "project-authored deterministic 48 kHz DSP rendered by scripts/render-sfx.mjs; one transient/body/signature family per cue with no generated audio or sampled orchestral stack",
       "license": "project-authored original DSP",
@@ -421,7 +461,7 @@
     },
     {
       "path": "audio/sfx/move-rook-1.wav",
-      "status": "production-candidate",
+      "status": "production-approved",
       "source": "Chess Ultimate v2",
       "generationMethod": "project-authored deterministic 48 kHz DSP rendered by scripts/render-sfx.mjs; one transient/body/signature family per cue with no generated audio or sampled orchestral stack",
       "license": "project-authored original DSP",
@@ -429,23 +469,39 @@
     },
     {
       "path": "audio/sfx/move-rook-2.wav",
-      "status": "production-candidate",
+      "status": "production-approved",
       "source": "Chess Ultimate v2",
       "generationMethod": "project-authored deterministic 48 kHz DSP rendered by scripts/render-sfx.mjs; one transient/body/signature family per cue with no generated audio or sampled orchestral stack",
       "license": "project-authored original DSP",
       "sha256": "45a71e729ff64bf18ec2eb009935b265eb860af65d3ea16fcf48db253c01d62b"
     },
     {
+      "path": "audio/sfx/parallel.wav",
+      "status": "production-approved",
+      "source": "Chess Ultimate v2",
+      "generationMethod": "project-authored deterministic 48 kHz DSP rendered by scripts/render-sfx.mjs; one transient/body/signature family per cue with no generated audio or sampled orchestral stack",
+      "license": "project-authored original DSP",
+      "sha256": "7f26fc8490edaa1a004b1f93dc10d9cc40eefbf8c1be47ab8b22851b78729877"
+    },
+    {
       "path": "audio/sfx/promotion.wav",
-      "status": "production-candidate",
+      "status": "production-approved",
       "source": "Chess Ultimate v2",
       "generationMethod": "project-authored deterministic 48 kHz DSP rendered by scripts/render-sfx.mjs; one transient/body/signature family per cue with no generated audio or sampled orchestral stack",
       "license": "project-authored original DSP",
       "sha256": "5be6b0af9dfc05b872672dccbd6178ec6b9af98105a46de92966cb648a6f8596"
     },
     {
+      "path": "audio/sfx/reward.wav",
+      "status": "production-approved",
+      "source": "Chess Ultimate v2",
+      "generationMethod": "project-authored deterministic 48 kHz DSP rendered by scripts/render-sfx.mjs; one transient/body/signature family per cue with no generated audio or sampled orchestral stack",
+      "license": "project-authored original DSP",
+      "sha256": "c7175f370a52f82a629698bf2614f38984c05d944b9b0543a046120fa56b88cf"
+    },
+    {
       "path": "audio/sfx/royal.wav",
-      "status": "production-candidate",
+      "status": "production-approved",
       "source": "Chess Ultimate v2",
       "generationMethod": "project-authored deterministic 48 kHz DSP rendered by scripts/render-sfx.mjs; one transient/body/signature family per cue with no generated audio or sampled orchestral stack",
       "license": "project-authored original DSP",
@@ -453,15 +509,23 @@
     },
     {
       "path": "audio/sfx/ui.wav",
-      "status": "production-candidate",
+      "status": "production-approved",
       "source": "Chess Ultimate v2",
       "generationMethod": "project-authored deterministic 48 kHz DSP rendered by scripts/render-sfx.mjs; one transient/body/signature family per cue with no generated audio or sampled orchestral stack",
       "license": "project-authored original DSP",
       "sha256": "8938b9dd4774c48bf2825002692b5a5530bdaa6fabde1860ea05cb753848c7d0"
     },
     {
+      "path": "audio/sfx/upgrade.wav",
+      "status": "production-approved",
+      "source": "Chess Ultimate v2",
+      "generationMethod": "project-authored deterministic 48 kHz DSP rendered by scripts/render-sfx.mjs; one transient/body/signature family per cue with no generated audio or sampled orchestral stack",
+      "license": "project-authored original DSP",
+      "sha256": "4a7ed9d8e33b8afef6e37e8db214d1ecc86733bac3319bb758836db47718b426"
+    },
+    {
       "path": "audio/sfx/victim-bishop-1.wav",
-      "status": "production-candidate",
+      "status": "production-approved",
       "source": "Chess Ultimate v2",
       "generationMethod": "project-authored deterministic 48 kHz DSP rendered by scripts/render-sfx.mjs; one transient/body/signature family per cue with no generated audio or sampled orchestral stack",
       "license": "project-authored original DSP",
@@ -469,7 +533,7 @@
     },
     {
       "path": "audio/sfx/victim-bishop-2.wav",
-      "status": "production-candidate",
+      "status": "production-approved",
       "source": "Chess Ultimate v2",
       "generationMethod": "project-authored deterministic 48 kHz DSP rendered by scripts/render-sfx.mjs; one transient/body/signature family per cue with no generated audio or sampled orchestral stack",
       "license": "project-authored original DSP",
@@ -477,7 +541,7 @@
     },
     {
       "path": "audio/sfx/victim-king-1.wav",
-      "status": "production-candidate",
+      "status": "production-approved",
       "source": "Chess Ultimate v2",
       "generationMethod": "project-authored deterministic 48 kHz DSP rendered by scripts/render-sfx.mjs; one transient/body/signature family per cue with no generated audio or sampled orchestral stack",
       "license": "project-authored original DSP",
@@ -485,7 +549,7 @@
     },
     {
       "path": "audio/sfx/victim-king-2.wav",
-      "status": "production-candidate",
+      "status": "production-approved",
       "source": "Chess Ultimate v2",
       "generationMethod": "project-authored deterministic 48 kHz DSP rendered by scripts/render-sfx.mjs; one transient/body/signature family per cue with no generated audio or sampled orchestral stack",
       "license": "project-authored original DSP",
@@ -493,7 +557,7 @@
     },
     {
       "path": "audio/sfx/victim-knight-1.wav",
-      "status": "production-candidate",
+      "status": "production-approved",
       "source": "Chess Ultimate v2",
       "generationMethod": "project-authored deterministic 48 kHz DSP rendered by scripts/render-sfx.mjs; one transient/body/signature family per cue with no generated audio or sampled orchestral stack",
       "license": "project-authored original DSP",
@@ -501,7 +565,7 @@
     },
     {
       "path": "audio/sfx/victim-knight-2.wav",
-      "status": "production-candidate",
+      "status": "production-approved",
       "source": "Chess Ultimate v2",
       "generationMethod": "project-authored deterministic 48 kHz DSP rendered by scripts/render-sfx.mjs; one transient/body/signature family per cue with no generated audio or sampled orchestral stack",
       "license": "project-authored original DSP",
@@ -509,7 +573,7 @@
     },
     {
       "path": "audio/sfx/victim-pawn-1.wav",
-      "status": "production-candidate",
+      "status": "production-approved",
       "source": "Chess Ultimate v2",
       "generationMethod": "project-authored deterministic 48 kHz DSP rendered by scripts/render-sfx.mjs; one transient/body/signature family per cue with no generated audio or sampled orchestral stack",
       "license": "project-authored original DSP",
@@ -517,7 +581,7 @@
     },
     {
       "path": "audio/sfx/victim-pawn-2.wav",
-      "status": "production-candidate",
+      "status": "production-approved",
       "source": "Chess Ultimate v2",
       "generationMethod": "project-authored deterministic 48 kHz DSP rendered by scripts/render-sfx.mjs; one transient/body/signature family per cue with no generated audio or sampled orchestral stack",
       "license": "project-authored original DSP",
@@ -525,7 +589,7 @@
     },
     {
       "path": "audio/sfx/victim-queen-1.wav",
-      "status": "production-candidate",
+      "status": "production-approved",
       "source": "Chess Ultimate v2",
       "generationMethod": "project-authored deterministic 48 kHz DSP rendered by scripts/render-sfx.mjs; one transient/body/signature family per cue with no generated audio or sampled orchestral stack",
       "license": "project-authored original DSP",
@@ -533,7 +597,7 @@
     },
     {
       "path": "audio/sfx/victim-queen-2.wav",
-      "status": "production-candidate",
+      "status": "production-approved",
       "source": "Chess Ultimate v2",
       "generationMethod": "project-authored deterministic 48 kHz DSP rendered by scripts/render-sfx.mjs; one transient/body/signature family per cue with no generated audio or sampled orchestral stack",
       "license": "project-authored original DSP",
@@ -541,7 +605,7 @@
     },
     {
       "path": "audio/sfx/victim-rook-1.wav",
-      "status": "production-candidate",
+      "status": "production-approved",
       "source": "Chess Ultimate v2",
       "generationMethod": "project-authored deterministic 48 kHz DSP rendered by scripts/render-sfx.mjs; one transient/body/signature family per cue with no generated audio or sampled orchestral stack",
       "license": "project-authored original DSP",
@@ -549,7 +613,7 @@
     },
     {
       "path": "audio/sfx/victim-rook-2.wav",
-      "status": "production-candidate",
+      "status": "production-approved",
       "source": "Chess Ultimate v2",
       "generationMethod": "project-authored deterministic 48 kHz DSP rendered by scripts/render-sfx.mjs; one transient/body/signature family per cue with no generated audio or sampled orchestral stack",
       "license": "project-authored original DSP",

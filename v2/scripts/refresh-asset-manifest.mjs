@@ -31,7 +31,7 @@ for (const absolute of (await filesUnder(audioRoot)).sort()) {
   const isSoundLibraryNotice = relative === "audio/music/menu/MS-Basic-LICENSE.md";
   assets.push({
     path: relative,
-    status: isApprovedLauncher || isApprovedBattle || isApprovedClassic || isApprovedCrown || isApprovedIdle || isSoundLibraryNotice ? "production-approved" : isSfx ? "production-candidate" : "production",
+    status: isApprovedLauncher || isApprovedBattle || isApprovedClassic || isApprovedCrown || isApprovedIdle || isSoundLibraryNotice || isSfx ? "production-approved" : "production",
     source: isSoundLibraryNotice ? "MuseScore Studio 4.7.4 distribution" : "Chess Ultimate v2",
     generationMethod: isApprovedLauncher
       ? "original hand-authored MIDI rendered with MS Basic.sf3; three-pass circular render; 100 ms boundary microfade; FFmpeg libvorbis q7 encode"

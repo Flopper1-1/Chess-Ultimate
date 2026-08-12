@@ -76,6 +76,18 @@ test("Battle surrender is confirmed and sealed by the real client",{timeout:30_0
   finally{await application.close();}
 });
 
+test("launcher and game remain usable at every target viewport",{timeout:35_000},async()=>{
+  const environment=Object.fromEntries(Object.entries(process.env).filter(([name])=>name!=="ELECTRON_RUN_AS_NODE")),application=await electron.launch({args:[root],env:environment});
+  try{const page=await application.firstWindow();for(const viewport of [{width:1280,height:720},{width:1920,height:1080},{width:2560,height:1440}]){await page.setViewportSize(viewport);await page.waitForTimeout(50);const metrics=await page.evaluate(()=>({scrollWidth:document.documentElement.scrollWidth,clientWidth:document.documentElement.clientWidth,visible:[...document.querySelectorAll(".edition-card")].every(node=>node.clientWidth>0)}));assert.ok(metrics.scrollWidth<=metrics.clientWidth+1,`${viewport.width} launcher overflow`);assert.equal(metrics.visible,true);}await page.locator('[data-id="battle"] button').first().click();await page.locator("#opponentSelect").selectOption("local");await page.locator("#startButton").click();await page.waitForSelector('#game:not(.hidden) canvas[data-ready="true"]');for(const viewport of [{width:1280,height:720},{width:1920,height:1080},{width:2560,height:1440}]){await page.setViewportSize(viewport);const box=await page.locator("canvas").boundingBox();assert.ok(box&&box.width>300&&box.height>300,`${viewport.width} board unreadable`);}}
+  finally{await application.close();}
+});
+
+test("Battle castling receives a dedicated board signature",{timeout:30_000},async()=>{
+  const {openSession}=await loadCore(),fixture=openSession({mode:"battle",variant:"standard",seed:1,initialFen:"4k3/8/8/8/8/8/8/4K2R w K - 0 1"}).snapshot(),environment=Object.fromEntries(Object.entries(process.env).filter(([name])=>name!=="ELECTRON_RUN_AS_NODE")),application=await electron.launch({args:[root],env:environment});
+  try{const page=await application.firstWindow();await page.evaluate(snapshot=>window.chessUltimate.saveJson("autosave-battle",{snapshot,log:[],opponent:"local"}),fixture);await page.locator('[data-id="battle"] button').nth(1).click();await page.waitForSelector('#game:not(.hidden) canvas[data-sequence="0"]');await page.locator("canvas").focus();await keyboardMoves(page)("e1","g1");assert.equal(await page.locator("canvas").getAttribute("data-last-special"),"castle");}
+  finally{await application.close();}
+});
+
 test("Battle Chronicle uses SAN and compatible positions expose analysis",{timeout:30_000},async()=>{
   const environment=Object.fromEntries(Object.entries(process.env).filter(([name])=>name!=="ELECTRON_RUN_AS_NODE")),application=await electron.launch({args:[root],env:environment});
   try{const page=await application.firstWindow();await page.locator('[data-id="battle"] button').first().click();await page.locator("#opponentSelect").selectOption("local");await page.getByRole("button",{name:"Begin"}).click();await page.waitForSelector('#game[data-mode="battle"] canvas[data-sequence="0"]');await keyboardMoves(page)("e2","e4");assert.equal(await page.locator("#moveLog li").innerText(),"e4");await page.getByRole("button",{name:"Analyze"}).click();await page.waitForFunction(()=>document.querySelector("#analysisText")?.textContent?.includes("recommends"));assert.match(await page.locator("#analysisText").innerText(),/Stockfish recommends [a-h][1-8] → [a-h][1-8]/);assert.equal(await page.getByRole("button",{name:"PGN"}).isVisible(),true);}

@@ -196,11 +196,14 @@ export class BoardScene extends Phaser.Scene {
     for (const event of events) {
       if (event.type === "capture" || event.type === "explosion") this.burst(event.type === "capture" ? event.at : event.squares[0], event.type === "explosion");
       if (event.type === "check" && this.motion === "full") this.cameras.main.shake(170, .006);
+      if(event.type==="castle")this.specialSeal(this.kingSquare(next,event.color),"CASTLE",0x72d9e8);
+      if(event.type==="drop")this.specialSeal(event.at,"DROP",0xb49cff);
       if(event.type==="card-reward")this.ritualPulse(0xefb94f,"REWARD");
       if(event.type==="joker")this.ritualPulse(0xd961a5,event.id==="maxwell-possession"?"POSSESSED":"JOKER");
       if(event.type==="card-choice")this.ritualPulse(event.action==="discard"?0x7b6878:0x79c994,event.action.toUpperCase());
       if(event.type==="run-choice")this.ritualPulse(event.kind==="purchase"?0x7ac9a0:0xc5a5ff,event.kind==="purchase"?"BOUGHT":"CLAIMED");
       if(event.type==="boss-decree")this.ritualPulse(0xd9b35f,"ROYAL DECREE");
+      if(event.type==="idle-decree")this.ritualPulse(0xd9b35f,"DYNASTY DECREE");
       if(event.type==="upgrade")this.ritualPulse(0x79aeb4,"UPGRADE");
       if(event.type==="parallel")this.ritualPulse(0x8fc5c9,"COURT SEALED");
       if(event.type==="prestige")this.ritualPulse(0xe2c477,"ASCENSION");
@@ -246,6 +249,10 @@ export class BoardScene extends Phaser.Scene {
 
   private checkPulse(square:string):void{
     const tile=this.squares.get(square);if(!tile)return;const ring=this.add.rectangle(tile.x,tile.y,this.tile*.82,this.tile*.82,0xff294d,0).setStrokeStyle(5,0xff4968,1).setDepth(8);this.tweens.add({targets:ring,scale:1.18,alpha:0,duration:620,ease:"Sine.Out",repeat:this.motion==="full"?1:0,onComplete:()=>ring.destroy()});
+  }
+
+  private specialSeal(square:string|null,label:string,color:number):void{
+    this.game.canvas.dataset.lastSpecial=label.toLowerCase();if(!square||this.motion==="reduced")return;const tile=this.squares.get(square);if(!tile)return;const ring=this.add.circle(tile.x,tile.y,this.tile*.38,color,0).setStrokeStyle(4,color,.9).setDepth(12).setScale(.25),cross=this.add.rectangle(tile.x,tile.y,this.tile*.85,3,color,.8).setDepth(12),word=this.add.text(tile.x,tile.y-this.tile*.55,label,{fontFamily:"Arial Black, sans-serif",fontSize:"13px",color:`#${color.toString(16).padStart(6,"0")}`,stroke:"#040508",strokeThickness:4}).setOrigin(.5).setDepth(13).setAlpha(0);this.tweens.add({targets:ring,scale:1.45,angle:90,alpha:0,duration:this.motion==="fast"?180:420,ease:"Cubic.Out",onComplete:()=>ring.destroy()});this.tweens.add({targets:cross,scaleX:1.45,alpha:0,duration:this.motion==="fast"?140:300,onComplete:()=>cross.destroy()});this.tweens.add({targets:word,alpha:1,y:"-=10",duration:100,yoyo:true,hold:this.motion==="fast"?80:220,onComplete:()=>word.destroy()});if(this.motion==="full")this.cameras.main.shake(90,.004);
   }
 
   private moveWake(fromX:number,fromY:number,toX:number,toY:number,kind:string):void{

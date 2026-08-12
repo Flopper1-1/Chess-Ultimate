@@ -53,7 +53,7 @@ test("the production asset manifest excludes rejected art and verifies every aud
   assert.equal(manifest.schemaVersion,2);
   assert.ok(manifest.assets.length>0);
   assert.ok(manifest.assets.every((asset:{path:string})=>asset.path.startsWith("audio/")||asset.path.startsWith("pieces/")));
-  const candidates=manifest.assets.filter((asset:{status:string})=>asset.status==="production-candidate");assert.equal(candidates.length,55);assert.ok(candidates.every((asset:{path:string})=>asset.path.startsWith("audio/sfx/")));
+  const candidates=manifest.assets.filter((asset:{status:string})=>asset.status==="production-candidate");assert.equal(candidates.length,0);assert.equal(manifest.assets.filter((asset:{path:string;status:string})=>asset.path.startsWith("audio/sfx/")&&asset.status==="production-approved").length,63);
   assert.equal(manifest.assets.filter((asset:{path:string;status:string})=>asset.path.startsWith("pieces/proof/")&&asset.status==="rejected-reference").length,6);
   assert.ok(manifest.assets.every((asset:{path:string})=>!asset.path.endsWith(".png")));
   assert.ok(manifest.assets.every((asset:{path:string;status:string})=>!asset.path.match(/^audio\/music\/.*\.wav$/)&&asset.status!=="temporary-review-placeholder"));
@@ -85,7 +85,7 @@ test("piece-class SFX pools are 48 kHz stereo with safe peak headroom", () => {
       assert.ok(peak<=10**(-1/20),`${action}-${piece}-${index} peak ${peak}`);
     }
   }
-  for(const name of ["check","checkmate","promotion","explosion","royal","card","ui"]){
+  for(const name of ["check","checkmate","promotion","explosion","royal","card","castle","drop","reward","decree","ascension","upgrade","parallel","elimination","ui"]){
     const bytes=readFileSync(path.join(directory,`${name}.wav`));
     const info=wavInfo(bytes);assert.equal(info.channels,2,name);assert.equal(info.sampleRate,48_000,name);
   }
