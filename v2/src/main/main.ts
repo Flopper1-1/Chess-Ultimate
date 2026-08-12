@@ -1,12 +1,16 @@
 import { app, BrowserWindow, dialog, ipcMain, Menu, net, protocol, shell } from "electron";
 import { createHash } from "node:crypto";
 import { spawn } from "node:child_process";
+import { mkdirSync } from "node:fs";
 import { copyFile, mkdir, readFile, readdir, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const TEST_MODE=Boolean(process.env.NODE_TEST_CONTEXT);
-if(TEST_MODE)app.disableHardwareAcceleration();
+if(TEST_MODE){
+  app.disableHardwareAcceleration();
+  const testProfile=path.join(app.getPath("temp"),"chess-ultimate-tests",String(process.pid));mkdirSync(testProfile,{recursive:true});app.setPath("userData",testProfile);
+}
 
 protocol.registerSchemesAsPrivileged([
   { scheme: "app", privileges: { standard: true, secure: true, supportFetchAPI: true } },

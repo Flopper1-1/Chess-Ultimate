@@ -23,7 +23,7 @@ npm run test:electron
 npm audit
 ```
 
-Automated Electron launches stay hidden in the background and muted; a normal player launch opens visibly and uses the saved five-bus audio mixer. Current verification evidence is recorded in [RELEASE-AUDIT.md](RELEASE-AUDIT.md).
+Automated Electron launches stay hidden in the background, muted, and isolated in temporary test profiles; a normal player launch opens visibly and uses the player's real saves and five-bus audio mixer. Current verification evidence is recorded in [RELEASE-AUDIT.md](RELEASE-AUDIT.md).
 
 ## Data and migration
 

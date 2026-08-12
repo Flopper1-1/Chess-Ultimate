@@ -21,6 +21,7 @@ test("secure launcher opens and starts a Battle session", { timeout: 45_000 }, a
   try {
     const page = await application.firstWindow();
     assert.equal(await application.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows()[0]?.webContents.isAudioMuted()),true);
+    const profile=await application.evaluate(({app})=>({userData:app.getPath("userData"),temporary:app.getPath("temp")}));assert.equal(path.relative(profile.temporary,profile.userData).startsWith(".."),false);assert.match(profile.userData,/chess-ultimate-tests/i);
     const failed=[];page.on("requestfailed",request=>failed.push(`${request.url()} ${request.failure()?.errorText}`));
     await page.waitForSelector(".edition-card");
     await page.waitForTimeout(50);

@@ -14,7 +14,7 @@ Audit date: August 12, 2026. Scope: current `v2` worktree and locally built arti
 | Crown full run | Catalog counts and deterministic three-Court/nine-encounter completion, reward, shop, boss, defeat, and resume fixtures | Proven |
 | Regicide season and idle rules | Ten-match schedule, doctrines, legal workers, upgrades, offline cap/idempotence/rollback, Decree, and Ascension fixtures | Proven |
 | Online authority and persistence | Wrong seat, stale/duplicate commands, private views, creator departure, reconnect token, server restart, bot takeover, clocks, chat text, four-player, Bughouse, Classic, origin rejection, and oversized payload execution | Proven |
-| Save recovery and migration | Checksums, atomic writes, three backups, corrupt-latest recovery, content-hash import, supported conversion, incompatible/malformed retention, and original 61-achievement baseline | Proven |
+| Save recovery and migration | Checksums, atomic writes, three backups, corrupt-latest recovery, content-hash import, supported conversion, incompatible/malformed retention, original 61-achievement baseline, and isolated per-process test profiles | Proven |
 | Secure desktop boundary | Sandbox, context isolation, no renderer Node, restrictive CSP, typed preload, validated save names/paths, `app://` traversal guard, external-link allowlist, and blocked arbitrary file/remote navigation | Proven |
 | Original audiovisual production | 13 original 48 kHz stereo OGG scores; 63 original 48 kHz stereo DSP SFX; checksums, notices, deterministic recipes, headroom checks, and silent failure paths | Proven |
 | No rejected/generated art in release | Production build filters manifest statuses; distribution manifest has 79 production/notices and zero rejected proofs or PNGs | Proven |
@@ -32,11 +32,12 @@ Audit date: August 12, 2026. Scope: current `v2` worktree and locally built arti
 - Original root `npm run test:achievements` — 61 passed, 0 failed.
 - `npm audit` and `npm audit --omit=dev` — 0 vulnerabilities in both scopes.
 - All 13 production score files decode at 48 kHz stereo; observed decoded peaks range from −13.4 to −4.9 dBFS.
+- A 170-frame software-rendered background sample sustained 45.2 FPS in Full and 46.5 FPS in Reduced Motion, proving the 30 FPS fallback target on this machine; the 60 FPS GTX 1060-class target remains an external hardware gate.
 
 ## Local artifacts
 
-- `ChessUltimate-v2.0.0-win64.zip` — SHA-256 `F1B9282255456958D328AF7B077A25700FC6DCF761EB67290A0AE445F2FD3E01`.
-- `ChessUltimate-v2.0.0-server.zip` — SHA-256 `0D3F2CD2BAAB2BF1513E63B74EE275FD22323C01CAD0588437839E90DB62C5E5`.
+- `ChessUltimate-v2.0.0-win64.zip` — SHA-256 `E25B3608B847D22F7ACC3F2BB0B9E178A0F1DC18B37D8084DFC69D7EEBBA83E3`.
+- `ChessUltimate-v2.0.0-server.zip` — SHA-256 `70A86D3BA8BF0E2AA0BE3844E532AE9394D208CEB1C1D08BCE347652BDDD0E99`.
 
 The Windows asar was inspected after the packaged smoke: no source/test/scripts/research/review/server/source-map/rejected-proof content, and the Chromium notice remains beside the executable. The final server archive contains `server.cjs`, its package/lock files, deployment README, project and WebSocket licenses, plus hardened systemd/Caddy/environment templates; a clean extraction installed two production packages and returned protocol 2 from `/health`.
 
