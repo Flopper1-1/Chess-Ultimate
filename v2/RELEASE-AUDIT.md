@@ -18,7 +18,7 @@ Audit date: August 12, 2026. Scope: current `v2` worktree and locally built arti
 | Secure desktop boundary | Sandbox, context isolation, no renderer Node, restrictive CSP, typed preload, validated save names/paths, `app://` traversal guard, external-link allowlist, and blocked arbitrary file/remote navigation | Proven |
 | Original audiovisual production | 13 original 48 kHz stereo OGG scores; 63 original 48 kHz stereo DSP SFX; checksums, notices, deterministic recipes, headroom checks, and silent failure paths | Proven |
 | No rejected/generated art in release | Production build filters manifest statuses; distribution manifest has 79 production/notices and zero rejected proofs or PNGs | Proven |
-| Accessibility/presentation | Keyboard and controller board input, DOM status/log, target viewport checks at 720p/1080p/1440p, color-safe cues, and Full/Fast/Reduced VFX/Reduced Motion semantic equivalence | Proven |
+| Accessibility/presentation | Keyboard and controller board input, DOM status/log, target viewport checks at 720p/1080p/1440p, non-overlapping Chronicle controls, color-safe cues, and Full/Fast/Reduced VFX/Reduced Motion semantic equivalence | Proven |
 | Windows archive | `dist-pkg/ChessUltimate-v2.0.0-win64.zip`; packaged launcher and unpacked Stockfish smoke | Proven after final build in this audit |
 | Self-hostable server archive | `dist-pkg/ChessUltimate-v2.0.0-server.zip`; clean extraction, `npm ci --omit=dev`, and `/health` protocol-2 smoke | Proven |
 | No GitHub upload | Build scripts print local paths only and contain no release/push command | Proven |
@@ -36,17 +36,17 @@ Audit date: August 12, 2026. Scope: current `v2` worktree and locally built arti
 
 ## Local artifacts
 
-- `ChessUltimate-v2.0.0-win64.zip` — SHA-256 `E25B3608B847D22F7ACC3F2BB0B9E178A0F1DC18B37D8084DFC69D7EEBBA83E3`.
-- `ChessUltimate-v2.0.0-server.zip` — SHA-256 `70A86D3BA8BF0E2AA0BE3844E532AE9394D208CEB1C1D08BCE347652BDDD0E99`.
+- `ChessUltimate-v2.0.0-win64.zip` — SHA-256 `8EAB35DAB5436AFB36DF9212400A9E61D91B08D81C9F7D5ADE8D06A5A6D8A35C`.
+- `ChessUltimate-v2.0.0-server.zip` — SHA-256 `15CF76E47B3995E45A08B8E20ABB844823789FA7CE5424A084E2E427C73ED540`.
 
 The Windows asar was inspected after the packaged smoke: no source/test/scripts/research/review/server/source-map/rejected-proof content, and the Chromium notice remains beside the executable. The final server archive contains `server.cjs`, its package/lock files, deployment README, project and WebSocket licenses, plus hardened systemd/Caddy/environment templates; a clean extraction installed two production packages and returned protocol 2 from `/health`.
 
-## External operator gates
+## Accepted limits and deferred work
 
-These are not claimed complete because the required external authority or hardware is absent:
+These are not part of the current local-game release:
 
-- Sign the Windows executable with the project's Authenticode certificate.
-- Deploy the server behind the owner's VPS/domain/TLS endpoint and put that `wss://` URL into the release configuration.
-- Confirm signature, 60 FPS target, device-change audio recovery, and installation behavior on a physically separate clean Windows x86-64/GTX 1060-class machine.
+- The owner accepted an unsigned Windows executable and waived separate target-hardware certification.
+- Multiplayer deployment is intentionally deferred. First Moon VMID 146 is stopped with autostart disabled; the client remembers a validated `wss://` endpoint when multiplayer resumes.
+- The measured software-rendered fallback result applies only to this machine; no GTX 1060-class 60 FPS certification is claimed.
 
-The local archives are suitable for private review and the server archive is deployment-ready, but neither external fact is simulated in this audit.
+The Windows archive is the completed local-game build. The server archive remains available for the deferred multiplayer deployment.

@@ -37,4 +37,4 @@ Wilderness, Terraria, and Kerbal remain unchanged legacy experiments behind the 
 
 ## Release boundary
 
-All repository-controlled implementation and local packaging work is complete and evidenced in [RELEASE-AUDIT.md](RELEASE-AUDIT.md). Public release still requires the operator to provide an Authenticode certificate, a VPS/domain/TLS endpoint, and a separate target-class Windows machine for signature/performance confirmation. Those secrets and external systems are intentionally not fabricated or stored in the game.
+All local gameplay, presentation, persistence, and Windows packaging work is complete and evidenced in [RELEASE-AUDIT.md](RELEASE-AUDIT.md). The owner waived Authenticode signing and separate target-hardware certification for this build. Multiplayer deployment is deferred; its isolated First Moon LXC remains stopped with autostart disabled until that work resumes.

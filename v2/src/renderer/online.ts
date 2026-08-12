@@ -18,7 +18,7 @@ export class OnlineRoom {
       chat?(actor: ActorId, text: string): void;
     },
   ) {
-    if (!/^wss?:\/\//i.test(url)) throw new Error("Server address must begin with ws:// or wss://");
+    if (!/^(?:wss:\/\/[^\s]+|ws:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?\/[^\s]*)$/i.test(url)) throw new Error("Public room servers must use wss://");
     this.socket = new WebSocket(url);
     this.ready = new Promise((resolve, reject) => {
       const timer = window.setTimeout(() => reject(new Error("Room server timed out")), 10_000);
