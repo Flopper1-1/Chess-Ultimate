@@ -19,6 +19,7 @@ const LEGACY_FILES = new Map([
 const SAVE_NAME = /^[a-z0-9][a-z0-9._-]{0,79}$/i;
 const MAX_SAVE_BYTES = 5 * 1024 * 1024;
 let window: BrowserWindow | null = null;
+const pendingWrites = new Map<string,Promise<void>>();
 
 function appRoot(): string {
   return path.resolve(__dirname, "..");
@@ -59,6 +60,10 @@ function stockfishBestMove(payload:{fen?:unknown;chess960?:unknown;moveTimeMs?:u
 }
 
 async function atomicJsonWrite(file: string, value: unknown): Promise<void> {
+  const previous=pendingWrites.get(file)??Promise.resolve(),next=previous.catch(()=>{}).then(()=>writeJsonNow(file,value));pendingWrites.set(file,next);try{await next;}finally{if(pendingWrites.get(file)===next)pendingWrites.delete(file);}
+}
+
+async function writeJsonNow(file: string, value: unknown): Promise<void> {
   const text = JSON.stringify(value, null, 2);
   if (Buffer.byteLength(text) > MAX_SAVE_BYTES) throw new Error("Save exceeds 5 MB");
   await mkdir(path.dirname(file), { recursive: true });

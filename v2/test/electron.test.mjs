@@ -20,6 +20,7 @@ test("secure launcher opens and starts a Battle session", { timeout: 45_000 }, a
   const application = await electron.launch({ args: [root], env: environment });
   try {
     const page = await application.firstWindow();
+    assert.equal(await application.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows()[0]?.webContents.isAudioMuted()),true);
     const failed=[];page.on("requestfailed",request=>failed.push(`${request.url()} ${request.failure()?.errorText}`));
     await page.waitForSelector(".edition-card");
     assert.equal(await page.locator(".edition-card").count(), 4);
