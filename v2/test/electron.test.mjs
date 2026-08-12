@@ -86,6 +86,21 @@ test("the main window blocks unapproved local and remote navigation",{timeout:30
   }finally{await application.close();}
 });
 
+test("background renderer gives immediate keyboard feedback and recovers suspended audio",{timeout:30_000},async()=>{
+  const environment=Object.fromEntries(Object.entries(process.env).filter(([name])=>name!=="ELECTRON_RUN_AS_NODE")),application=await electron.launch({args:[root],env:environment});
+  try{
+    const page=await application.firstWindow();await page.waitForSelector(".edition-card");
+    await page.evaluate(()=>{const Native=window.AudioContext,contexts=[];class TrackedAudioContext extends Native{constructor(...args){super(...args);contexts.push(this);}}window.AudioContext=TrackedAudioContext;window.__testAudioContexts=contexts;});
+    await page.evaluate(()=>window.dispatchEvent(new PointerEvent("pointerdown",{bubbles:true})));
+    await page.waitForFunction(()=>window.__testAudioContexts?.[0]?.state==="running");
+    await page.evaluate(()=>window.__testAudioContexts[0].suspend());await page.waitForFunction(()=>window.__testAudioContexts[0].state==="suspended");
+    await page.evaluate(()=>window.dispatchEvent(new PointerEvent("pointerdown",{bubbles:true})));await page.waitForFunction(()=>window.__testAudioContexts[0].state==="running");
+    await page.locator('[data-id="battle"] button').first().click();await page.locator("#opponentSelect").selectOption("local");await page.locator("#startButton").click();await page.waitForSelector('#game:not(.hidden) canvas[data-ready="true"]');
+    const latency=await page.evaluate(()=>new Promise(resolve=>{const canvas=document.querySelector("canvas"),before=canvas.dataset.cursor,start=performance.now(),observer=new MutationObserver(()=>{if(canvas.dataset.cursor!==before){observer.disconnect();resolve(performance.now()-start);}});observer.observe(canvas,{attributes:true,attributeFilter:["data-cursor"]});canvas.focus();window.dispatchEvent(new KeyboardEvent("keydown",{key:"ArrowRight",bubbles:true,cancelable:true}));}));
+    assert.ok(latency<100,`keyboard feedback took ${latency} ms`);
+  }finally{await application.close();}
+});
+
 test("Battle surrender is confirmed and sealed by the real client",{timeout:30_000},async()=>{
   const environment=Object.fromEntries(Object.entries(process.env).filter(([name])=>name!=="ELECTRON_RUN_AS_NODE")),application=await electron.launch({args:[root],env:environment});try{const page=await application.firstWindow();await page.locator('[data-id="battle"] button').first().click();await page.getByRole("button",{name:"Begin"}).click();await page.waitForSelector('#game[data-mode="battle"] canvas[data-sequence="0"]');page.once("dialog",dialog=>dialog.accept());await page.getByRole("button",{name:"Surrender",exact:true}).click();await page.waitForSelector('canvas[data-sequence="1"]');await page.waitForSelector('#cinematicText.show[data-event="game-over"]');assert.match(await page.locator("#statusText").innerText(),/surrendered/i);assert.match(await page.locator("#cinematicText").innerText(),/court sealed/i);}
   finally{await application.close();}

@@ -27,7 +27,7 @@ Audit date: August 12, 2026. Scope: current `v2` worktree and locally built arti
 
 - `npm run typecheck` — strict TypeScript passed with no diagnostics.
 - `npm run test:v2` — 78 passed, 0 failed.
-- `npm run test:electron` — 23 passed, 0 failed; every automated window hidden and muted.
+- `npm run test:electron` — 24 passed, 0 failed; every automated window hidden and muted, input feedback under 100 ms, and suspended audio recovery exercised.
 - `npm run test:server` — authoritative integration suite passed.
 - Original root `npm run test:achievements` — 61 passed, 0 failed.
 - `npm audit` and `npm audit --omit=dev` — 0 vulnerabilities in both scopes.
@@ -35,8 +35,8 @@ Audit date: August 12, 2026. Scope: current `v2` worktree and locally built arti
 
 ## Local artifacts
 
-- `ChessUltimate-v2.0.0-win64.zip` — SHA-256 `C5F8B8B9CB9130B19F1506383ECE9836FC355538755C629BA13FA5CA024E5E73`.
-- `ChessUltimate-v2.0.0-server.zip` — SHA-256 `8FA0D5F63FF11F5962EBC51402749C500D84CAA94295603219C00509E77C7EA5`.
+- `ChessUltimate-v2.0.0-win64.zip` — SHA-256 `F1B9282255456958D328AF7B077A25700FC6DCF761EB67290A0AE445F2FD3E01`.
+- `ChessUltimate-v2.0.0-server.zip` — SHA-256 `0D3F2CD2BAAB2BF1513E63B74EE275FD22323C01CAD0588437839E90DB62C5E5`.
 
 The Windows asar was inspected after the packaged smoke: no source/test/scripts/research/review/server/source-map/rejected-proof content, and the Chromium notice remains beside the executable. The final server archive contains `server.cjs`, its package/lock files, deployment README, project and WebSocket licenses, plus hardened systemd/Caddy/environment templates; a clean extraction installed two production packages and returned protocol 2 from `/health`.
 

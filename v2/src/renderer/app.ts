@@ -64,7 +64,7 @@ const boardScene = new BoardScene();
 const audioDirector = new AudioDirector();
 new Phaser.Game({ type: Phaser.AUTO, width: 800, height: 800, parent: "phaserRoot", transparent: true, antialias: true, scene: boardScene, input:{gamepad:true}, render: { pixelArt: false } });
 boardScene.bind((from,to) => from?submitMove(from,to):submitDrop(to));
-window.addEventListener("pointerdown",()=>void audioDirector.unlock(),{once:true});
+window.addEventListener("pointerdown",()=>void audioDirector.unlock());
 document.addEventListener("click",()=>audioDirector.ui());
 for(const control of document.querySelectorAll<HTMLInputElement>("[data-bus]"))control.addEventListener("input",()=>{audioDirector.setVolume(control.dataset.bus as AudioBus,Number(control.value));void savePreferences();});
 for(const trigger of document.querySelectorAll(".settings-button"))trigger.addEventListener("click",()=>document.querySelector<HTMLDialogElement>("#settingsDialog")!.showModal());
