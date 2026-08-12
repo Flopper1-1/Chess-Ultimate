@@ -102,6 +102,12 @@ test("Joker Classic exposes and resolves a targeted transmutation rite",{timeout
   finally{await application.close();}
 });
 
+test("Joker Classic arms and resolves a board-driven movement Joker",{timeout:30_000},async()=>{
+  const {openSession}=await loadCore(),fixture=openSession({mode:"joker-classic",seed:25,initialFen:"4k3/8/8/8/3p4/8/3P4/4K3 w - - 0 1"}).snapshot();fixture.state.modeState.hands.w=["k"];fixture.state.modeState.jokers.w=["woodie"];fixture.checksum=stateHash(fixture.state);const environment=Object.fromEntries(Object.entries(process.env).filter(([name])=>name!=="ELECTRON_RUN_AS_NODE")),application=await electron.launch({args:[root],env:environment});
+  try{const page=await application.firstWindow();await page.evaluate((snapshot)=>window.chessUltimate.saveJson("autosave-joker-classic",{snapshot,log:[],opponent:"local"}),fixture);await page.locator('[data-id="joker-classic"] button').nth(1).click();await page.waitForSelector('#game[data-mode="joker-classic"] canvas[data-sequence="0"]');await page.getByRole("button",{name:"Invoke"}).click();await page.waitForSelector('canvas[data-sequence="1"]');assert.match(await page.locator("#modePanel").innerText(),/Woodie armed/i);await page.locator("canvas").focus();await keyboardMoves(page)("d2","d4");await page.waitForSelector('canvas[data-sequence="2"]');assert.equal(await page.locator('.joker-row .occult-card:has-text("Iron Forester")').count(),0);assert.doesNotMatch(await page.locator("#modePanel").innerText(),/Woodie armed/i);assert.equal(await page.locator("#moveLog li").count(),1);}
+  finally{await application.close();}
+});
+
 test("Crown identity slice crosses reward, shop, and King Decree",{timeout:60_000},async()=>{
   const {openSession}=await loadCore(),fixture=openSession({mode:"crown-run",seed:19,modeOptions:{house:"ash"}}).snapshot();
   Object.assign(fixture.state.modeState,{court:1,encounter:2,phase:"reward",favor:100,rewardOffers:["tactic-01","relic-01","tactic-02"],shopOffers:[],decree:null});fixture.state.status="complete";fixture.state.result="Trial won.";fixture.state.winner="w";fixture.checksum=stateHash(fixture.state);

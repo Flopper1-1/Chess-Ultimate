@@ -49,7 +49,7 @@ The existing v2 is a useful technical prototype, not a nearly finished game.
 | Core session | Deterministic command/sequence/save seam used by local play, bots, server, Crown, and Regicide | Strong foundation |
 | Standard chess | Legal play, canonical perft through depth three, castling, promotion, en passant, repetition, and fifty-move fixtures | Verified core |
 | Battle | Every advertised base can open; four-player and Bughouse have dedicated state | Broad skeleton, not parity |
-| Classic | 39 legacy Joker IDs and four Luck IDs are mapped; hands, gating, rewards, several passives, Black Market, four card-engine actives, four targeted rites, and the Webber/Wormwood/Wurt hazard family work | Mechanically partial |
+| Classic | 39 legacy Joker IDs and four Luck IDs are mapped; hands, gating, rewards, several passives, Black Market, four card-engine actives, four targeted rites, the Webber/Wormwood/Wurt hazard family, and Woodie/Wortox movement family work | Mechanically partial |
 | Crown | One scripted first-Court loop demonstrates Trial, reward, shop, boss Decree, victory, Crown award, and exact resume | Identity prototype only |
 | Regicide | Watched chess, one deterministic parallel result, upgrade purchase, offline Souls, Throne labeling, and Ascension reset exist | Identity prototype only |
 | Bots | Stockfish bridge for Standard/Chess960 and deterministic internal search for other rules | Foundation; strength/tuning incomplete |
@@ -62,7 +62,7 @@ The existing v2 is a useful technical prototype, not a nearly finished game.
 
 Current verification on August 9, 2026:
 
-- `npm run test:v2`: **38 passing**.
+- `npm run test:v2`: **39 passing**.
 - `npm run build:v2`: **passing**.
 - Most recent Electron suite: **14 passing scenarios**.
 - Most recent server suite: **one broad passing integration scenario**.
@@ -370,8 +370,8 @@ Work proceeds in two narrow lanes so mechanics continue without mass-producing r
 
 1. **Done:** card gating, private hands, deterministic capture rewards, replacement, Black Market, the four card-engine actives, and the four targeted rites.
 2. **Done:** implement and golden-test Webber webs, Wormwood flowers, and Wurt tentacles as one capture-hazard family.
-3. **Next:** implement Woodie and Wortox as one movement/teleport family.
-4. Implement WX78, Maxwell, and Wanda as one timed-state family.
+3. **Done:** implement Woodie and Wortox as one movement/teleport family, including original check/mate/fork exclusions and exact armed-state resume.
+4. **Next:** implement WX78, Maxwell, and Wanda as one timed-state family.
 5. Finish Heavy Rook and every remaining passive, then run a catalog-to-fixture coverage audit.
 6. Add bot decisions, private online views, invalid-target tests, save/resume at each duration boundary, and tactile UI/SFX only after the rules are stable.
 

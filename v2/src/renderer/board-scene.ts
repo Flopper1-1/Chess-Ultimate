@@ -170,18 +170,21 @@ export class BoardScene extends Phaser.Scene {
     const move = events.find((event): event is Extract<SemanticEvent,{type:"move"}> => event.type === "move");
     if(move)this.lastMove={from:move.from,to:move.to};
     if (move && duration) {
-      const piece = this.pieces.get(move.from),victim=this.pieces.get(move.to),captureEvent=events.find((event):event is Extract<SemanticEvent,{type:"capture"}>=>event.type==="capture"),capture=Boolean(captureEvent);
+      const piece = this.pieces.get(move.from),victim=this.pieces.get(move.to),captureEvent=events.find((event):event is Extract<SemanticEvent,{type:"capture"}>=>event.type==="capture"),pushEvent=events.find((event):event is Extract<SemanticEvent,{type:"push"}>=>event.type==="push"),capture=Boolean(captureEvent);
       const target = this.squares.get(move.to);
       if (piece && target) {
         const kind=move.piece.toLowerCase(),turn=target.x>(this.squares.get(move.from)?.x??target.x)?1:-1,baseX=piece.scaleX,baseY=piece.scaleY;
         if(capture)this.game.canvas.dataset.lastChoreography=kind==="n"?"knight-dive":kind==="r"?"rook-charge":kind==="b"?"bishop-cut":kind==="q"?"queen-command":kind==="k"?"royal-execution":"pawn-surge";
+        if(pushEvent)this.game.canvas.dataset.lastChoreography="rook-push";
         if(capture&&this.motion==="full"){const weapon=piece.getData("weapon") as Phaser.GameObjects.Graphics|undefined,head=piece.getData("head") as Phaser.GameObjects.Image|undefined,body=piece.getData("body") as Phaser.GameObjects.Image|undefined;if(weapon)this.tweens.add({targets:weapon,angle:turn*(kind==="n"?75:kind==="q"?45:28),scale:1.22,duration:95,ease:"Back.In"});if(head)this.tweens.add({targets:head,angle:-turn*(kind==="n"?13:5),x:-turn*(kind==="n"?3:1),y:kind==="n"?-3:2,duration:105,ease:"Sine.In"});if(body&&kind==="p")this.tweens.add({targets:body,scaleY:.9,y:2,duration:90,ease:"Sine.In"});await new Promise<void>((resolve)=>this.tweens.add({targets:piece,angle:kind==="n"?-turn*13:kind==="b"?-turn*8:0,scaleX:baseX*.92,scaleY:baseY*.92,duration:105,ease:"Sine.In",onComplete:()=>resolve()}));}
         this.tweens.add({targets:piece,angle:kind==="n"?turn*14:kind==="b"?turn*7:kind==="q"?turn*4:0,scaleX:baseX*(kind==="r" ? 1.12 : kind==="p" ? .96 : 1),scaleY:baseY*(kind==="n"?1.1:1),duration:duration*.7,ease:kind==="n"?"Sine.Out":"Cubic.Out"});
+        if(pushEvent&&victim){const pushed=this.squares.get(pushEvent.to),victimShadow=victim.getData("shadow") as Phaser.GameObjects.GameObject&{x:number;y:number};if(pushed){this.tweens.add({targets:victim,x:pushed.x,y:pushed.y-2,angle:turn*18,duration:duration*.75,delay:duration*.2,ease:"Back.Out"});this.tweens.add({targets:victimShadow,x:pushed.x,y:pushed.y+this.tile*.28,duration:duration*.75,delay:duration*.2,ease:"Cubic.Out"});}}
         if(capture&&this.motion==="full")this.slashTrail(this.squares.get(move.from)?.x??target.x,this.squares.get(move.from)?.y??target.y,target.x,target.y,kind);
         if(kind==="n"&&capture&&this.motion==="full"){
           const startX=piece.x,startY=piece.y,controlX=(startX+target.x)/2,controlY=Math.min(startY,target.y)-this.tile*.9,pieceShadow=piece.getData("shadow") as Phaser.GameObjects.GameObject&{x:number;y:number},shadowStartX=pieceShadow.x,shadowStartY=pieceShadow.y;
           await new Promise<void>((resolve)=>this.tweens.addCounter({from:0,to:1,duration,ease:"Cubic.InOut",onUpdate:(tween)=>{const t=tween.getValue()??0,one=1-t;piece.x=one*one*startX+2*one*t*controlX+t*t*target.x;piece.y=one*one*startY+2*one*t*controlY+t*t*target.y;pieceShadow.x=shadowStartX+(target.x-shadowStartX)*t;pieceShadow.y=shadowStartY+(target.y+this.tile*.28-shadowStartY)*t;},onComplete:()=>resolve()}));
         }else await new Promise<void>((resolve) => this.tweens.add({ targets: [piece, piece.getData("shadow")], x: target.x, y: (_target: unknown, _key: string, start: number) => start + (target.y - (this.squares.get(move.from)?.y ?? target.y)), duration, ease: kind==="r"?"Back.In":kind==="q"?"Quart.In":"Cubic.InOut", onComplete: () => resolve() }));
+        if(pushEvent){this.impact(target.x,target.y,"r");if(this.motion==="full")this.cameras.main.shake(110,.006);}
         if(capture&&victim){
           this.impact(target.x,target.y,kind);
           const victimKind=captureEvent?.piece.toLowerCase()??"p",victimTurn=victimKind==="n"?62:victimKind==="q"?48:victimKind==="b"?36:22;

@@ -72,10 +72,11 @@ export class AudioDirector {
   }
 
   playEvents(events: readonly SemanticEvent[],preset:PresentationPreset="full"): void {
-    let movedPiece = "p";const contact=eventContactDelay(preset,events.some(({type})=>type==="capture"||type==="explosion"));
+    let movedPiece = "p";const contact=eventContactDelay(preset,events.some(({type})=>type==="capture"||type==="explosion"||type==="push"));
     for (const event of events) {
       if (event.type === "move") { movedPiece = event.piece.toLowerCase(); void this.playVariation(`move-${movedPiece}`,2); }
       else if (event.type === "capture") { this.duckMusic(.42,420,Math.max(0,contact-40)); void this.playVariation(`capture-${movedPiece}`,4,contact);void this.playVariation(`victim-${event.piece.toLowerCase()}`,2,contact); }
+      else if(event.type==="push"){this.duckMusic(.48,360,Math.max(0,contact-40));void this.playVariation(`capture-${movedPiece}`,4,contact);void this.playVariation(`victim-${event.piece.toLowerCase()}`,2,contact);}
       else if (event.type === "check") { this.duckMusic(.55,420,contact); void this.play("check","sfx",contact+70); }
       else if (event.type === "game-over") { this.duckMusic(.28,1200,contact); void this.play("checkmate","sfx",contact+180); }
       else if (event.type === "card" || event.type === "card-reward" || event.type === "card-choice" || event.type === "joker" || event.type === "run-choice" || event.type === "tactic") void this.play("card");

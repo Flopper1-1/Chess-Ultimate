@@ -14,7 +14,7 @@ export type VariantId =
   | "petrified" | "superchess";
 export type PieceType = "p" | "n" | "b" | "r" | "q" | "k";
 
-export interface MoveCommand { type: "move"; from: string; to: string; promotion?: Exclude<PieceType, "p" | "k">; }
+export interface MoveCommand { type: "move"; from: string; to: string; promotion?: Exclude<PieceType, "p" | "k">; special?:"push"; }
 export interface DropCommand { type: "drop"; piece: Exclude<PieceType, "k">; to: string; }
 export interface IdleUpgradeCommand { type: "idle-upgrade"; tree: "library" | "treasury" | "hourglass" | "parallel"; }
 export interface IdleAscendCommand { type: "idle-ascend"; }
@@ -76,7 +76,7 @@ export interface SessionView {
   status: "active" | "complete";
   result: string | null;
   winner: Color | null;
-  legalMoves: Array<{ from?: string; to: string; promotion?: string; drop?: string }>;
+  legalMoves: Array<{ from?: string; to: string; promotion?: string; drop?: string; special?:"push" }>;
   checksGiven: Record<Color, number>;
   reserves: Record<Color, Record<Exclude<PieceType, "k">, number>>;
   clocks: Record<Color, number | null>;
@@ -118,6 +118,7 @@ interface Move {
   pushTo?:number;
   woodie?:boolean;
   teleport?:boolean;
+  wanda?:boolean;
   capturedToken?:"web"|"tentacle"|"catapult";
 }
 
@@ -372,6 +373,14 @@ function pushWolfgang(state:SessionState,moves:Move[],from:number):void{
   const board=state.board,piece=board.board[from]!,color=colorOf(piece),r=row(from),c=col(from);for(const [dr,dc] of KING){const nr=r+dr,nc=c+dc;if(!inside(nr,nc))continue;const to=nr*8+nc,target=board.board[to];if(target&&colorOf(target)!==color&&typeOf(target)!=="k")moves.push({from,to,piece,captured:target,wolfgang:true});}
 }
 
+function pushHeavyRook(state:SessionState,moves:Move[],from:number):void{
+  if(!hasClassicJoker(state,state.board.turn,"heavy_rook"))return;const board=state.board,piece=board.board[from]!,color=board.turn;for(const [dr,dc] of ROOK){let nr=row(from)+dr,nc=col(from)+dc;while(inside(nr,nc)){const to=nr*8+nc,target=board.board[to];if(!target){nr+=dr;nc+=dc;continue;}const pushR=nr+dr,pushC=nc+dc;if(colorOf(target)!==color&&typeOf(target)!=="k"&&inside(pushR,pushC)&&!board.board[pushR*8+pushC])moves.push({from,to,piece,heavyPush:true,pushTo:pushR*8+pushC});break;}}
+}
+
+function pushWanda(state:SessionState,moves:Move[],from:number):void{
+  const board=state.board,piece=board.board[from]!,color=board.turn;if(typeOf(piece)!=="k"||Number(state.modeState.effects?.wanda?.[color]??0)<=Number(state.modeState.ply??0))return;for(const [dr,dc] of [...BISHOP,...ROOK]){let nr=row(from)+dr,nc=col(from)+dc;while(inside(nr,nc)){const to=nr*8+nc;if(board.board[to]||classicTokenAt(state,to))break;moves.push({from,to,piece,wanda:true});nr+=dr;nc+=dc;}}
+}
+
 function castleMoves(board: BoardState, moves: Move[], from: number, color: Color): void {
   if (inCheck(board, color)) return;
   const rank = color === "w" ? 7 : 0;
@@ -438,10 +447,11 @@ function pseudoMoves(state: SessionState): Move[] {
       }
       case "n": for (const [dr, dc] of KNIGHT) pushStep(board, result, from, r + dr, c + dc); break;
       case "b": pushRays(board, result, from, BISHOP);if(hasClassicJoker(state,color,"bunny_bishop"))pushJumpRays(state,result,from,BISHOP,"bunnyBishop");break;
-      case "r": pushRays(board, result, from, ROOK); break;
+      case "r": pushRays(board, result, from, ROOK);pushHeavyRook(state,result,from);break;
       case "q": pushRays(board, result, from, [...BISHOP, ...ROOK]);if(hasClassicJoker(state,color,"ghost_queen"))pushJumpRays(state,result,from,[...BISHOP,...ROOK],"ghostQueen");break;
       case "k": {
         for (const [dr, dc] of KING) pushStep(board, result, from, r + dr, c + dc);
+        if(state.mode==="joker-classic")pushWanda(state,result,from);
         if (!activeRules.has("antichess") && !activeRules.has("superchess")) castleMoves(board, result, from, color);
         break;
       }
@@ -452,10 +462,13 @@ function pseudoMoves(state: SessionState): Move[] {
   return result;
 }
 
+function classicTokenAt(state:SessionState,square:number):Move["capturedToken"]{
+  const effects=state.modeState.effects;return effects.webs.some((entry:any)=>entry.square===square)?"web":effects.tentacles.some((entry:any)=>entry.square===square)?"tentacle":effects.catapults.some((entry:any)=>entry.square===square)?"catapult":undefined;
+}
+
 function addClassicTokenMoves(state:SessionState,moves:Move[]):void{
-  const effects=state.modeState.effects,tokenAt=(square:number):Move["capturedToken"]=>effects.webs.some((entry:any)=>entry.square===square)?"web":effects.tentacles.some((entry:any)=>entry.square===square)?"tentacle":effects.catapults.some((entry:any)=>entry.square===square)?"catapult":undefined;
-  for(const move of moves)if(move.from>=0&&!move.captured&&typeOf(move.piece)!=="p"&&!state.board.board[move.to])move.capturedToken=tokenAt(move.to);
-  const color=state.board.turn,direction=color==="w"?-1:1;for(let from=0;from<64;from++){const piece=state.board.board[from];if(!piece||colorOf(piece)!==color||typeOf(piece)!=="p")continue;for(const dc of [-1,1]){const nr=row(from)+direction,nc=col(from)+dc;if(!inside(nr,nc))continue;const to=nr*8+nc,token=tokenAt(to);if(token&&!state.board.board[to])moves.push({from,to,piece,capturedToken:token});}}
+  for(const move of moves)if(move.from>=0&&!move.captured&&typeOf(move.piece)!=="p"&&!state.board.board[move.to])move.capturedToken=classicTokenAt(state,move.to);
+  const color=state.board.turn,direction=color==="w"?-1:1;for(let from=0;from<64;from++){const piece=state.board.board[from];if(!piece||colorOf(piece)!==color||typeOf(piece)!=="p")continue;for(const dc of [-1,1]){const nr=row(from)+direction,nc=col(from)+dc;if(!inside(nr,nc))continue;const to=nr*8+nc,token=classicTokenAt(state,to);if(token&&!state.board.board[to])moves.push({from,to,piece,capturedToken:token});}}
 }
 
 function adjacent(center: number): number[] {
@@ -467,7 +480,7 @@ function adjacent(center: number): number[] {
 function executeMove(state: SessionState, move: Move, events: SemanticEvent[] = []): void {
   const board = state.board, mover = board.turn, activeRules = rules(state);
   const capturedSquare = move.capturedSquare ?? move.to;
-  const captured = board.board[capturedSquare];
+  const pushed=move.heavyPush?board.board[move.to]:null,captured = move.heavyPush?null:board.board[capturedSquare];
   if (move.dropPiece) {
     board.reserves[mover][move.dropPiece]--;
     board.board[move.to] = move.piece;
@@ -475,8 +488,10 @@ function executeMove(state: SessionState, move: Move, events: SemanticEvent[] = 
   } else {
     board.board[move.from] = null;
     if (move.enPassant) board.board[capturedSquare] = null;
+    if(move.heavyPush&&move.pushTo!==undefined)board.board[move.pushTo]=pushed;
     board.board[move.to] = move.promotion ?? move.piece;
     events.push({ type: "move", from: squareOf(move.from), to: squareOf(move.to), piece: move.piece });
+    if(move.heavyPush&&move.pushTo!==undefined&&pushed)events.push({type:"push",from:squareOf(move.to),to:squareOf(move.pushTo),piece:pushed});
     if (captured) events.push({ type: "capture", at: squareOf(capturedSquare), piece: captured });
     if (move.promotion) events.push({ type: "promotion", at: squareOf(move.to), piece: move.promotion });
     if (move.castle && move.rookFrom !== undefined && move.rookTo !== undefined) {
@@ -512,12 +527,19 @@ function executeMove(state: SessionState, move: Move, events: SemanticEvent[] = 
     board.checksGiven[mover]++;
     events.push({ type: "check", color: board.turn, count: board.checksGiven[mover] });
   }
-  if (hasClassicJoker(state,mover,"three_check") && !inCheck(board,board.turn)) board.checksGiven[mover] = 0;
   const key = boardKey(board); board.repetition[key] = (board.repetition[key] ?? 0) + 1;
 }
 
+function classicActiveMoves(state:SessionState):Move[]|null{
+  const active=state.mode==="joker-classic"?state.modeState.effects?.activeMode:null,color=state.board.turn;if(!active||active.color!==color||!["woodie","wortox"].includes(active.id))return null;
+  const candidates:Move[]=[],promotion=color==="w"?0:7,allowed=(move:Move,wortox=false)=>{const copy=clone(state),mover=copy.board.turn;executeMove(copy,move);if(inCheck(copy.board,mover))return false;if(!wortox)return true;if(inCheck(copy.board,copy.board.turn))return false;const events:SemanticEvent[]=[];finishState(copy,events);if(events.some((event)=>event.type==="game-over"&&/checkmate/i.test(event.result)))return false;let valuable=0;for(let square=0;square<64;square++){const piece=copy.board.board[square];if(piece&&colorOf(piece)!==color&&["q","r","k"].includes(typeOf(piece))&&attacked(copy.board,square,color))valuable++;}return valuable<2;};
+  for(let from=0;from<64;from++){const piece=state.board.board[from];if(!piece||colorOf(piece)!==color)continue;if(active.id==="woodie"){if(typeOf(piece)!=="p")continue;for(const [dr,dc] of ROOK){let nr=row(from)+dr,nc=col(from)+dc;while(inside(nr,nc)){if(nr===promotion)break;const to=nr*8+nc,target=state.board.board[to];if(!target){const move={from,to,piece,woodie:true};if(allowed(move))candidates.push(move);}else{if(colorOf(target)!==color&&typeOf(target)!=="k"&&typeOf(target)!=="x"){const move={from,to,piece,captured:target,woodie:true};if(allowed(move))candidates.push(move);}break;}nr+=dr;nc+=dc;}}}else for(let to=0;to<64;to++){if(to===from||state.board.board[to]||classicTokenAt(state,to)||(typeOf(piece)==="p"&&(row(to)===0||row(to)===7)))continue;const move={from,to,piece,teleport:true};if(allowed(move,true))candidates.push(move);}}
+  return candidates;
+}
+
 function legalMoves(state: SessionState): Move[] {
-  const activeRules = rules(state), protectedSquares=new Set<number>(state.mode==="joker-classic"?[...(state.modeState.effects?.protected??[]).filter((entry:any)=>entry.color!==state.board.turn).map((entry:any)=>entry.square),...(state.modeState.effects?.flowers??[]).filter((entry:any)=>state.board.board[entry.square]).map((entry:any)=>entry.square)]:[]),pseudo = pseudoMoves(state).filter((move)=>!move.captured||!protectedSquares.has(move.capturedSquare??move.to));
+  const activeRules = rules(state), protectedSquares=new Set<number>(state.mode==="joker-classic"?[...(state.modeState.effects?.protected??[]).filter((entry:any)=>entry.color!==state.board.turn).map((entry:any)=>entry.square),...(state.modeState.effects?.flowers??[]).filter((entry:any)=>state.board.board[entry.square]).map((entry:any)=>entry.square)]:[]);let pseudo = (classicActiveMoves(state)??pseudoMoves(state)).filter((move)=>!move.captured||!protectedSquares.has(move.capturedSquare??move.to));
+  const wx=state.mode==="joker-classic"?state.modeState.effects?.wx78:null;if(wx?.active&&wx.color===state.board.turn)pseudo=pseudo.filter((move)=>{const copy=clone(state);executeMove(copy,move);if(inCheck(copy.board,copy.board.turn))return false;const events:SemanticEvent[]=[];finishState(copy,events);return!events.some((event)=>event.type==="game-over"&&/checkmate/i.test(event.result));});
   if (activeRules.has("antichess")) {
     const captures = pseudo.filter((move) => move.captured);
     return captures.length ? captures : pseudo;
@@ -540,7 +562,7 @@ function finishState(state: SessionState, events: SemanticEvent[]): void {
     if (kingSquare(board, "w") < 0) return finish("Black wins by atomic king explosion.", "b");
     if (kingSquare(board, "b") < 0) return finish("White wins by atomic king explosion.", "w");
   }
-  if ((activeRules.has("three_check") || hasClassicJoker(state,mover,"three_check")) && board.checksGiven[mover] >= 3) return finish(`${mover === "w" ? "White" : "Black"} wins by three checks.`, mover);
+  if ((activeRules.has("three_check") && board.checksGiven[mover] >= 3) || (hasClassicJoker(state,mover,"three_check")&&Number(state.modeState.checkStreak?.[mover]??0)>=3)) return finish(`${mover === "w" ? "White" : "Black"} wins by three checks.`, mover);
   if (activeRules.has("king_of_the_hill") && [27,28,35,36].includes(kingSquare(board, mover))) return finish(`${mover === "w" ? "White" : "Black"} claims the hill.`, mover);
   if (activeRules.has("superchess")) {
     const enemies = board.board.filter((piece) => piece && colorOf(piece) === board.turn);
@@ -562,7 +584,7 @@ function finishState(state: SessionState, events: SemanticEvent[]): void {
 function defaultModeState(mode: ModeId, rng: SeededRng, options: Record<string, unknown> = {}, now = Date.now()): Record<string, any> {
   if (mode === "joker-classic") {
     const draw = () => drawClassicPiece(rng);
-    return { hands: { w: Array.from({ length: 5 }, draw), b: Array.from({ length: 5 }, draw) }, jokers: { w: [], b: [] }, luck: { w: [], b: [] }, pendingRewards:{w:null,b:null},openingFree:{w:0,b:0},checklistStacks:{w:0,b:0},oddsBonus:{w:0,b:0},lastPlayed:{w:null,b:null},ply:0,effects:{protected:[],webs:[],flowers:[],tentacles:[],catapults:[],ghosted:[],wx78:null,maxwell:null,wanda:{w:0,b:0}} };
+    return { hands: { w: Array.from({ length: 5 }, draw), b: Array.from({ length: 5 }, draw) }, jokers: { w: [], b: [] }, luck: { w: [], b: [] }, pendingRewards:{w:null,b:null},openingFree:{w:0,b:0},checklistStacks:{w:0,b:0},checkStreak:{w:0,b:0},oddsBonus:{w:0,b:0},lastPlayed:{w:null,b:null},ply:0,effects:{protected:[],webs:[],flowers:[],tentacles:[],catapults:[],ghosted:[],activeMode:null,wx78:null,maxwell:null,wanda:{w:0,b:0}} };
   }
   if (mode === "crown-run") return { house: options.house ?? "iron", court: 1, encounter: 1, phase: "battle", favor: 0, crowns: 0, tactics: [], relics: [], rewardOffers: [], shopOffers: [], decree: null, seed: rng.state };
   if (mode === "regicide-eternal") return { doctrine: options.doctrine ?? "positional", seasonMatch: 1, souls: 0, crowns: 0, upgrades: { library: 0, treasury: 0, hourglass: 0, parallel: 0 }, parallelSummary:{completed:0,wins:0,draws:0,losses:0,lastResult:null,lastMoves:0},ascensions: 0, lastOfflineClaim: now, offlineAward: 0 };
@@ -578,11 +600,12 @@ function createState(spec: SessionSpec, now = Date.now()): SessionState {
   const multi=["four_player_teams","four_player_ffa","chaturaji"].includes(variant)?createFourPlayer(variant as FourVariant):undefined;
   const bughouse=variant==="bughouse"?{boards:[board,initialBoard("standard",rng)] as [BoardState,BoardState]}:undefined;
   if(bughouse)bughouse.boards[1].repetition[boardKey(bughouse.boards[1])]=1;
+  const modeState=defaultModeState(spec.mode,rng,spec.modeOptions,now);
   return {
     mode: spec.mode, variant, modifiers, rulesetVersion: 2, seed, rngState: rng.state, sequence: 0, commandIds: [], board,
     status: "active", result: null, winner: null, seats: spec.seats ?? (multi?["blue","green","red","yellow"]:["white", "black"]),
     clocks: { w: spec.clock?.initialMs ?? null, b: spec.clock?.initialMs ?? null }, incrementMs: spec.clock?.incrementMs ?? 0,
-    modeState: defaultModeState(spec.mode, rng, spec.modeOptions, now),multi,bughouse,
+    modeState,multi,bughouse,
   };
 }
 
@@ -633,7 +656,7 @@ class Session implements GameSession {
     return {
       mode: this.state.mode, variant: this.state.variant, modifiers: [...this.state.modifiers], sequence: this.state.sequence,
       board: visibleBoard(this.state, viewer), boardSize:8,blockedSquares:[],turn: this.state.board.turn, status: this.state.status, result: this.state.result, winner: this.state.winner,
-      legalMoves: moves.map((move) => move.dropPiece ? { to: squareOf(move.to), drop: move.dropPiece } : { from: squareOf(move.from), to: squareOf(move.to), promotion: move.promotion?.toLowerCase() }),
+      legalMoves: moves.map((move) => move.dropPiece ? { to: squareOf(move.to), drop: move.dropPiece } : { from: squareOf(move.from), to: squareOf(move.to), promotion: move.promotion?.toLowerCase(),special:move.heavyPush?"push" as const:undefined }),
       checksGiven: { ...this.state.board.checksGiven }, reserves: clone(this.state.board.reserves), clocks: { ...this.state.clocks },
       modeState: sanitizeModeState(this.state, viewer),
     };
@@ -654,7 +677,7 @@ class Session implements GameSession {
     if (!color || color !== this.state.board.turn) return reject("wrong-seat");
     const candidates = legalMoves(this.state);
     const move = command.type === "move"
-      ? candidates.find((candidate) => !candidate.dropPiece && candidate.from === indexOf(command.from) && candidate.to === indexOf(command.to) && (!candidate.promotion || candidate.promotion.toLowerCase() === (command.promotion ?? "q")))
+      ? candidates.find((candidate) => !candidate.dropPiece && candidate.from === indexOf(command.from) && candidate.to === indexOf(command.to) && (!candidate.promotion || candidate.promotion.toLowerCase() === (command.promotion ?? "q"))&&Boolean(candidate.heavyPush)===(command.special==="push"))
       : candidates.find((candidate) => candidate.dropPiece === command.piece && candidate.to === indexOf(command.to));
     if (!move) return reject("illegal-command");
     if (!this.consumeClassicCard(color, move)) return reject("illegal-command");
@@ -695,6 +718,7 @@ class Session implements GameSession {
 
   private consumeClassicCard(color: Color, move: Move): boolean {
     if (this.state.mode !== "joker-classic" || move.dropPiece) return true;
+    if(move.woodie||move.teleport){this.state.modeState.effects.activeMode=null;return true;}if(move.wanda)return true;
     const hand: PieceType[] = this.state.modeState.hands[color];
     const type = typeOf(move.piece) as PieceType;
     if (this.state.modeState.openingFree[color] > 0) { this.state.modeState.openingFree[color]--;if(this.state.modeState.openingFree[color]===0){const index=this.state.modeState.jokers[color].indexOf("opening_theory");if(index>=0)this.state.modeState.jokers[color].splice(index,1);} return true; }
@@ -709,18 +733,21 @@ class Session implements GameSession {
   private afterModeMove(color: Color, move: Move, events: SemanticEvent[]): void {
     const rng = new SeededRng(this.state.rngState);
     if (this.state.mode === "joker-classic") {
-      const effects=this.state.modeState.effects,ply=++this.state.modeState.ply,capturedSquare=move.capturedSquare??move.to;
+      const effects=this.state.modeState.effects,ply=++this.state.modeState.ply,capturedSquare=move.capturedSquare??move.to,checkNow=inCheck(this.state.board,this.state.board.turn);
       if(move.captured){const remember=(list:any[],entry:any)=>{const index=list.findIndex((item:any)=>item.square===entry.square);if(index>=0)list.splice(index,1,entry);else list.push(entry);};if(hasClassicJoker(this.state,color,"webber"))remember(effects.webs,{square:capturedSquare,color,bornAt:ply});if(hasClassicJoker(this.state,color,"wormwood"))remember(effects.flowers,{square:capturedSquare,color,bornAt:ply});if(hasClassicJoker(this.state,color,"wurt"))remember(effects.tentacles,{square:capturedSquare,color,bornAt:ply});const ghostIndex=effects.ghosted.findIndex((entry:any)=>entry.square===capturedSquare);if(ghostIndex>=0){this.state.board.board[move.to]=null;effects.ghosted.splice(ghostIndex,1);events.push({type:"explosion",squares:[squareOf(move.to)]});}}
+      const wx=effects.wx78;if(wx?.color===color){if(wx.pending){wx.pending=false;wx.active=true;this.state.board.turn=color;}else if(wx.active)effects.wx78=null;}
       for(let index=effects.catapults.length-1;index>=0;index--){const catapult=effects.catapults[index];if(catapult.readyAt>ply)continue;let target=-1,value=-1;for(let square=0;square<64;square++){const piece=this.state.board.board[square];if(!piece||colorOf(piece)===catapult.color||typeOf(piece)==="k"||typeOf(piece)==="x")continue;const score=({p:1,n:3,b:3,r:5,q:9} as Record<string,number>)[typeOf(piece)]??0;if(score>value){target=square;value=score;}}if(target>=0){const piece=this.state.board.board[target]!;this.state.board.board[target]=null;events.push({type:"capture",at:squareOf(target),piece});}effects.catapults.splice(index,1);}
       for(let index=effects.tentacles.length-1;index>=0;index--){const tentacle=effects.tentacles[index];if(ply-Number(tentacle.bornAt??0)<=1)continue;const target=adjacent(tentacle.square).find((square)=>this.state.board.board[square]);if(target===undefined)continue;const piece=this.state.board.board[target]!;this.state.board.board[target]=null;effects.tentacles.splice(index,1);events.push({type:"capture",at:squareOf(target),piece});}
-      effects.protected=effects.protected.filter((entry:any)=>entry.expiresAt>ply);effects.ghosted=effects.ghosted.filter((entry:any)=>entry.expiresAt>ply);effects.flowers=effects.flowers.filter((entry:any)=>this.state.board.board[entry.square]);
+      if(effects.maxwell){for(const side of ["w","b"] as const){let drain=3;if(side===this.state.board.turn)drain+=2;if(checkNow&&side===this.state.board.turn)drain+=8;effects.maxwell.sanity[side]=Math.max(0,Number(effects.maxwell.sanity[side]??100)-drain);if(effects.maxwell.sanity[side]===0){const victims=this.state.board.board.map((piece,square)=>piece&&colorOf(piece)===side&&typeOf(piece)!=="k"&&typeOf(piece)!=="x"?square:-1).filter((square)=>square>=0);if(victims.length){const target=rng.pick(victims),piece=this.state.board.board[target]!;this.state.board.board[target]=null;effects.maxwell.sanity[side]=25;events.push({type:"capture",at:squareOf(target),piece});}}}}
+      effects.protected=effects.protected.filter((entry:any)=>entry.expiresAt>ply);effects.ghosted=effects.ghosted.filter((entry:any)=>entry.expiresAt>ply);effects.flowers=effects.flowers.filter((entry:any)=>this.state.board.board[entry.square]);if(effects.maxwell?.expiresAt<=ply)effects.maxwell=null;for(const side of ["w","b"] as const)if(Number(effects.wanda?.[side]??0)<=ply)effects.wanda[side]=0;
       const draw=(side:Color,count:number)=>{const hand:PieceType[]=this.state.modeState.hands[side];for(let index=0;index<count&&hand.length<20;index++){const piece=drawClassicPiece(rng,hasClassicJoker(this.state,side,"pawn_shop"));hand.push(piece);events.push({type:"card",actor:side==="w"?"white":"black",piece});}};
       if(typeOf(move.piece)==="n"&&hasClassicJoker(this.state,color,"horsepower"))draw(color,1);
       if(move.captured){draw(color,classicJokerCount(this.state,color,"wilson"));this.rewardClassic(color,rng,events);const victim=opposite(color),capturedType=typeOf(move.captured);if(capturedType!=="x"&&hasClassicJoker(this.state,victim,"piece_insurance")&&this.state.modeState.hands[victim].length<20)this.state.modeState.hands[victim].push(capturedType);if(capturedType==="q"&&hasClassicJoker(this.state,victim,"royal_insurance"))draw(victim,3);}
       if(inCheck(this.state.board,this.state.board.turn)&&hasClassicJoker(this.state,color,"checklist"))this.state.modeState.checklistStacks[color]=Math.min(3,this.state.modeState.checklistStacks[color]+1);
+      if(hasClassicJoker(this.state,color,"three_check")){if(checkNow){this.state.modeState.checkStreak[color]++;this.state.modeState.checkStreak[opposite(color)]=0;}else this.state.modeState.checkStreak[color]=0;}
       const victim=opposite(color);if(hasClassicJoker(this.state,victim,"walter")&&this.state.board.board.some((piece,square)=>piece&&colorOf(piece)===victim&&attacked(this.state.board,square,color)))draw(victim,1);
       if(this.state.board.turn==="w")for(const side of ["w","b"] as const){let count=Math.max(0,1+classicJokerCount(this.state,side,"joker")+(this.state.modeState.checklistStacks[side]??0)-classicJokerCount(this.state,opposite(side),"anti_joker"));if(hasClassicJoker(this.state,side,"emergency_funds")&&this.state.board.board.filter((piece)=>piece&&colorOf(piece)===side).length<8)count++;draw(side,count);if(this.state.modeState.hands[side].length===0)draw(side,1);}
-      this.state.modeState.lastPlayed[color]=typeOf(move.piece);
+      if(!move.woodie&&!move.teleport&&!move.wanda)this.state.modeState.lastPlayed[color]=typeOf(move.piece);
     } else if (this.state.mode === "crown-run" && move.captured) {
       const relicMultiplier = this.state.modeState.relics.reduce((value: number, id: string) => value * (CROWN_RELICS.find((relic) => relic.id === id)?.favorMultiplier ?? 1), 1);
       const decree = ROYAL_DECREES.find(({ id }) => id === this.state.modeState.decree);
@@ -768,6 +795,14 @@ class Session implements GameSession {
         const rarity=rng.pick(["common","uncommon","rare","ultra","legendary"] as CardRarity[]),pool=JOKERS.filter((joker)=>joker.rarity===rarity),reward=rng.pick(pool);this.state.modeState.pendingRewards[color]={kind:"joker",id:reward.id,rarity};events.push({type:"card-reward",actor,kind:"joker",id:reward.id,rarity});discard();
       }else if(command.jokerId==="wickerbottom"){
         this.state.modeState.oddsBonus[color]=Number(this.state.modeState.oddsBonus[color]??0)+2+owned.length*2;discard();
+      }else if(command.jokerId==="woodie"||command.jokerId==="wortox"){
+        this.state.modeState.effects.activeMode={color,id:command.jokerId};discard();
+      }else if(command.jokerId==="wx78"){
+        this.state.modeState.effects.wx78={color,pending:true,active:false};discard();
+      }else if(command.jokerId==="maxwell"){
+        this.state.modeState.effects.maxwell={expiresAt:Number(this.state.modeState.ply??0)+40,sanity:{w:100,b:100},lastControlAt:null};discard();
+      }else if(command.jokerId==="wanda"){
+        this.state.modeState.effects.wanda[color]=Number(this.state.modeState.ply??0)+6;discard();
       }else if(["warly","wigfrid","winona","wendy"].includes(command.jokerId)){
         if(typeof command.target!=="string"||!/^[a-h][1-8]$/.test(command.target))return reject("illegal-command");const square=indexOf(command.target),piece=this.state.board.board[square],effects=this.state.modeState.effects,ply=Number(this.state.modeState.ply??0);
         if(command.jokerId==="warly"){if(!piece||colorOf(piece)!==color||typeOf(piece)==="k")return reject("illegal-command");effects.protected.push({square,color,expiresAt:ply+2});}
@@ -900,6 +935,7 @@ function stateLegalForViewer(state: SessionState, color: Color | null): Move[] {
   if(state.mode==="joker-classic"&&(state.modeState.pendingRewards.w||state.modeState.pendingRewards.b))return[];
   const moves = legalMoves(state);
   if (state.mode !== "joker-classic") return moves;
+  if(state.modeState.effects?.activeMode?.color===color)return moves;
   const hand: PieceType[] = state.modeState.hands[color];
   if (inCheck(state.board, color) || state.modeState.openingFree[color]>0 || !moves.some((move) => hand.includes(typeOf(move.piece) as PieceType))) return moves;
   return moves.filter((move) => move.dropPiece || hand.includes(typeOf(move.piece) as PieceType) || ((move.captured||move.capturedToken)&&hasClassicJoker(state,color,"bloodthirst")) || (attacked(state.board,move.from,opposite(color))&&hasClassicJoker(state,color,"fear_response")) || (state.modeState.lastPlayed[color]===typeOf(move.piece)&&hasClassicJoker(state,color,"refunds")));
@@ -918,8 +954,8 @@ function applyOfflineProgress(state: SessionState, now: number): void {
 function normalizeLoadedState(state:SessionState):void{
   const mode=state.modeState;if(state.mode==="regicide-eternal"){mode.parallelSummary={completed:Number(mode.parallelSummary?.completed??0),wins:Number(mode.parallelSummary?.wins??0),draws:Number(mode.parallelSummary?.draws??0),losses:Number(mode.parallelSummary?.losses??0),lastResult:mode.parallelSummary?.lastResult??null,lastMoves:Number(mode.parallelSummary?.lastMoves??0)};return;}if(state.mode!=="joker-classic")return;
   mode.hands={w:Array.isArray(mode.hands?.w)?mode.hands.w:[],b:Array.isArray(mode.hands?.b)?mode.hands.b:[]};mode.jokers={w:Array.isArray(mode.jokers?.w)?mode.jokers.w:[],b:Array.isArray(mode.jokers?.b)?mode.jokers.b:[]};mode.luck={w:Array.isArray(mode.luck?.w)?mode.luck.w:[],b:Array.isArray(mode.luck?.b)?mode.luck.b:[]};
-  mode.pendingRewards={w:mode.pendingRewards?.w??null,b:mode.pendingRewards?.b??null};mode.openingFree={w:Number(mode.openingFree?.w??0),b:Number(mode.openingFree?.b??0)};mode.checklistStacks={w:Number(mode.checklistStacks?.w??0),b:Number(mode.checklistStacks?.b??0)};mode.oddsBonus={w:Number(mode.oddsBonus?.w??0),b:Number(mode.oddsBonus?.b??0)};mode.lastPlayed={w:mode.lastPlayed?.w??null,b:mode.lastPlayed?.b??null};
-  mode.ply=Number(mode.ply??0);const effects=mode.effects??{};mode.effects={protected:Array.isArray(effects.protected)?effects.protected:[],webs:Array.isArray(effects.webs)?effects.webs:[],flowers:Array.isArray(effects.flowers)?effects.flowers:[],tentacles:Array.isArray(effects.tentacles)?effects.tentacles:[],catapults:Array.isArray(effects.catapults)?effects.catapults:[],ghosted:Array.isArray(effects.ghosted)?effects.ghosted:[],wx78:effects.wx78??null,maxwell:effects.maxwell??null,wanda:{w:Number(effects.wanda?.w??0),b:Number(effects.wanda?.b??0)}};
+  mode.pendingRewards={w:mode.pendingRewards?.w??null,b:mode.pendingRewards?.b??null};mode.openingFree={w:Number(mode.openingFree?.w??0),b:Number(mode.openingFree?.b??0)};mode.checklistStacks={w:Number(mode.checklistStacks?.w??0),b:Number(mode.checklistStacks?.b??0)};mode.checkStreak={w:Number(mode.checkStreak?.w??0),b:Number(mode.checkStreak?.b??0)};mode.oddsBonus={w:Number(mode.oddsBonus?.w??0),b:Number(mode.oddsBonus?.b??0)};mode.lastPlayed={w:mode.lastPlayed?.w??null,b:mode.lastPlayed?.b??null};
+  mode.ply=Number(mode.ply??0);const effects=mode.effects??{},active=effects.activeMode;mode.effects={protected:Array.isArray(effects.protected)?effects.protected:[],webs:Array.isArray(effects.webs)?effects.webs:[],flowers:Array.isArray(effects.flowers)?effects.flowers:[],tentacles:Array.isArray(effects.tentacles)?effects.tentacles:[],catapults:Array.isArray(effects.catapults)?effects.catapults:[],ghosted:Array.isArray(effects.ghosted)?effects.ghosted:[],activeMode:active&&["woodie","wortox"].includes(active.id)&&(active.color==="w"||active.color==="b")?active:null,wx78:effects.wx78??null,maxwell:effects.maxwell??null,wanda:{w:Number(effects.wanda?.w??0),b:Number(effects.wanda?.b??0)}};
 }
 
 export function openSession(source: SessionSpec | SaveV2, dependencies: { clock?: Clock; rng?: SeededRng } = {}): GameSession {
@@ -963,7 +999,7 @@ const BOT_VALUES:Readonly<Record<string,number>>={p:100,n:320,b:330,r:500,q:900,
 interface BotBudget{nodes:number;limit:number;}
 
 function botCommand(move:SessionView["legalMoves"][number]):GameCommand{
-  return move.drop?{type:"drop",piece:move.drop as Exclude<PieceType,"k">,to:move.to}:{type:"move",from:move.from!,to:move.to,promotion:(move.promotion as MoveCommand["promotion"])??"q"};
+  if(move.drop)return{type:"drop",piece:move.drop as Exclude<PieceType,"k">,to:move.to};const command:MoveCommand={type:"move",from:move.from!,to:move.to,promotion:(move.promotion as MoveCommand["promotion"])??"q"};if(move.special)command.special=move.special;return command;
 }
 
 function botScore(session:GameSession,root:ActorId):number{
