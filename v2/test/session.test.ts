@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { activeActors, chooseBotCommand, openSession, sessionFen, VARIANT_MODIFIERS, type GameSession, type PieceType } from "../src/core/session";
+import { activeActors, chooseBotCommand, openSession, sessionFen, squareOf, VARIANT_MODIFIERS, type GameSession, type PieceType } from "../src/core/session";
 
 const viewerFor=(session:GameSession):"white"|"black"=>session.view("public").turn==="w"?"white":"black";
 function stateHash(value:unknown):string{const text=JSON.stringify(value);let hash=2166136261;for(let index=0;index<text.length;index++){hash^=text.charCodeAt(index);hash=Math.imul(hash,16777619);}return(hash>>>0).toString(16).padStart(8,"0");}
@@ -70,6 +70,39 @@ test("every advertised Battle base and modifier subset opens a legal position",(
     const modifiers=allowed.filter((_,index)=>mask&(1<<index)),session=openSession({mode:"battle",variant:variant as keyof typeof VARIANT_MODIFIERS,modifiers:[...modifiers],seed:17}),actor=activeActors(session)[0];
     assert.ok(session.view(actor).legalMoves.length>0,`${variant} [${modifiers.join(", ")}]`);
   }
+});
+
+test("Superchess treats kings as capturable pieces and draws when the next army cannot move",()=>{
+  const capture=openSession({mode:"battle",variant:"superchess",initialFen:"7k/6Q1/8/8/8/8/8/K7 w - - 0 1"});assert.ok(capture.view("white").legalMoves.some(({from,to})=>from==="g7"&&to==="h8"));const result=capture.submit("white","last-piece",0,{type:"move",from:"g7",to:"h8"});assert.equal(result.accepted,true);assert.equal(capture.view("public").winner,"w");assert.match(capture.view("public").result!,/every enemy piece/i);assert.ok(result.events.some((event)=>event.type==="capture"&&event.piece==="k"));
+  const trapped=altered(openSession({mode:"battle",variant:"superchess",initialFen:"k7/8/8/8/8/8/7R/7K w - - 0 1"}),state=>{for(const [index,piece] of [[1,"p"],[8,"p"],[9,"p"],[16,"X"],[17,"X"]] as const)state.board.board[index]=piece;});assert.equal(trapped.submit("white","seal",0,{type:"move",from:"h2",to:"h3"}).accepted,true);assert.equal(trapped.view("public").winner,null);assert.match(trapped.view("public").result!,/no legal moves/i);
+});
+
+test("Antichess permits capture of the non-royal king and awards the empty army",()=>{
+  const session=openSession({mode:"battle",variant:"antichess",initialFen:"7k/6Q1/8/8/8/8/8/K7 w - - 0 1"}),moves=session.view("white").legalMoves;assert.deepEqual(moves.map(({from,to})=>[from,to]),[["g7","h8"]]);const result=session.submit("white","give-away",0,{type:"move",from:"g7",to:"h8"});assert.equal(result.accepted,true);assert.equal(session.view("public").winner,"b");assert.match(session.view("public").result!,/antichess/i);
+});
+
+test("Atomic removes the capturer and adjacent non-pawns, preserves adjacent pawns, and explodes kings",()=>{
+  const blast=openSession({mode:"battle",variant:"atomic",initialFen:"4k3/8/8/8/3r4/2PRP3/8/4K3 w - - 0 1"}),hit=blast.submit("white","blast",0,{type:"move",from:"d3",to:"d4"});assert.equal(hit.accepted,true);const board=blast.view("public").board;assert.equal(board[35],null);assert.equal(board[42],"P");assert.equal(board[44],"P");assert.ok(hit.events.some((event)=>event.type==="explosion"&&event.squares.includes("d4")));
+  const king=openSession({mode:"battle",variant:"atomic",initialFen:"8/8/8/4k3/3r4/2B5/8/4K3 w - - 0 1"}),result=king.submit("white","royal-blast",0,{type:"move",from:"c3",to:"d4"});assert.equal(result.accepted,true);assert.equal(king.view("public").winner,"w");assert.match(king.view("public").result!,/atomic king explosion/i);
+});
+
+test("Three-Check and King of the Hill finish on their defining third check and center step",()=>{
+  const checks=altered(openSession({mode:"battle",variant:"three_check",initialFen:"4k3/8/8/8/8/8/4R3/4K3 w - - 0 1"}),state=>state.board.checksGiven.w=2),third=checks.submit("white","third-check",0,{type:"move",from:"e2",to:"e7"});assert.equal(third.accepted,true);assert.equal(checks.view("public").checksGiven.w,3);assert.equal(checks.view("public").winner,"w");assert.match(checks.view("public").result!,/three checks/i);
+  const hill=openSession({mode:"battle",variant:"king_of_the_hill",initialFen:"7k/8/8/8/8/3K4/8/8 w - - 0 1"});assert.equal(hill.submit("white","claim",0,{type:"move",from:"d3",to:"d4"}).accepted,true);assert.equal(hill.view("public").winner,"w");assert.match(hill.view("public").result!,/hill/i);
+});
+
+test("Crazyhouse captures into reserve and executes a legal pawn drop",()=>{
+  const session=openSession({mode:"battle",variant:"crazyhouse",initialFen:"4k3/8/8/3p4/4P3/8/8/4K3 w - - 0 1"});assert.equal(session.submit("white","capture",0,{type:"move",from:"e4",to:"d5"}).accepted,true);assert.equal(session.view("white").reserves.w.p,1);assert.equal(session.submit("black","reply",1,{type:"move",from:"e8",to:"f7"}).accepted,true);const drop=session.submit("white","drop",2,{type:"drop",piece:"p",to:"e4"});assert.equal(drop.accepted,true);assert.ok(drop.events.some((event)=>event.type==="drop"&&event.at==="e4"));assert.equal(session.view("white").reserves.w.p,0);assert.equal(session.view("public").board[36],"P");
+});
+
+test("Petrified captures become uncapturable walls and Setup Chess is seeded with castling disabled",()=>{
+  const stone=openSession({mode:"battle",variant:"petrified",initialFen:"4k3/8/8/3p4/4P3/8/8/4K3 w - - 0 1"});assert.equal(stone.submit("white","stone",0,{type:"move",from:"e4",to:"d5"}).accepted,true);assert.equal(stone.view("public").board[27],"X");assert.ok(!stone.view("black").legalMoves.some(({to})=>to==="d5"));assert.deepEqual(openSession(stone.snapshot()).view("public"),stone.view("public"));
+  const first=openSession({mode:"battle",variant:"setup_chess",seed:91}),second=openSession({mode:"battle",variant:"setup_chess",seed:91});assert.deepEqual(first.view("public").board,second.view("public").board);const back=first.view("public").board.slice(56),king=back.indexOf("K"),rooks=back.flatMap((piece,index)=>piece==="R"?[index]:[]),bishops=back.flatMap((piece,index)=>piece==="B"?[index]:[]);assert.ok(rooks[0]<king&&king<rooks[1]);assert.notEqual(bishops[0]%2,bishops[1]%2);assert.ok(!first.view("white").legalMoves.some(({from,to})=>from===`abcdefgh`[king]+"1"&&["c1","g1"].includes(to)));
+});
+
+test("Chess960 castling is atomic when king or rook already occupies a destination square",()=>{
+  const cases=[[2,"g1","f1"],[8,"g1","f1"],[3,"c1","d1"],[22,"c1","d1"]] as const;
+  for(const [seed,kingTo,rookTo] of cases){const session=altered(openSession({mode:"battle",variant:"chess960",seed}),state=>{const source=state.board.castleSource;state.board.board.fill(null);state.board.board[source.wKing]="K";state.board.board[source.wQueenRook]="R";state.board.board[source.wKingRook]="R";state.board.board[7]="k";state.board.board[15]="p";state.board.castling={wk:true,wq:true,bk:false,bq:false};state.board.enPassant=null;state.board.repetition={};}),source=(session.snapshot().state as any).board.castleSource,from=squareOf(source.wKing);assert.ok(session.view("white").legalMoves.some((move)=>move.from===from&&move.to===kingTo),`seed ${seed} must castle ${from}-${kingTo}`);const result=session.submit("white",`castle-${seed}`,0,{type:"move",from,to:kingTo});assert.equal(result.accepted,true);const board=session.view("public").board;assert.equal(board[(8-Number(kingTo[1]))*8+"abcdefgh".indexOf(kingTo[0])],"K");assert.equal(board[(8-Number(rookTo[1]))*8+"abcdefgh".indexOf(rookTo[0])],"R");assert.ok(result.events.some((event)=>event.type==="castle"));}
 });
 
 test("classic hands are private and gate movement", () => {

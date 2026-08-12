@@ -11,6 +11,8 @@ const ROOK=[[-1,0],[1,0],[0,-1],[0,1]] as const,BISHOP=[[-1,-1],[-1,1],[1,-1],[1
 const idx=(row:number,col:number)=>row*FOUR_SIZE+col,rc=(square:number)=>({row:Math.floor(square/FOUR_SIZE),col:square%FOUR_SIZE});
 export function fourVoid(row:number,col:number):boolean{return row<0||row>=FOUR_SIZE||col<0||col>=FOUR_SIZE||((row<3||row>=11)&&(col<3||col>=11));}
 const color=(piece:string)=>piece[0] as FourColor,type=(piece:string)=>piece[1];
+const allied=(state:FourPlayerState,first:FourColor,second:FourColor)=>first===second||(state.variant==="four_player_teams"&&((first==="b"||first==="y")&&(second==="b"||second==="y")||(first==="r"||first==="g")&&(second==="r"||second==="g")));
+const updateResult=(state:FourPlayerState):boolean=>{const alive=FOUR_COLORS.filter((side)=>!state.eliminated.includes(side));if(state.variant==="four_player_teams"){if(state.eliminated.includes("r")&&state.eliminated.includes("g"))state.result="Blue and Yellow win.";else if(state.eliminated.includes("b")&&state.eliminated.includes("y"))state.result="Red and Green win.";}else if(alive.length===1)state.result=`${FOUR_NAMES[alive[0]]} wins.`;return Boolean(state.result);};
 
 export function createFourPlayer(variant:FourVariant):FourPlayerState{
   const board=new Array<string|null>(FOUR_SIZE*FOUR_SIZE).fill(null),put=(r:number,c:number,piece:string)=>board[idx(r,c)]=piece;
@@ -21,8 +23,8 @@ export function createFourPlayer(variant:FourVariant):FourPlayerState{
 
 function pseudo(state:FourPlayerState,side:FourColor):FourMove[]{
   const result:FourMove[]=[],eliminated=new Set(state.eliminated);
-  const add=(from:number,row:number,col:number,promotion?:string)=>{if(fourVoid(row,col))return;const to=idx(row,col),target=state.board[to];if(!target||color(target)!==side)result.push({from,to,piece:state.board[from]!,captured:target??undefined,promotion});};
-  const ray=(from:number,dr:number,dc:number)=>{let{row,col}=rc(from);row+=dr;col+=dc;while(!fourVoid(row,col)){const target=state.board[idx(row,col)];if(target&&color(target)===side)break;add(from,row,col);if(target)break;row+=dr;col+=dc;}};
+  const add=(from:number,row:number,col:number,promotion?:string)=>{if(fourVoid(row,col))return;const to=idx(row,col),target=state.board[to];if(!target||!allied(state,color(target),side))result.push({from,to,piece:state.board[from]!,captured:target??undefined,promotion});};
+  const ray=(from:number,dr:number,dc:number)=>{let{row,col}=rc(from);row+=dr;col+=dc;while(!fourVoid(row,col)){const target=state.board[idx(row,col)];if(target&&allied(state,color(target),side))break;add(from,row,col);if(target)break;row+=dr;col+=dc;}};
   for(let from=0;from<state.board.length;from++){
     const piece=state.board[from];if(!piece||color(piece)!==side||eliminated.has(side))continue;const{row,col}=rc(from),pieceType=type(piece);
     if(pieceType==="K")for(const[dr,dc]of STEP)add(from,row+dr,col+dc);
@@ -32,7 +34,7 @@ function pseudo(state:FourPlayerState,side:FourColor):FourMove[]{
     if(pieceType==="P"){
       const dr=side==="r"?-1:side==="b"?1:0,dc=side==="y"?1:side==="g"?-1:0,promotes=(r:number,c:number)=>side==="r"?r<=2:side==="b"?r>=11:side==="y"?c>=11:c<=2;
       const oneR=row+dr,oneC=col+dc;if(!fourVoid(oneR,oneC)&&!state.board[idx(oneR,oneC)]){if(promotes(oneR,oneC))for(const next of["Q","R","B","N"])add(from,oneR,oneC,`${side}${next}`);else add(from,oneR,oneC);const start=side==="r"?row===12:side==="b"?row===1:side==="y"?col===1:col===12,twoR=row+2*dr,twoC=col+2*dc;if(start&&!fourVoid(twoR,twoC)&&!state.board[idx(twoR,twoC)])add(from,twoR,twoC);}
-      const captures=dr?[ [dr,-1],[dr,1] ]:[[-1,dc],[1,dc]];for(const[cdr,cdc]of captures){const r=row+cdr,c=col+cdc,target=fourVoid(r,c)?null:state.board[idx(r,c)];if(target&&color(target)!==side){if(promotes(r,c))for(const next of["Q","R","B","N"])add(from,r,c,`${side}${next}`);else add(from,r,c);}}
+      const captures=dr?[ [dr,-1],[dr,1] ]:[[-1,dc],[1,dc]];for(const[cdr,cdc]of captures){const r=row+cdr,c=col+cdc,target=fourVoid(r,c)?null:state.board[idx(r,c)];if(target&&!allied(state,color(target),side)){if(promotes(r,c))for(const next of["Q","R","B","N"])add(from,r,c,`${side}${next}`);else add(from,r,c);}}
     }
   }
   return result;
@@ -40,7 +42,7 @@ function pseudo(state:FourPlayerState,side:FourColor):FourMove[]{
 
 function inCheck(state:FourPlayerState,side:FourColor):boolean{
   const king=state.board.indexOf(`${side}K`);if(king<0)return true;
-  return FOUR_COLORS.some((attacker)=>attacker!==side&&!state.eliminated.includes(attacker)&&pseudo(state,attacker).some(({to})=>to===king));
+  return FOUR_COLORS.some((attacker)=>!allied(state,attacker,side)&&!state.eliminated.includes(attacker)&&pseudo(state,attacker).some(({to})=>to===king));
 }
 export function fourLegalMoves(state:FourPlayerState):FourMove[]{
   const side=FOUR_COLORS[state.turnIndex];return pseudo(state,side).filter((move)=>{const copy=structuredClone(state);copy.board[move.from]=null;copy.board[move.to]=move.promotion??move.piece;if(move.captured&&type(move.captured)==="K")copy.eliminated.push(color(move.captured));return!inCheck(copy,side);});
@@ -48,12 +50,8 @@ export function fourLegalMoves(state:FourPlayerState):FourMove[]{
 
 export function applyFourMove(state:FourPlayerState,move:FourMove):void{
   state.board[move.from]=null;state.board[move.to]=move.promotion??move.piece;if(move.captured&&type(move.captured)==="K")state.eliminated.push(color(move.captured));
-  const alive=FOUR_COLORS.filter((side)=>!state.eliminated.includes(side));
-  if(state.variant==="four_player_teams"){
-    if(state.eliminated.includes("r")&&state.eliminated.includes("g"))state.result="Blue and Yellow win.";
-    if(state.eliminated.includes("b")&&state.eliminated.includes("y"))state.result="Red and Green win.";
-  }else if(alive.length===1)state.result=`${FOUR_NAMES[alive[0]]} wins.`;
-  for(let step=1;step<=4;step++){const next=(state.turnIndex+step)%4,side=FOUR_COLORS[next];if(state.eliminated.includes(side))continue;state.turnIndex=next;if(fourLegalMoves(state).length)return;state.eliminated.push(side);}
+  if(updateResult(state))return;
+  for(let step=1;step<=4;step++){const next=(state.turnIndex+step)%4,side=FOUR_COLORS[next];if(state.eliminated.includes(side))continue;state.turnIndex=next;if(fourLegalMoves(state).length)return;state.eliminated.push(side);if(updateResult(state))return;}
 }
 
 export function fourSquare(index:number):string{return`${"abcdefghijklmn"[index%FOUR_SIZE]}${FOUR_SIZE-Math.floor(index/FOUR_SIZE)}`;}

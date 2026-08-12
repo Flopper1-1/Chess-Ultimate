@@ -346,20 +346,20 @@ function rayAttacks(board: Array<string | null>, r: number, c: number, tr: numbe
 function kingSquare(board: BoardState, color: Color): number { return board.board.indexOf(color === "w" ? "K" : "k"); }
 function inCheck(board: BoardState, color: Color): boolean { const square = kingSquare(board, color); return square >= 0 && attacked(board, square, opposite(color)); }
 
-function pushStep(board: BoardState, moves: Move[], from: number, r: number, c: number): void {
+function pushStep(board: BoardState, moves: Move[], from: number, r: number, c: number, nonRoyal=false): void {
   if (!inside(r, c)) return;
   const piece = board.board[from]!, target = board.board[r * 8 + c];
-  if (!target || (colorOf(target) !== colorOf(piece) && typeOf(target) !== "k")) moves.push({ from, to: r * 8 + c, piece, captured: target ?? undefined });
+  if (!target || (colorOf(target) !== colorOf(piece) && (nonRoyal || typeOf(target) !== "k"))) moves.push({ from, to: r * 8 + c, piece, captured: target ?? undefined });
 }
 
-function pushRays(board: BoardState, moves: Move[], from: number, directions: readonly (readonly [number, number])[]): void {
+function pushRays(board: BoardState, moves: Move[], from: number, directions: readonly (readonly [number, number])[], nonRoyal=false): void {
   const piece = board.board[from]!, color = colorOf(piece), r = row(from), c = col(from);
   for (const [dr, dc] of directions) {
     let nr = r + dr, nc = c + dc;
     while (inside(nr, nc)) {
       const to = nr * 8 + nc, target = board.board[to];
       if (!target) moves.push({ from, to, piece });
-      else { if (colorOf(target) !== color && typeOf(target) !== "x" && typeOf(target) !== "k") moves.push({ from, to, piece, captured: target }); break; }
+      else { if (colorOf(target) !== color && typeOf(target) !== "x" && (nonRoyal || typeOf(target) !== "k")) moves.push({ from, to, piece, captured: target }); break; }
       nr += dr; nc += dc;
     }
   }
@@ -393,10 +393,10 @@ function castleMoves(board: BoardState, moves: Move[], from: number, color: Colo
   for (const choice of choices) {
     if (!choice.enabled || typeOf(board.board[choice.rook] ?? "x") !== "r") continue;
     const required = new Set<number>();
-    const stepK = choice.kingTo > from ? 1 : -1;
-    for (let square = from + stepK; square !== choice.kingTo + stepK; square += stepK) required.add(square);
-    const stepR = choice.rookTo > choice.rook ? 1 : -1;
-    for (let square = choice.rook + stepR; square !== choice.rookTo + stepR; square += stepR) required.add(square);
+    const stepK = choice.kingTo === from ? 0 : choice.kingTo > from ? 1 : -1;
+    if(stepK)for (let square = from + stepK; square !== choice.kingTo + stepK; square += stepK) required.add(square);
+    const stepR = choice.rookTo === choice.rook ? 0 : choice.rookTo > choice.rook ? 1 : -1;
+    if(stepR)for (let square = choice.rook + stepR; square !== choice.rookTo + stepR; square += stepR) required.add(square);
     required.delete(from); required.delete(choice.rook);
     if ([...required].some((square) => board.board[square])) continue;
     const kingPath: number[] = [];
@@ -407,7 +407,7 @@ function castleMoves(board: BoardState, moves: Move[], from: number, color: Colo
 }
 
 function pseudoMoves(state: SessionState): Move[] {
-  const board = state.board, result: Move[] = [], activeRules = rules(state);
+  const board = state.board, result: Move[] = [], activeRules = rules(state),nonRoyal=activeRules.has("antichess")||activeRules.has("superchess");
   if (activeRules.has("crazyhouse") || hasClassicJoker(state,board.turn,"crazyhouse")) {
     for (const piece of PIECES) {
       if (!board.reserves[board.turn][piece]) continue;
@@ -436,7 +436,7 @@ function pseudoMoves(state: SessionState): Move[] {
           const nr = r + direction, nc = c + dc;
           if (!inside(nr, nc)) continue;
           const to = nr * 8 + nc, target = board.board[to];
-          if (target && colorOf(target) === opposite(color) && typeOf(target) !== "x" && typeOf(target) !== "k") {
+          if (target && colorOf(target) === opposite(color) && typeOf(target) !== "x" && (nonRoyal || typeOf(target) !== "k")) {
             if (nr === promotion) for (const promote of ["q","r","b","n"]) result.push({ from, to, piece, captured: target, promotion: color === "w" ? promote.toUpperCase() : promote });
             else result.push({ from, to, piece, captured: target });
           } else if (board.enPassant === to) {
@@ -446,12 +446,12 @@ function pseudoMoves(state: SessionState): Move[] {
         }
         break;
       }
-      case "n": for (const [dr, dc] of KNIGHT) pushStep(board, result, from, r + dr, c + dc); break;
-      case "b": pushRays(board, result, from, BISHOP);if(hasClassicJoker(state,color,"bunny_bishop"))pushJumpRays(state,result,from,BISHOP,"bunnyBishop");break;
-      case "r": pushRays(board, result, from, ROOK);pushHeavyRook(state,result,from);break;
-      case "q": pushRays(board, result, from, [...BISHOP, ...ROOK]);if(hasClassicJoker(state,color,"ghost_queen"))pushJumpRays(state,result,from,[...BISHOP,...ROOK],"ghostQueen");break;
+      case "n": for (const [dr, dc] of KNIGHT) pushStep(board, result, from, r + dr, c + dc,nonRoyal); break;
+      case "b": pushRays(board, result, from, BISHOP,nonRoyal);if(hasClassicJoker(state,color,"bunny_bishop"))pushJumpRays(state,result,from,BISHOP,"bunnyBishop");break;
+      case "r": pushRays(board, result, from, ROOK,nonRoyal);pushHeavyRook(state,result,from);break;
+      case "q": pushRays(board, result, from, [...BISHOP, ...ROOK],nonRoyal);if(hasClassicJoker(state,color,"ghost_queen"))pushJumpRays(state,result,from,[...BISHOP,...ROOK],"ghostQueen");break;
       case "k": {
-        for (const [dr, dc] of KING) pushStep(board, result, from, r + dr, c + dc);
+        for (const [dr, dc] of KING) pushStep(board, result, from, r + dr, c + dc,nonRoyal);
         if(state.mode==="joker-classic")pushWanda(state,result,from);
         if (!activeRules.has("antichess") && !activeRules.has("superchess")) castleMoves(board, result, from, color);
         break;
@@ -487,7 +487,9 @@ function executeMove(state: SessionState, move: Move, events: SemanticEvent[] = 
     board.board[move.to] = move.piece;
     events.push({ type: "drop", at: squareOf(move.to), piece: move.piece });
   } else {
+    const castleRook=move.castle&&move.rookFrom!==undefined?board.board[move.rookFrom]:null;
     board.board[move.from] = null;
+    if(move.castle&&move.rookFrom!==undefined)board.board[move.rookFrom]=null;
     if (move.enPassant) board.board[capturedSquare] = null;
     if(move.heavyPush&&move.pushTo!==undefined)board.board[move.pushTo]=pushed;
     board.board[move.to] = move.promotion ?? move.piece;
@@ -496,7 +498,7 @@ function executeMove(state: SessionState, move: Move, events: SemanticEvent[] = 
     if (captured) events.push({ type: "capture", at: squareOf(capturedSquare), piece: captured });
     if (move.promotion) events.push({ type: "promotion", at: squareOf(move.to), piece: move.promotion });
     if (move.castle && move.rookFrom !== undefined && move.rookTo !== undefined) {
-      const rook = board.board[move.rookFrom]; board.board[move.rookFrom] = null; board.board[move.rookTo] = rook;
+      board.board[move.rookTo] = castleRook;
       events.push({ type: "castle", color: mover, side: move.castle });
     }
     if(move.capturedToken&&state.mode==="joker-classic"){const list=state.modeState.effects[move.capturedToken==="web"?"webs":move.capturedToken==="tentacle"?"tentacles":"catapults"],index=list.findIndex((entry:any)=>entry.square===move.to);if(index>=0)list.splice(index,1);}
@@ -568,6 +570,8 @@ function finishState(state: SessionState, events: SemanticEvent[]): void {
   if (activeRules.has("superchess")) {
     const enemies = board.board.filter((piece) => piece && colorOf(piece) === board.turn);
     if (!enemies.length) return finish(`${mover === "w" ? "White" : "Black"} captured every enemy piece.`, mover);
+    if (!legalMoves(state).length) return finish("Draw — no legal moves.", null);
+    return;
   }
   const available = legalMoves(state);
   if (activeRules.has("antichess")) {

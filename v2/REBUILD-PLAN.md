@@ -48,7 +48,7 @@ The existing v2 is a useful technical prototype, not a nearly finished game.
 | Application shell | Sandboxed Electron window, `app://`, CSP, context isolation, allowlisted preload API | Strong foundation |
 | Core session | Deterministic command/sequence/save seam used by local play, bots, server, Crown, and Regicide | Strong foundation |
 | Standard chess | Legal play, canonical perft through depth three, castling, promotion, en passant, repetition, and fifty-move fixtures | Verified core |
-| Battle | Every advertised base can open; four-player and Bughouse have dedicated state | Broad skeleton, not parity |
+| Battle | Standard perft; defining fixtures for Superchess, Antichess, Atomic, Three-Check, Hill, Crazyhouse, Petrified, Setup, and Chess960 edge castling; team alliances/no-move completion; Bughouse transfer | Core parity substantially improved; modifier intersections and full match/online breadth remain |
 | Classic | All 39 legacy Joker IDs and four Luck IDs are named in executable fixtures; hands, gating, rewards, permission/draw/capture/economy passives, card-engine actives, targeted rites, hazards, movement replacements, timed effects, Siege Rook push, and deterministic Maxwell possession run through the authoritative session | Broad parity baseline; tuning and edge cases remain |
 | Crown | One scripted first-Court loop demonstrates Trial, reward, shop, boss Decree, victory, Crown award, and exact resume | Identity prototype only |
 | Regicide | Watched chess, one deterministic parallel result, upgrade purchase, offline Souls, Throne labeling, and Ascension reset exist | Identity prototype only |
@@ -62,7 +62,7 @@ The existing v2 is a useful technical prototype, not a nearly finished game.
 
 Current verification on August 12, 2026:
 
-- `npm run test:v2`: **46 passing**.
+- `npm run test:v2`: **55 passing**.
 - `npm run build:v2`: **passing**.
 - Most recent Electron suite: **16 passing scenarios**.
 - Most recent server suite: **one broad passing integration scenario**.
@@ -307,6 +307,8 @@ Rules:
 
 ### Gate 6 — Battle rules and multiplayer parity
 
+**Status: direct core-family baseline in progress.** Superchess and Antichess now capture non-royal kings correctly; Superchess no-move positions draw; Atomic, Three-Check, Hill, Crazyhouse, Petrified, and seeded Setup behavior have direct end-state fixtures; Chess960 castling is atomic when a king or rook begins on a destination square; Four-Player Teams respects partner alliances and both Teams/FFA resolve immediately after no-move elimination. Bughouse partner transfer remains covered. Modifier intersections, promotion/elimination breadth, clocks, surrender, analysis/PGN, tutorials/achievements, and complete online matrices remain.
+
 - Complete Standard, Chess960, Three-Check, Atomic, King of the Hill, Fog, Antichess, Crazyhouse, Four-Player Teams, Four-Player FFA, Bughouse, Chaturaji, Setup Chess, Petrified, and Superchess.
 - Verify every permitted modifier subset and reject every unsupported combination before start or load.
 - Finish variant-aware bots, drops, multi-seat completion, surrender, clocks, saves, analysis, PGN where applicable, tutorials, and achievements.
@@ -382,6 +384,14 @@ Work proceeds in two narrow lanes so mechanics continue without mass-producing r
 6. **Done:** restore deterministic Maxwell possession through the shared command seam and the real Electron client.
 7. **Next after the presentation proof:** close tuning and compatibility edge cases.
 8. Add bot decisions, private online views, invalid-target tests, save/resume at each duration boundary, and tactile UI/SFX only after the rules are stable.
+
+### Lane C — Battle rules parity
+
+1. **Done:** replace opening-only confidence with direct defining fixtures for every two-player base family.
+2. **Done:** restore non-royal king capture in Superchess/Antichess and atomic Chess960 castling for destination-overlap positions.
+3. **Done:** enforce Four-Player Teams alliances and immediate victory after automatic no-move elimination.
+4. **Next:** close Bughouse mate/team completion, four-color promotion/elimination, modifier-intersection, surrender, and clock fixtures.
+5. Then cover the same matrices through authoritative rooms, restart recovery, bots, saves, and seat-filtered views.
 
 No environment batch, portrait batch, or complete card skin batch begins before the new Battle presentation proof is approved. Mechanic work may continue because it does not lock in rejected art.
 
