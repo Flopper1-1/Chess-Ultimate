@@ -1,5 +1,5 @@
 import type { ModeId } from "../shared/modes";
-import { CROWN_FENS, CROWN_RELICS, CROWN_TACTICS, ROYAL_DECREES } from "./crown-content";
+import { CROWN_FENS, CROWN_RELICS, CROWN_TACTICS, ROYAL_DECREES, crownShopCost } from "./crown-content";
 import { JOKERS, LUCK_CARDS, type CardRarity } from "./joker-content";
 import { applyFourMove, createFourPlayer, FOUR_COLORS, FOUR_SIZE, fourIndex, fourLegalMoves, fourSquare, fourVoid, resignFour, type FourColor, type FourPlayerState, type FourVariant } from "./four-player";
 
@@ -800,10 +800,12 @@ class Session implements GameSession {
       if(this.state.board.turn==="w")for(const side of ["w","b"] as const){let count=Math.max(0,1+classicJokerCount(this.state,side,"joker")+(this.state.modeState.checklistStacks[side]??0)-classicJokerCount(this.state,opposite(side),"anti_joker"));if(hasClassicJoker(this.state,side,"emergency_funds")&&this.state.board.board.filter((piece)=>piece&&colorOf(piece)===side).length<8)count++;draw(side,count);if(this.state.modeState.hands[side].length===0)draw(side,1);}
       if(!move.woodie&&!move.teleport&&!move.wanda)this.state.modeState.lastPlayed[color]=typeOf(move.piece);
     } else if (this.state.mode === "crown-run" && move.captured) {
-      const relicMultiplier = this.state.modeState.relics.reduce((value: number, id: string) => value * (CROWN_RELICS.find((relic) => relic.id === id)?.favorMultiplier ?? 1), 1);
+      const relics=CROWN_RELICS.filter(({id})=>this.state.modeState.relics.includes(id)),captured=typeOf(move.captured);
+      const relicMultiplier=relics.filter(({effect})=>effect==="favor-multiplier").reduce((value,relic)=>value*relic.value,1);
+      const relicBonus=relics.reduce((value,relic)=>value+(relic.effect==="capture-bonus"||relic.effect==="pawn-bonus"&&captured==="p"||relic.effect==="queen-bonus"&&captured==="q"?relic.value:0),0);
       const decree = ROYAL_DECREES.find(({ id }) => id === this.state.modeState.decree);
-      const decreeMultiplier = decree?.id === "decree-debt" ? 2 : decree?.id === "decree-poor" && typeOf(move.captured) === "p" ? 3 : 1;
-      const reward = Math.max(1, Math.round((2 + (typeOf(move.captured) === "q" ? 5 : 0)) * relicMultiplier * decreeMultiplier)); this.state.modeState.favor += reward; events.push({ type: "reward", favor: reward });
+      const decreeMultiplier = decree?.id === "decree-debt" ? 2 : decree?.id === "decree-poor" && captured === "p" ? 3 : 1;
+      const reward = Math.max(1, Math.round((2 + (captured === "q" ? 5 : 0) + relicBonus) * relicMultiplier * decreeMultiplier)); this.state.modeState.favor += reward; events.push({ type: "reward", favor: reward });
     } else if (this.state.mode === "regicide-eternal" && move.captured) {
       const multiplier = 1 + this.state.modeState.upgrades.treasury * 0.25;
       const reward = Math.max(1, Math.round(({ p: 1, n: 3, b: 3, r: 5, q: 9, k: 0, x: 0 } as any)[typeOf(move.captured)] * multiplier));
@@ -903,7 +905,7 @@ class Session implements GameSession {
     const tacticWeight = run.house === "ash" ? 2 : run.house === "iron" ? 1 : 1.5;
     while (values.length < count) {
       const tactic = rng.next() < tacticWeight / (tacticWeight + 1);
-      const id = tactic ? rng.pick(CROWN_TACTICS).id : rng.pick(CROWN_RELICS).id;
+      const relicPool=CROWN_RELICS.filter(({id})=>!run.relics.includes(id)),id=tactic||!relicPool.length?rng.pick(CROWN_TACTICS).id:rng.pick(relicPool).id;
       if (!values.includes(id)) values.push(id);
     }
     this.state.rngState = rng.state; return values;
@@ -930,7 +932,7 @@ class Session implements GameSession {
       else this.advanceCrown(events);
     } else if (command.type === "crown-purchase") {
       if (run.phase !== "shop" || !run.shopOffers.includes(command.itemId)) return reject("illegal-command");
-      const cost = command.itemId.startsWith("tactic-") ? 12 : 24;
+      const cost = crownShopCost(run.relics,command.itemId);
       if (run.favor < cost) return reject("insufficient-currency");
       run.favor -= cost; (command.itemId.startsWith("tactic-") ? run.tactics : run.relics).push(command.itemId); run.shopOffers = run.shopOffers.filter((id: string) => id !== command.itemId);
       events.push({type:"run-choice",id:command.itemId,kind:"purchase"});
@@ -938,13 +940,20 @@ class Session implements GameSession {
       if (run.phase !== "shop" && run.phase !== "court-cleared") return reject("illegal-command");
       this.advanceCrown(events);
     } else {
-      if (run.phase !== "battle") return reject("illegal-command");
       const index = run.tactics.indexOf(command.tacticId), tactic = CROWN_TACTICS.find(({ id }) => id === command.tacticId);
       if (index < 0 || !tactic) return reject("illegal-command");
+      if(tactic.effect==="reroll"?!["reward","shop"].includes(run.phase):run.phase!=="battle")return reject("illegal-command");
+      const pawn=tactic.effect==="transmute"?this.state.board.board.findIndex(piece=>piece==="P"):-1;
+      let target=-1;if(tactic.effect==="banish"){target=this.state.board.board.findIndex(piece=>piece?.toLowerCase()===tactic.piece&&piece===piece.toLowerCase());if(target<0)target=this.state.board.board.findIndex(piece=>piece==="p");}
+      if(tactic.effect==="transmute"&&pawn<0||tactic.effect==="banish"&&target<0)return reject("illegal-command");
       run.tactics.splice(index, 1);
-      if (tactic.effect === "favor" || tactic.effect === "reroll") { run.favor += tactic.power; events.push({ type:"reward",favor:tactic.power }); }
-      else if (tactic.effect === "transmute") { const pawn=this.state.board.board.findIndex((piece)=>piece==="P");if(pawn>=0)this.state.board.board[pawn]="N"; }
-      else { const pawn=this.state.board.board.findIndex((piece)=>piece==="p");if(pawn>=0){this.state.board.board[pawn]=null;events.push({type:"capture",at:squareOf(pawn),piece:"p"});} }
+      if (tactic.effect === "favor") { const bonus=CROWN_RELICS.filter(({id,effect})=>run.relics.includes(id)&&effect==="tactic-bonus").reduce((sum,relic)=>sum+relic.value,0),favor=tactic.power+bonus;run.favor += favor; events.push({ type:"reward",favor }); }
+      else if(tactic.effect==="reroll"){
+        if(run.phase!=="reward"&&run.phase!=="shop")return reject("illegal-command");
+        for(let reroll=0;reroll<tactic.power;reroll++){const offers=this.crownOffers(3);if(run.phase==="reward")run.rewardOffers=offers;else run.shopOffers=offers;}
+      }
+      else if (tactic.effect === "transmute") { this.state.board.board[pawn]=(tactic.piece??"n").toUpperCase();events.push({type:"promotion",at:squareOf(pawn),piece:this.state.board.board[pawn]!}); }
+      else { const piece=this.state.board.board[target]!;this.state.board.board[target]=null;events.push({type:"capture",at:squareOf(target),piece}); }
       events.push({ type:"tactic",id:tactic.id,name:tactic.name });
     }
     this.accept(commandId); return { accepted:true,sequence:this.state.sequence,stateHash:stableHash(this.state),events };
