@@ -43,8 +43,9 @@ const botWorker=new Worker("bot-worker.js"),botRequests=new Map<string,(command:
 botWorker.addEventListener("message",(event:MessageEvent<{id:string;command:GameCommand|null}>)=>{botRequests.get(event.data.id)?.(event.data.command);botRequests.delete(event.data.id);});
 async function requestBot(snapshot:SaveV2,actor:ActorId):Promise<GameCommand|null>{
   const candidate=openSession(snapshot),view=candidate.view(actor),fen=sessionFen(candidate);
-  if(fen&&snapshot.state.mode==="battle"&&(view.variant==="standard"||view.variant==="chess960")){
-    const uci=await window.chessUltimate.bestMove(fen,view.variant==="chess960",350,12),match=uci&&/^([a-h][1-8])([a-h][1-8])([qrbn])?$/.exec(uci);
+  const chess960=view.variant==="chess960"||view.modifiers.includes("chess960"),stockfish=[view.variant,...view.modifiers].every((rule)=>rule==="standard"||rule==="chess960");
+  if(fen&&snapshot.state.mode==="battle"&&stockfish){
+    const uci=await window.chessUltimate.bestMove(fen,chess960,350,12),match=uci&&/^([a-h][1-8])([a-h][1-8])([qrbn])?$/.exec(uci);
     if(match&&view.legalMoves.some((move)=>move.from===match[1]&&move.to===match[2]&&(!move.promotion||move.promotion===(match[3]??"q"))))return{type:"move",from:match[1]!,to:match[2]!,promotion:(match[3] as "q"|"r"|"b"|"n")??"q"};
   }
   const id=crypto.randomUUID();return new Promise((resolve)=>{botRequests.set(id,resolve);botWorker.postMessage({id,snapshot,actor});});

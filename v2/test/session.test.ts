@@ -89,6 +89,7 @@ test("save snapshots are deterministic and corruption is rejected", () => {
 test("invalid modifier combinations fail before a match starts", () => {
   assert.throws(() => openSession({ mode: "battle", variant: "antichess", modifiers: ["atomic"] }), /Invalid modifier/);
   assert.doesNotThrow(() => openSession({ mode: "battle", variant: "standard", modifiers: ["atomic", "fog_of_war"] }));
+  const forged:any=openSession({mode:"battle",variant:"standard"}).snapshot();forged.state.modifiers=["petrified"];forged.checksum=stateHash(forged.state);assert.throws(()=>openSession(forged),/Invalid saved rules/);
 });
 
 test("every advertised Battle base and modifier subset opens a legal position",()=>{
@@ -96,6 +97,12 @@ test("every advertised Battle base and modifier subset opens a legal position",(
     const modifiers=allowed.filter((_,index)=>mask&(1<<index)),session=openSession({mode:"battle",variant:variant as keyof typeof VARIANT_MODIFIERS,modifiers:[...modifiers],seed:17}),actor=activeActors(session)[0];
     assert.ok(session.view(actor).legalMoves.length>0,`${variant} [${modifiers.join(", ")}]`);
   }
+});
+
+test("Battle modifiers compose their actual rules instead of only opening",()=>{
+  const random=openSession({mode:"battle",variant:"standard",modifiers:["chess960"],seed:17}),again=openSession({mode:"battle",variant:"standard",modifiers:["chess960"],seed:17}),back=random.view("public").board.slice(56);assert.deepEqual(back,again.view("public").board.slice(56));assert.notDeepEqual(back,["R","N","B","Q","K","B","N","R"]);const king=back.indexOf("K"),rooks=back.flatMap((piece,index)=>piece==="R"?[index]:[]),bishops=back.flatMap((piece,index)=>piece==="B"?[index]:[]);assert.ok(rooks[0]<king&&king<rooks[1]);assert.notEqual(bishops[0]%2,bishops[1]%2);assert.match(sessionFen(random)!,/ [A-Ha-h]+ - 0 1$/);
+  const fusion=openSession({mode:"battle",variant:"atomic",modifiers:["crazyhouse"],initialFen:"4k3/8/8/3p4/4B3/8/8/4K3 w - - 0 1"}),blast=fusion.submit("white","capture",0,{type:"move",from:"e4",to:"d5"});assert.equal(blast.accepted,true);assert.equal(fusion.view("white").reserves.w.p,1);assert.equal(fusion.view("public").board[27],null);assert.ok(blast.events.some((event)=>event.type==="explosion"));
+  const doubleWin=altered(openSession({mode:"battle",variant:"three_check",modifiers:["king_of_the_hill"],initialFen:"4k3/8/8/8/8/3K4/4R3/8 w - - 0 1"}),state=>state.board.checksGiven.w=2),result=doubleWin.submit("white","both",0,{type:"move",from:"d3",to:"d4"});assert.equal(result.accepted,true);assert.equal(doubleWin.view("public").checksGiven.w,3);assert.match(doubleWin.view("public").result!,/hill/i);
 });
 
 test("Superchess treats kings as capturable pieces and draws when the next army cannot move",()=>{

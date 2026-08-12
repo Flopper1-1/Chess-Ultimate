@@ -395,8 +395,8 @@ Work proceeds in two narrow lanes so mechanics continue without mass-producing r
 5. **Done:** add deterministic per-seat clocks through `GameSession`, including post-move increment, Standard timeout, four-player elimination, both simultaneous Bughouse boards, old-save key normalization, and exact resume.
 6. **Done:** wire clock presets, accessible live display, local autosave/Continue, server-side ticking, command-time settlement, and bounded empty-room grace into the real Electron and authoritative-room paths.
 7. **Done:** close Bughouse mate/team completion, four-color promotion and king-capture elimination, plus a real-client underpromotion selector.
-8. **Next:** close modifier-intersection edge cases.
-9. Then cover the remaining matrices through authoritative rooms, restart recovery, bots, saves, and seat-filtered views.
+8. **Done:** make Chess960 modifiers change setup/castling metadata, preserve Atomic + Crazyhouse behavior, define simultaneous Hill/Three-Check precedence, reject forged unsupported save combinations, and keep variant positions out of Stockfish.
+9. **Next:** cover the remaining matrices through authoritative rooms, restart recovery, bots, saves, and seat-filtered views.
 
 No environment batch, portrait batch, or complete card skin batch begins before the new Battle presentation proof is approved. Mechanic work may continue because it does not lock in rejected art.
 

@@ -578,8 +578,8 @@ function finishState(state: SessionState, events: SemanticEvent[]): void {
     if (kingSquare(board, "w") < 0) return finish("Black wins by atomic king explosion.", "b");
     if (kingSquare(board, "b") < 0) return finish("White wins by atomic king explosion.", "w");
   }
-  if ((activeRules.has("three_check") && board.checksGiven[mover] >= 3) || (hasClassicJoker(state,mover,"three_check")&&Number(state.modeState.checkStreak?.[mover]??0)>=3)) return finish(`${mover === "w" ? "White" : "Black"} wins by three checks.`, mover);
   if (activeRules.has("king_of_the_hill") && [27,28,35,36].includes(kingSquare(board, mover))) return finish(`${mover === "w" ? "White" : "Black"} claims the hill.`, mover);
+  if ((activeRules.has("three_check") && board.checksGiven[mover] >= 3) || (hasClassicJoker(state,mover,"three_check")&&Number(state.modeState.checkStreak?.[mover]??0)>=3)) return finish(`${mover === "w" ? "White" : "Black"} wins by three checks.`, mover);
   if (activeRules.has("superchess")) {
     const enemies = board.board.filter((piece) => piece && colorOf(piece) === board.turn);
     if (!enemies.length) return finish(`${mover === "w" ? "White" : "Black"} captured every enemy piece.`, mover);
@@ -614,8 +614,9 @@ function createState(spec: SessionSpec, now = Date.now()): SessionState {
   if(spec.clock&&(!(spec.clock.initialMs===null||Number.isInteger(spec.clock.initialMs)&&spec.clock.initialMs>0&&spec.clock.initialMs<=86_400_000)||!Number.isInteger(spec.clock.incrementMs)||spec.clock.incrementMs<0||spec.clock.incrementMs>3_600_000))throw new Error("Invalid clock");
   const allowed = VARIANT_MODIFIERS[variant] ?? [];
   const modifiers = [...new Set(spec.modifiers ?? [])];
-  if (modifiers.some((modifier) => !allowed.includes(modifier))) throw new Error(`Invalid modifier for ${variant}`);
-  const board = spec.initialFen ? boardFromFen(spec.initialFen) : spec.mode === "crown-run" ? boardFromFen(CROWN_FENS[0]) : initialBoard(variant, rng); board.repetition[boardKey(board)] = 1;
+  if (!(variant in VARIANT_MODIFIERS)||modifiers.some((modifier) => !allowed.includes(modifier))) throw new Error(`Invalid modifier for ${variant}`);
+  const setupVariant=modifiers.includes("chess960")?"chess960":variant;
+  const board = spec.initialFen ? boardFromFen(spec.initialFen) : spec.mode === "crown-run" ? boardFromFen(CROWN_FENS[0]) : initialBoard(setupVariant, rng); board.repetition[boardKey(board)] = 1;
   const multi=["four_player_teams","four_player_ffa","chaturaji"].includes(variant)?createFourPlayer(variant as FourVariant):undefined;
   const bughouse=variant==="bughouse"?{boards:[board,initialBoard("standard",rng)] as [BoardState,BoardState]}:undefined;
   if(bughouse)bughouse.boards[1].repetition[boardKey(bughouse.boards[1])]=1;
@@ -1014,6 +1015,7 @@ function applyOfflineProgress(state: SessionState, now: number): void {
 }
 
 function normalizeLoadedState(state:SessionState):void{
+  const allowed=VARIANT_MODIFIERS[state.variant];if(!allowed||!Array.isArray(state.modifiers)||state.modifiers.some((modifier)=>!allowed.includes(modifier)))throw new Error("Invalid saved rules");
   const stored=state.clocks as Record<string,number|null|undefined>,clocks:Partial<Record<PlayerActor,number|null>>={};for(const actor of state.seats)if(playerActor(actor)){const value=stored?.[actor]??(actor==="white"?stored?.w:actor==="black"?stored?.b:undefined);clocks[actor]=typeof value==="number"&&Number.isFinite(value)?Math.max(0,value):null;}state.clocks=clocks;state.incrementMs=Math.max(0,Number(state.incrementMs??0));
   const mode=state.modeState;if(state.mode==="regicide-eternal"){mode.parallelSummary={completed:Number(mode.parallelSummary?.completed??0),wins:Number(mode.parallelSummary?.wins??0),draws:Number(mode.parallelSummary?.draws??0),losses:Number(mode.parallelSummary?.losses??0),lastResult:mode.parallelSummary?.lastResult??null,lastMoves:Number(mode.parallelSummary?.lastMoves??0)};return;}if(state.mode!=="joker-classic")return;
   mode.hands={w:Array.isArray(mode.hands?.w)?mode.hands.w:[],b:Array.isArray(mode.hands?.b)?mode.hands.b:[]};mode.jokers={w:Array.isArray(mode.jokers?.w)?mode.jokers.w:[],b:Array.isArray(mode.jokers?.b)?mode.jokers.b:[]};mode.luck={w:Array.isArray(mode.luck?.w)?mode.luck.w:[],b:Array.isArray(mode.luck?.b)?mode.luck.b:[]};
@@ -1039,7 +1041,7 @@ export function sessionFen(session:GameSession):string|null{
   const state=session.snapshot().state;if(state.multi||state.bughouse||state.board.board.length!==64)return null;
   const ranks:string[]=[];for(let rank=0;rank<8;rank++){let empty=0,text="";for(let file=0;file<8;file++){const piece=state.board.board[rank*8+file];if(!piece||piece.toLowerCase()==="x")empty++;else{if(empty){text+=empty;empty=0;}text+=piece;}}if(empty)text+=empty;ranks.push(text);}
   let castling="";
-  if(state.variant==="chess960"){
+  if(rules(state).has("chess960")){
     if(state.board.castling.wk)castling+=String.fromCharCode(65+col(state.board.castleSource.wKingRook));if(state.board.castling.wq)castling+=String.fromCharCode(65+col(state.board.castleSource.wQueenRook));
     if(state.board.castling.bk)castling+=String.fromCharCode(97+col(state.board.castleSource.bKingRook));if(state.board.castling.bq)castling+=String.fromCharCode(97+col(state.board.castleSource.bQueenRook));
   }else{if(state.board.castling.wk)castling+="K";if(state.board.castling.wq)castling+="Q";if(state.board.castling.bk)castling+="k";if(state.board.castling.bq)castling+="q";}
