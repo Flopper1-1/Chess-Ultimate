@@ -24,3 +24,8 @@ test("Bughouse keeps two independent boards and transfers captures to the partne
 test("Bughouse surrender ends both boards for the opposing team",()=>{
   const game=openSession({mode:"battle",variant:"bughouse",seed:10}),result=game.submit("blue","resign",0,{type:"surrender"});assert.equal(result.accepted,true);assert.equal(game.view("public").status,"complete");assert.match(game.view("public").result!,/black and red win bughouse by surrender/i);assert.equal(game.view("public").winner,"b");assert.deepEqual(openSession(game.snapshot()).view("red"),game.view("red"));
 });
+
+test("Board B checkmate maps its local color to the correct Bughouse team",()=>{
+  const game=openSession({mode:"battle",variant:"bughouse",seed:12}),move=(actor:"red"|"blue",id:string,from:string,to:string)=>game.submit(actor,id,game.view(actor).sequence,{type:"move",from,to});
+  assert.equal(move("red","b1","f2","f3").accepted,true);assert.equal(move("blue","b2","e7","e5").accepted,true);assert.equal(move("red","b3","g2","g4").accepted,true);const mate=move("blue","b4","d8","h4");assert.equal(mate.accepted,true);assert.equal(game.view("public").status,"complete");assert.equal(game.view("public").winner,"w");assert.match(game.view("public").result!,/white and blue win bughouse/i);assert.ok(mate.events.some((event)=>event.type==="game-over"&&event.winner==="w"));
+});

@@ -307,7 +307,7 @@ Rules:
 
 ### Gate 6 — Battle rules and multiplayer parity
 
-**Status: direct core-family baseline in progress.** Superchess and Antichess now capture non-royal kings correctly; Superchess no-move positions draw; Atomic, Three-Check, Hill, Crazyhouse, Petrified, and seeded Setup behavior have direct end-state fixtures; Chess960 castling is atomic when a king or rook begins on a destination square; Four-Player Teams respects partner alliances and both Teams/FFA resolve immediately after no-move elimination. Bughouse partner transfer remains covered. Modifier intersections, promotion/elimination breadth, clocks, surrender, analysis/PGN, tutorials/achievements, and complete online matrices remain.
+**Status: direct core-family baseline in progress.** Superchess and Antichess now capture non-royal kings correctly; Superchess no-move positions draw; Atomic, Three-Check, Hill, Crazyhouse, Petrified, and seeded Setup behavior have direct end-state fixtures; Chess960 castling is atomic when a king or rook begins on a destination square; Four-Player Teams respects partner alliances and both Teams/FFA resolve immediately after no-move or king-capture elimination. Bughouse transfer, surrender, Board A/Board B team completion, deterministic clocks, and all four promotion directions are covered. Modifier intersections, analysis/PGN, tutorials/achievements, and complete online matrices remain.
 
 - Complete Standard, Chess960, Three-Check, Atomic, King of the Hill, Fog, Antichess, Crazyhouse, Four-Player Teams, Four-Player FFA, Bughouse, Chaturaji, Setup Chess, Petrified, and Superchess.
 - Verify every permitted modifier subset and reject every unsupported combination before start or load.
@@ -394,8 +394,9 @@ Work proceeds in two narrow lanes so mechanics continue without mass-producing r
 4. **Done:** add authoritative surrender across two-player, four-player, Bughouse, the private-room protocol, saves, and the real client.
 5. **Done:** add deterministic per-seat clocks through `GameSession`, including post-move increment, Standard timeout, four-player elimination, both simultaneous Bughouse boards, old-save key normalization, and exact resume.
 6. **Done:** wire clock presets, accessible live display, local autosave/Continue, server-side ticking, command-time settlement, and bounded empty-room grace into the real Electron and authoritative-room paths.
-7. **Next:** close Bughouse mate/team completion, four-color promotion/elimination, and modifier-intersection edge cases.
-8. Then cover the remaining matrices through authoritative rooms, restart recovery, bots, saves, and seat-filtered views.
+7. **Done:** close Bughouse mate/team completion, four-color promotion and king-capture elimination, plus a real-client underpromotion selector.
+8. **Next:** close modifier-intersection edge cases.
+9. Then cover the remaining matrices through authoritative rooms, restart recovery, bots, saves, and seat-filtered views.
 
 No environment batch, portrait batch, or complete card skin batch begins before the new Battle presentation proof is approved. Mechanic work may continue because it does not lock in rejected art.
 

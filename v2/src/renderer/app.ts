@@ -27,7 +27,7 @@ const elements = {
   onlineFields: document.querySelector<HTMLElement>("#onlineFields")!, serverUrl: document.querySelector<HTMLInputElement>("#serverUrl")!, roomCode: document.querySelector<HTMLInputElement>("#roomCode")!, roomPolicy: document.querySelector<HTMLSelectElement>("#roomPolicy")!,
   modifierFields:document.querySelector<HTMLElement>("#modifierFields")!,modifierChoices:document.querySelector<HTMLElement>("#modifierChoices")!,clockLabel:document.querySelector<HTMLElement>("#clockLabel")!,clock:document.querySelector<HTMLSelectElement>("#clockSelect")!,
   title: document.querySelector<HTMLElement>("#modeTitle")!, subtitle: document.querySelector<HTMLElement>("#modeSubtitle")!, status: document.querySelector<HTMLElement>("#statusText")!, turn: document.querySelector<HTMLElement>("#turnBadge")!,clockStrip:document.querySelector<HTMLElement>("#clockStrip")!, modePanel: document.querySelector<HTMLElement>("#modePanel")!, moveLog: document.querySelector<HTMLOListElement>("#moveLog")!,
-  cinematic: document.querySelector<HTMLElement>("#cinematicText")!, motion: document.querySelector<HTMLSelectElement>("#motionSelect")!, toast: document.querySelector<HTMLElement>("#toast")!,
+  cinematic: document.querySelector<HTMLElement>("#cinematicText")!, motion: document.querySelector<HTMLSelectElement>("#motionSelect")!,promotion:document.querySelector<HTMLSelectElement>("#promotionSelect")!, toast: document.querySelector<HTMLElement>("#toast")!,
   surrender:document.querySelector<HTMLButtonElement>("#surrenderButton")!,
   legacyDialog: document.querySelector<HTMLDialogElement>("#legacyDialog")!, legacyWarning: document.querySelector<HTMLElement>("#legacyWarning")!, legacyLaunch: document.querySelector<HTMLButtonElement>("#legacyLaunch")!,
   migrationDialog: document.querySelector<HTMLDialogElement>("#migrationDialog")!, migrationReport: document.querySelector<HTMLElement>("#migrationReport")!,
@@ -121,8 +121,8 @@ function settleClock():void{if(!session||onlineRoom||!clockLastAt)return;const n
 function submitMove(from:string,to:string): void {
   if(!onlineRoom)settleClock();
   const visible=remoteView??session?.view(viewer),special=visible?.legalMoves.some((move)=>move.from===from&&move.to===to&&move.special==="push")?"push" as const:undefined;
-  if(onlineRoom&&remoteView){onlineRoom.command(remoteView.sequence,{type:"move",from,to,promotion:"q",special});return;}
-  if(!session)return;const actor:ActorId=viewer,view=session.view(actor);const command={type:"move" as const,from,to,promotion:"q" as const,special};
+  const promotion=elements.promotion.value as "q"|"r"|"b"|"n";if(onlineRoom&&remoteView){onlineRoom.command(remoteView.sequence,{type:"move",from,to,promotion,special});return;}
+  if(!session)return;const actor:ActorId=viewer,view=session.view(actor);const command={type:"move" as const,from,to,promotion,special};
   const result=session.submit(actor,crypto.randomUUID(),view.sequence,command);
   if(!result.accepted){toast(result.error??"Move rejected");return;}log.push(`${from}–${to}`);advanceLocalViewer(actor);refresh(result.events);if(!resolveMaxwellPossession()){void save(false);scheduleBot();}
 }

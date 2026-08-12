@@ -761,7 +761,7 @@ class Session implements GameSession {
     const finish={...temp,status:"active" as const,result:null,winner:null};finishState(finish,events);
     if(finish.status==="complete"){
       const winningActor=finish.winner?bughouseActor(seat.board,finish.winner):null,team=winningActor==="white"||winningActor==="blue"?"White and Blue":"Black and Red";
-      this.state.status="complete";this.state.winner=finish.winner;this.state.result=finish.winner?`${team} win Bughouse.`:"Bughouse drawn.";events[events.length-1]={type:"game-over",result:this.state.result,winner:this.state.winner};
+      this.state.status="complete";this.state.winner=finish.winner?(team==="White and Blue"?"w":"b"):null;this.state.result=finish.winner?`${team} win Bughouse.`:"Bughouse drawn.";events[events.length-1]={type:"game-over",result:this.state.result,winner:this.state.winner};
     }
     this.accept(commandId);return{accepted:true,sequence:this.state.sequence,stateHash:stableHash(this.state),events};
   }
