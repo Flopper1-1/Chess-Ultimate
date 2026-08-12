@@ -57,7 +57,9 @@ for(const name of ["check","checkmate","promotion","explosion","royal","card","u
 
 const bars=Math.ceil(targets.length*SLOT/2),bank=await renderSampleBank({bpm:BPM,bars,tracks:Object.values(tracks),outputDirectory:REVIEW,filename:"ultimate-impact-bank"});
 for(const {name,slot,category} of targets){
-  const source=path.join(SFX,`${name}.wav`),temporary=path.join(SFX,`${name}.sampled.wav`),duration=Number(spawnSync("ffprobe",["-v","error","-show_entries","format=duration","-of","default=noprint_wrappers=1:nokey=1",source],{encoding:"utf8",windowsHide:true}).stdout.trim()),sampleGain=category==="move"?.58:category==="victim"?.62:.88,dspGain=category==="move"?.52:.38;
+  const source=path.join(SFX,`${name}.wav`);
+  if(category==="move"||category==="victim")continue;
+  const temporary=path.join(SFX,`${name}.sampled.wav`),duration=Number(spawnSync("ffprobe",["-v","error","-show_entries","format=duration","-of","default=noprint_wrappers=1:nokey=1",source],{encoding:"utf8",windowsHide:true}).stdout.trim()),sampleGain=.88,dspGain=.38;
   const mixed=spawnSync("ffmpeg",["-hide_banner","-loglevel","error","-y","-i",source,"-ss",String(slot*SLOT),"-t",String(duration),"-i",bank,"-filter_complex",`[0:a]volume=${dspGain}[d];[1:a]volume=${sampleGain}[s];[d][s]amix=inputs=2:duration=first:normalize=0,alimiter=limit=.88[out]`,"-map","[out]","-ar","48000","-ac","2","-c:a","pcm_s24le",temporary],{stdio:"inherit",windowsHide:true});
   if(mixed.status!==0)throw new Error(`Sample mix failed for ${name}`);await rm(source,{force:true});await rename(temporary,source);
 }

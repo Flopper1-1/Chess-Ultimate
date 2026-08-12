@@ -74,7 +74,7 @@ export class AudioDirector {
   playEvents(events: readonly SemanticEvent[],preset:PresentationPreset="full"): void {
     let movedPiece = "p";const contact=eventContactDelay(preset,events.some(({type})=>type==="capture"||type==="explosion"||type==="push"));
     for (const event of events) {
-      if (event.type === "move") { movedPiece = event.piece.toLowerCase(); void this.playVariation(`move-${movedPiece}`,2); }
+      if (event.type === "move") { movedPiece = event.piece.toLowerCase();if(!events.some(({type})=>type==="capture"||type==="explosion"||type==="push"))void this.playVariation(`move-${movedPiece}`,2,Math.max(0,contact-120)); }
       else if (event.type === "capture") { this.duckMusic(.42,420,Math.max(0,contact-40)); void this.playVariation(`capture-${movedPiece}`,4,contact); }
       else if(event.type==="push"){this.duckMusic(.48,360,Math.max(0,contact-40));void this.playVariation(`capture-${movedPiece}`,4,contact);}
       else if (event.type === "check") { this.duckMusic(.55,420,contact); void this.play("check","sfx",contact+70); }

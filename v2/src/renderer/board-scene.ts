@@ -31,7 +31,7 @@ export class BoardScene extends Phaser.Scene {
   constructor() { super("board"); }
   preload():void{}
   create(): void {
-    this.drawFrame();const canvas=this.game.canvas;canvas.tabIndex=0;canvas.dataset.pieceKit="war-silhouette-edit-v2";canvas.setAttribute("role","application");canvas.setAttribute("aria-label","Chess board. Use arrow keys to choose a square and Enter to select or move.");canvas.addEventListener("pointerdown",()=>canvas.focus());
+    this.drawFrame();const canvas=this.game.canvas;canvas.tabIndex=0;canvas.dataset.pieceKit="classic-war-relic-v3";canvas.setAttribute("role","application");canvas.setAttribute("aria-label","Chess board. Use arrow keys to choose a square and Enter to select or move.");canvas.addEventListener("pointerdown",()=>canvas.focus());
     this.input.keyboard?.on("keydown",(event:KeyboardEvent)=>{if(event.key==="ArrowUp")this.moveCursor(0,-1);else if(event.key==="ArrowDown")this.moveCursor(0,1);else if(event.key==="ArrowLeft")this.moveCursor(-1,0);else if(event.key==="ArrowRight")this.moveCursor(1,0);else if(event.key==="Enter"||event.key===" ")this.chooseSquare(this.keyboardSquare);else return;event.preventDefault();});
     this.input.gamepad?.on("down",(_pad:Phaser.Input.Gamepad.Gamepad,_button:Phaser.Input.Gamepad.Button,index:number)=>{if(index===0)this.chooseSquare(this.keyboardSquare);else if(index===12)this.moveCursor(0,-1);else if(index===13)this.moveCursor(0,1);else if(index===14)this.moveCursor(-1,0);else if(index===15)this.moveCursor(1,0);});
     this.ready=true;canvas.dataset.ready="true";if(this.view){this.renderPosition();if(this.animationsPending===0)canvas.dataset.sequence=String(this.view.sequence);}
@@ -113,36 +113,30 @@ export class BoardScene extends Phaser.Scene {
   }
 
   private pieceColors(mode:string,white:boolean):[number,number]{
-    const palettes:Record<string,[[number,number],[number,number]]>={battle:[[0xdffaff,0x168ca8],[0xff7652,0x7b211b]],"joker-classic":[[0xf5e4bc,0x9a6e37],[0xc74661,0x661a31]],"crown-run":[[0xf0d982,0x887028],[0x9f7ae8,0x432b75]],"regicide-eternal":[[0xe6ecec,0x718185],[0x69a2aa,0x24474f]]};
+    const palettes:Record<string,[[number,number],[number,number]]>={battle:[[0xf1f7f7,0x20c4e8],[0x171a22,0xff6948]],"joker-classic":[[0xf5e4bc,0xb58a43],[0x281019,0xd34b68]],"crown-run":[[0xf0d982,0x9c812f],[0x241937,0x9f7ae8]],"regicide-eternal":[[0xe6ecec,0x718185],[0x142529,0x69a2aa]]};
     if(mode==="crown-run"){const house=document.querySelector<HTMLElement>(".game")?.dataset.house??"iron",houses:Record<string,[[number,number],[number,number]]>={iron:[[0xe4ce80,0x665321],[0x8392a3,0x303846]],ash:[[0xffad67,0x7b3522],[0x9b7bd8,0x38275d]],veils:[[0xbca2ff,0x513b88],[0x69d7cf,0x245c62]]};return (houses[house]??houses.iron)[white?0:1];}
     return (palettes[mode]??palettes.battle)[white?0:1];
   }
 
-  private drawSilhouette(kind:string,[light,dark]:[number,number]):Phaser.GameObjects.Container{
-    const weapon=this.add.graphics(),body=this.add.graphics(),shine=this.add.graphics(),edge=0x030609;
-    weapon.lineStyle(5,dark,.95);body.lineStyle(4,edge,1);body.fillStyle(light,1);shine.lineStyle(2,0xffffff,.35);
-    const base=()=>{body.fillRoundedRect(-25,19,50,10,3).strokeRoundedRect(-25,19,50,10,3);body.fillRoundedRect(-20,12,40,9,3).strokeRoundedRect(-20,12,40,9,3);shine.lineBetween(-17,16,15,16);};
-    if(kind==="p"){
-      weapon.lineBetween(11,-4,29,16);weapon.fillStyle(light,1).fillTriangle(24,9,33,20,27,15);weapon.fillStyle(dark,1).fillCircle(10,-5,4);
-      body.fillCircle(0,-17,12).strokeCircle(0,-17,12);body.fillRoundedRect(-7,-7,14,11,3).strokeRoundedRect(-7,-7,14,11,3);body.fillTriangle(-18,14,18,14,8,-2).strokeTriangle(-18,14,18,14,8,-2);body.fillTriangle(-18,14,-8,-2,8,-2).strokeTriangle(-18,14,-8,-2,8,-2);base();shine.arc(-3,-20,6,3.5,5.4);
-    }else if(kind==="n"){
-      weapon.lineStyle(6,dark,1).lineBetween(-27,-20,25,20).lineBetween(25,-20,-27,20);weapon.lineStyle(2,light,.9).lineBetween(-25,-18,23,18).lineBetween(23,-18,-25,18);
-      const horse=[{x:-23,y:20},{x:-14,y:5},{x:-10,y:-7},{x:-16,y:-21},{x:-5,y:-29},{x:7,y:-21},{x:18,y:-8},{x:15,y:4},{x:5,y:12},{x:20,y:20}];body.fillPoints(horse,true).strokePoints(horse,true);base();body.fillStyle(dark,1).fillCircle(7,-12,3);shine.lineBetween(-5,-24,9,-17).lineBetween(9,-17,13,-8);
-    }else if(kind==="b"){
-      weapon.lineStyle(7,dark,1).lineBetween(-25,24,25,-27);weapon.lineStyle(2,light,.9).lineBetween(-23,22,23,-25);weapon.fillStyle(light,1).fillTriangle(19,-21,30,-34,24,-17);
-      body.fillCircle(0,-16,13).strokeCircle(0,-16,13);body.fillTriangle(-17,13,17,13,6,-5).strokeTriangle(-17,13,17,13,6,-5);body.fillTriangle(-17,13,-6,-5,6,-5).strokeTriangle(-17,13,-6,-5,6,-5);base();body.lineStyle(3,dark,1).lineBetween(-6,-25,7,-8);shine.arc(-4,-18,7,3.4,5.2);
-    }else if(kind==="r"){
-      weapon.fillStyle(dark,1).fillRoundedRect(-35,-6,25,12,3);weapon.fillStyle(light,1).fillRoundedRect(-34,-3,24,5,2);weapon.fillStyle(dark,1).fillCircle(-8,0,9);
-      body.fillRect(-20,-24,40,12).strokeRect(-20,-24,40,12);body.fillRect(-17,-13,34,28).strokeRect(-17,-13,34,28);for(const x of [-20,-4,12])body.fillRect(x,-30,8,10).strokeRect(x,-30,8,10);base();shine.lineBetween(-11,-8,-11,10).lineBetween(-5,-20,13,-20);
-    }else if(kind==="q"){
-      weapon.lineStyle(3,dark,.9).strokeCircle(0,-9,31);weapon.lineStyle(2,light,.75).strokeCircle(0,-9,27);for(const [x,y] of [[-28,-20],[-19,-31],[0,-38],[19,-31],[28,-20]] as const){weapon.fillStyle(light,1).fillCircle(x,y,3);}
-      const crown=[{x:-22,y:-18},{x:-17,y:-31},{x:-7,y:-20},{x:0,y:-35},{x:7,y:-20},{x:17,y:-31},{x:22,y:-18},{x:17,y:-8},{x:-17,y:-8}];body.fillPoints(crown,true).strokePoints(crown,true);body.fillTriangle(-18,13,18,13,10,-7).strokeTriangle(-18,13,18,13,10,-7);body.fillTriangle(-18,13,-10,-7,10,-7).strokeTriangle(-18,13,-10,-7,10,-7);base();shine.lineBetween(-13,-14,13,-14);
-    }else{
-      weapon.lineStyle(7,dark,1).lineBetween(21,-27,-19,24);weapon.lineStyle(2,light,.9).lineBetween(19,-25,-17,22);weapon.fillStyle(light,1).fillTriangle(17,-22,29,-35,22,-18);
-      body.fillRect(-4,-37,8,20).strokeRect(-4,-37,8,20);body.fillRect(-12,-31,24,8).strokeRect(-12,-31,24,8);body.fillRoundedRect(-15,-18,30,12,5).strokeRoundedRect(-15,-18,30,12,5);body.fillTriangle(-18,13,18,13,10,-7).strokeTriangle(-18,13,18,13,10,-7);body.fillTriangle(-18,13,-10,-7,10,-7).strokeTriangle(-18,13,-10,-7,10,-7);base();shine.lineBetween(-9,-13,9,-13);
-    }
-    const glow=this.add.graphics().fillStyle(light,.16).fillCircle(0,0,34);const container=this.add.container(0,0,[glow,weapon,body,shine]);
-    return container.setData("glyph",GLYPHS[kind]??"").setData("light",light).setData("dark",dark).setData("weapon",weapon);
+  private drawSilhouette(kind:string,[faceColor,accent]:[number,number]):Phaser.GameObjects.Container{
+    const glyph=GLYPHS[kind]??"?",face=`#${faceColor.toString(16).padStart(6,"0")}`,rim=`#${accent.toString(16).padStart(6,"0")}`,font='Georgia, "Segoe UI Symbol", serif';
+    const aura=this.add.graphics().fillStyle(accent,.12).fillCircle(0,1,33),weapon=this.add.graphics();
+    this.drawWeaponMark(weapon,kind,0x020407,6);this.drawWeaponMark(weapon,kind,accent,2);
+    const edge=this.add.text(1,3,glyph,{fontFamily:font,fontSize:"68px",color:rim,stroke:"#020407",strokeThickness:6}).setOrigin(.5).setAlpha(.86);
+    const body=this.add.text(0,0,glyph,{fontFamily:font,fontSize:"68px",color:face,stroke:"#030609",strokeThickness:4,shadow:{offsetX:0,offsetY:5,color:"#000000",blur:4,fill:true,stroke:true}}).setOrigin(.5);
+    const cut=this.add.text(-1,-2,glyph,{fontFamily:font,fontSize:"68px",color:"#ffffff"}).setOrigin(.5).setAlpha(.1);
+    const container=this.add.container(0,0,[aura,weapon,edge,body,cut]);
+    return container.setData("glyph",glyph).setData("light",faceColor).setData("dark",accent).setData("weapon",weapon);
+  }
+
+  private drawWeaponMark(graphics:Phaser.GameObjects.Graphics,kind:string,color:number,width:number):void{
+    graphics.lineStyle(width,color,1);
+    if(kind==="p"){graphics.lineBetween(14,-8,29,14);graphics.strokeTriangle(25,9,33,20,27,15);}
+    else if(kind==="n"){graphics.lineBetween(-28,-23,23,23).lineBetween(25,-22,-22,24);}
+    else if(kind==="b"){graphics.lineBetween(-25,25,26,-27);graphics.strokeCircle(24,-25,4);}
+    else if(kind==="r"){graphics.lineBetween(-34,-3,-14,-3);graphics.strokeCircle(-10,-3,8);}
+    else if(kind==="q"){graphics.strokeCircle(0,-9,31);for(const [x,y] of [[-27,-22],[0,-40],[27,-22]] as const)graphics.fillStyle(color,1).fillCircle(x,y,3);}
+    else{graphics.lineBetween(23,-29,-20,25);graphics.strokeTriangle(19,-25,29,-37,23,-20);}
   }
 
   private chooseSquare(square: string): void {

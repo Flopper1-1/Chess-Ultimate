@@ -57,8 +57,8 @@ The existing v2 is a useful technical prototype, not a nearly finished game.
 | Saves | Versioned checksummed JSON, atomic writes, rolling backups | Foundation |
 | Migration | Input classification, achievement fixture, malformed-entry handling | Export/conversion UI incomplete |
 | Music | Authored scores exist for menu and all four modes | Best accepted presentation asset so far |
-| SFX | All 55 class, victim, UI, and semantic files have been regenerated as clean deterministic DSP one-shots; runtime captures now use one attacker impact instead of stacking dense attacker/victim renders | New listening proof; approval remains |
-| Art/UI | Herald, carved-gothic, and font-glyph studies are rejected. The live proof now has hand-built class silhouettes/combat layers, Full-mode move wakes, and a centered cover launcher | New visual proof; approval remains |
+| SFX | Movement/victim cues remain clean deterministic DSP; captures and semantic stingers are locally rendered MIDI-sample/DSP hybrids, with ordinary landings and capture contact aligned to their animation | New listening proof; approval remains |
+| Art/UI | Generated and mascot-like studies are rejected. The live proof now returns to severe classical chess glyphs with restrained code-authored weapon marks, obsidian/ember versus ivory/cyan materials, Full-mode edit choreography, and a split cinematic launcher | New visual proof; approval remains |
 
 Current verification on August 12, 2026:
 
@@ -241,7 +241,7 @@ Rules:
 
 ### Gate 1 — Battle art reset and impact benchmark
 
-**Status: second complete six-class and launcher proof implemented; approval remains.** The flat-neon Cburnett layer proof, manually drawn carved-gothic Pawn/Knight proof, and live font-glyph set were rejected. Cburnett remains only as an audited BSD-3-Clause reference with exact upstream bytes, published SHA-1 values, revisions, contributors, import script, and checksums. The live proof now uses six code-authored vector silhouettes with separate combat layers: Pawn dagger, Knight crossed blades, Bishop spear, Rook cannon, Queen orbit, and King sword. Ordinary Full-mode moves have direction wakes and landing seals; every Knight move arcs. Captures add a class title cut, anticipation, afterimage, authored trajectory, exact contact flash, victim recoil, debris, camera impulse, and letterboxed CHECKMATE finisher. The launcher is a centered title-card cover with four mode posters rather than a dashboard.
+**Status: third complete six-class and launcher proof implemented; approval remains.** The flat-neon Cburnett layer proof, manually drawn carved-gothic Pawn/Knight proof, live font-glyph set, and mascot-like custom silhouettes were rejected. Cburnett remains only as an audited BSD-3-Clause reference with exact upstream bytes, published SHA-1 values, revisions, contributors, import script, and checksums. The live proof now follows the original game's strongest principle: immediately recognizable classical chess glyphs, treated as ivory/cyan and obsidian/ember war relics, with restrained code-authored marks for Pawn dagger, Knight crossed blades, Bishop staff, Rook cannon, Queen orbit, and King sword. Ordinary Full-mode moves have direction wakes and landing seals; every Knight move arcs. Captures add a class title cut, anticipation, afterimage, authored trajectory, exact contact flash, victim recoil, debris, camera impulse, and letterboxed CHECKMATE finisher. The launcher is again a split cinematic title screen with a large identity field and four compact edition choices.
 
 - Amend the art bible with the no-generated-art rules and the exact lessons from the original Unicode/CSS presentation.
 - **Done:** audit Cburnett, Noto Symbols, and Skak against primary sources; select and import Cburnett under BSD-3-Clause.
@@ -249,10 +249,10 @@ Rules:
 - **Rejected:** the unified font-glyph set; it remained generic and did not carry the old game's class personality.
 - **In approval:** replace every live class with one hand-built vector silhouette plus a separately animated combat layer.
 - **Done:** rebuild the Iron Cathedral board plane as dark teal gunmetal with grounded shadows and cyan/ember armies.
-- **In approval:** redesign the launcher as one centered cover composition above four mode posters.
+- **In approval:** use the split cinematic title screen rather than the rejected centered cover and four-poster row.
 - **Rejected:** sampled/DSP hybrid impacts; simultaneous attacker/victim layers sounded mangled.
 - **In approval:** regenerate clean class-specific DSP effects, schedule one attacker impact at contact, and keep music unchanged.
-- **Review:** `review/launcher-cover-v2.png`, `review/battle-war-silhouette-v2.png`, and `review/sfx-clean-impact-proof.wav`.
+- **Review:** `review/launcher-title-v3.png`, `review/battle-relic-v3.png`, `review/battle-knight-v3.webm`, and `review/sfx-war-impact-v3.wav`.
 
 **Pass condition:** the board looks authored in a still frame; all six classes are readable; the clip feels like a chess edit without hiding the game state; the user accepts the direction before it is propagated.
 
@@ -370,9 +370,10 @@ Work proceeds in two narrow lanes so mechanics continue without mass-producing r
 7. **Rejected:** the first cinematic split launcher still read as a dashboard.
 8. **Rejected:** dense sampled/DSP SFX stacks sounded mangled; keep the approved music unchanged.
 9. **Rejected:** the live glyph set, launcher composition, and current SFX still do not reach the requested chess-edit quality.
-10. **Done:** rebuild one Battle proof with six hand-built vector silhouettes/combat layers, ordinary-move wakes, a cover-style launcher, and one clean class-specific impact at contact.
-11. **Now:** review the new launcher, board, moving/capture behavior, and clean SFX proof.
-12. Only after approval, propagate the accepted presentation kit to Classic, Crown, and Regicide.
+10. **Rejected:** the hand-built mascot-like silhouettes and centered cover still did not read like the original game's chess-edit identity.
+11. **Done:** restore severe classical silhouettes, restrained authored weapon marks, a split cinematic title screen, clean landing timing, and locally rendered hybrid capture/stinger SFX.
+12. **Now:** review the v3 launcher, board, Knight capture video, and SFX montage.
+13. Only after approval, propagate the accepted presentation kit to Classic, Crown, and Regicide.
 
 ### Lane B — Classic rules parity
 
