@@ -35,10 +35,11 @@ export class AudioDirector {
       navigator.mediaDevices?.addEventListener?.("devicechange", () => void this.context?.resume());
     }
     if (this.context.state !== "running") await this.context.resume();
-    if (!this.current) await this.setMode("menu");
+    if (!Object.keys(this.layers).length) await this.setMode(this.current ?? "menu");
   }
 
   async setMode(mode: ScoreId): Promise<void> {
+    if (this.current === mode && Object.keys(this.layers).length) return;
     this.current = mode;
     if (!this.context) return;
     const generation = ++this.loadGeneration, definition = SCORES[mode];
@@ -58,7 +59,7 @@ export class AudioDirector {
         layer.gain.gain.cancelScheduledValues(start); layer.gain.gain.setValueAtTime(layer.gain.gain.value,start); layer.gain.gain.linearRampToValueAtTime(0,start+.7);
         try { layer.source.stop(start+.75); } catch {}
       }
-    } catch { this.layers = {}; }
+    } catch {}
   }
 
   setIntensity(value: number): void {

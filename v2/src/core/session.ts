@@ -29,10 +29,11 @@ export interface CrownContinueCommand { type: "crown-continue"; }
 export interface CrownTacticCommand { type: "crown-tactic"; tacticId: string; }
 export interface ClassicRewardCommand { type:"classic-reward"; action:"keep"|"discard"; replaceIndex?:number; }
 export interface ClassicJokerCommand { type:"classic-joker"; jokerId:string; cardIndex?:number; target?:string; from?:string; to?:string; piece?:PieceType; }
+export interface ClassicReorderCommand { type:"classic-reorder"; fromIndex:number; toIndex:number; }
 export interface ClassicPossessionCommand { type:"classic-possession"; color:Color; }
 export interface SurrenderCommand { type:"surrender"; }
 export interface ClockTickCommand { type:"clock-tick"; elapsedMs:number; }
-export type GameCommand = MoveCommand | DropCommand | IdleUpgradeCommand | IdleAscendCommand | IdleNextMatchCommand | IdleParallelCommand | IdleDecreeCommand | CrownRewardCommand | CrownPurchaseCommand | CrownContinueCommand | CrownTacticCommand | ClassicRewardCommand | ClassicJokerCommand | ClassicPossessionCommand | SurrenderCommand | ClockTickCommand;
+export type GameCommand = MoveCommand | DropCommand | IdleUpgradeCommand | IdleAscendCommand | IdleNextMatchCommand | IdleParallelCommand | IdleDecreeCommand | CrownRewardCommand | CrownPurchaseCommand | CrownContinueCommand | CrownTacticCommand | ClassicRewardCommand | ClassicJokerCommand | ClassicReorderCommand | ClassicPossessionCommand | SurrenderCommand | ClockTickCommand;
 export interface Clock { now(): number; }
 
 export interface ClockSpec { initialMs: number | null; incrementMs: number; }
@@ -698,7 +699,7 @@ class Session implements GameSession {
     if(this.state.multi)return this.submitFour(actor,commandId,command);
     if(this.state.bughouse)return this.submitBughouse(actor,commandId,command);
     const color = actorColor(actor);
-    if(command.type==="classic-reward"||command.type==="classic-joker")return this.submitClassic(actor,commandId,command);
+    if(command.type==="classic-reward"||command.type==="classic-joker"||command.type==="classic-reorder")return this.submitClassic(actor,commandId,command);
     if(command.type==="classic-possession")return this.submitClassicPossession(actor,commandId,command);
     if (command.type === "idle-upgrade" || command.type === "idle-ascend" || command.type === "idle-next-match" || command.type==="idle-parallel"||command.type==="idle-decree") return this.submitIdle(actor, commandId, command);
     if (command.type === "crown-reward" || command.type === "crown-purchase" || command.type === "crown-continue" || command.type === "crown-tactic") return this.submitCrown(actor, commandId, command);
@@ -828,10 +829,15 @@ class Session implements GameSession {
     events.push({type:"card-reward",actor:color==="w"?"white":"black",kind:"joker",id:reward.id,rarity:reward.rarity});
   }
 
-  private submitClassic(actor:ActorId,commandId:string,command:ClassicRewardCommand|ClassicJokerCommand):StepResult{
+  private submitClassic(actor:ActorId,commandId:string,command:ClassicRewardCommand|ClassicJokerCommand|ClassicReorderCommand):StepResult{
     const reject=(error:StepResult["error"]):StepResult=>({accepted:false,sequence:this.state.sequence,stateHash:stableHash(this.state),error,events:[]}),color=actorColor(actor);
     if(this.state.mode!=="joker-classic"||!color)return reject("wrong-seat");const events:SemanticEvent[]=[];
-    if(command.type==="classic-reward"){
+    if(command.type==="classic-reorder"){
+      const owned:string[]=this.state.modeState.jokers[color],blocked=this.state.modeState.pendingRewards.w||this.state.modeState.pendingRewards.b;
+      if(this.state.status==="complete")return reject("game-over");
+      if(this.state.board.turn!==color||blocked||!Number.isInteger(command.fromIndex)||!Number.isInteger(command.toIndex)||command.fromIndex<0||command.fromIndex>=owned.length||command.toIndex<0||command.toIndex>=owned.length||command.fromIndex===command.toIndex)return reject("illegal-command");
+      const [moved]=owned.splice(command.fromIndex,1);owned.splice(command.toIndex,0,moved!);
+    }else if(command.type==="classic-reward"){
       const reward=this.state.modeState.pendingRewards[color];if(!reward)return reject("illegal-command");
       if(command.action==="keep"){
         if(reward.kind==="luck")this.state.modeState.luck[color].push(reward.id);

@@ -40,10 +40,7 @@ export interface IntensityGains { calm: number; active: number; crisis: number; 
 
 export function intensityGains(value: number): IntensityGains {
   const intensity = Math.max(0, Math.min(1, value));
-  if (intensity <= .5) {
-    const phase = intensity * Math.PI;
-    return { calm: intensity === .5 ? 0 : Math.cos(phase), active: Math.sin(phase), crisis: 0 };
-  }
-  const phase = (intensity - .5) * Math.PI;
-  return { calm: 0, active: intensity === 1 ? 0 : Math.cos(phase), crisis: Math.sin(phase) };
+  if (intensity < .3) return { calm: 1, active: 0, crisis: 0 };
+  if (intensity < .7) return { calm: 0, active: 1, crisis: 0 };
+  return { calm: 0, active: 0, crisis: 1 };
 }

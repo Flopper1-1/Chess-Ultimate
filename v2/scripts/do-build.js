@@ -20,7 +20,10 @@ const ignores = [
 ].map(i => `--ignore="${i}"`).join(" ");
 
 const packagerCmd = [
-  "npx @electron/packager",
+  // Use the pinned devDependency from node_modules. The previous `npx
+  // @electron/packager` form could try to resolve a fresh package from the
+  // network even when the lockfile already provided the packager.
+  "npx --no-install electron-packager",
   `"${root}"`,
   "ChessUltimate",
   "--platform=win32",

@@ -32,7 +32,7 @@ test("adaptive score definitions cover every finished mode", () => {
   assert.match(SCORES["regicide-eternal"].calm,/\.ogg$/);
 });
 
-test("music intensity uses bounded equal-power crossfades", () => {
+test("music intensity selects one bounded complete mix", () => {
   assert.deepEqual(intensityGains(-1),{calm:1,active:0,crisis:0});
   assert.deepEqual(intensityGains(.5),{calm:0,active:1,crisis:0});
   assert.deepEqual(intensityGains(2),{calm:0,active:0,crisis:1});
@@ -40,6 +40,14 @@ test("music intensity uses bounded equal-power crossfades", () => {
     const gains=Object.values(intensityGains(value));
     assert.ok(gains.every((gain)=>gain>=0&&gain<=1));
     assert.ok(Math.abs(gains.reduce((sum,gain)=>sum+gain*gain,0)-1)<1e-12);
+  }
+});
+
+test("steady music intensity never layers complete mixes",()=>{
+  for(const value of [0,.2,.3,.5,.7,.9,1]){
+    const audible=Object.values(intensityGains(value)).filter((gain)=>gain>.0001);
+    assert.equal(audible.length,1,`intensity ${value} leaves ${audible.length} full mixes audible`);
+    assert.equal(audible[0],1);
   }
 });
 

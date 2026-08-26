@@ -13,6 +13,14 @@ test("Classic preserves legacy IDs under original royal-occult identities", () =
   assert.doesNotMatch(JOKERS.map(({name,description})=>`${name} ${description}`).join(" "),/Wilson|Woodie|Warly|Walter|Wigfrid|Don't Starve/i);
 });
 
+test("Classic Joker positions can be moved and survive save/load",()=>{
+  const session=altered(openSession({mode:"joker-classic",seed:19}),state=>{state.modeState.jokers.w=["joker","refunds","checklist"];});
+  const moved=session.submit("white","reorder",0,{type:"classic-reorder",fromIndex:0,toIndex:2});
+  assert.equal(moved.accepted,true);assert.deepEqual((session.view("white").modeState as any).jokers.w,["refunds","checklist","joker"]);
+  assert.deepEqual((openSession(session.snapshot()).view("white").modeState as any).jokers.w,["refunds","checklist","joker"]);
+  assert.equal(session.submit("white","bad-reorder",1,{type:"classic-reorder",fromIndex:3,toIndex:0}).error,"illegal-command");
+});
+
 test("Classic capture rewards are server-replay deterministic", () => {
   const fen="4k3/8/8/3p4/4P3/8/8/4K3 w - - 0 1";
   let seed=1,first;
