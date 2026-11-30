@@ -1,6 +1,6 @@
 {
   "name": "chess-ultimate",
-  "version": "2.0.1",
+  "version": "2.1.0",
   "description": "Chess Ultimate v2 — four original gothic chess modes in a secure 2.5D Electron application",
   "main": "dist/main.cjs",
   "scripts": {

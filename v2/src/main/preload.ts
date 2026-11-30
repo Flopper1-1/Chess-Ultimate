@@ -12,6 +12,9 @@ contextBridge.exposeInMainWorld("chessUltimate", {
   exportLegacy: () => ipcRenderer.invoke("migration:export"),
   importLegacy: () => ipcRenderer.invoke("migration:import"),
   bestMove: (fen: string, chess960: boolean, moveTimeMs: number, skill: number) => ipcRenderer.invoke("analysis:bestmove", { fen, chess960, moveTimeMs, skill }),
+  toggleFullscreen: (force?: boolean) => ipcRenderer.invoke("app:fullscreen", force),
+  updateDiscordPresence: (payload: Record<string, unknown>) => ipcRenderer.invoke("discord:update", payload),
+  discordStatus: () => ipcRenderer.invoke("discord:status"),
 });
 
 // Compatibility bridge for the three read-only legacy experiments.
@@ -19,5 +22,5 @@ contextBridge.exposeInMainWorld("electronAPI", {
   backToMenu: () => ipcRenderer.invoke("legacy:back"),
   closeApp: () => ipcRenderer.invoke("app:close"),
   getAppVersion: () => ipcRenderer.invoke("app:version"),
-  updateDiscordPresence: () => undefined,
+  updateDiscordPresence: (payload: Record<string, unknown>) => ipcRenderer.invoke("discord:update", payload),
 });

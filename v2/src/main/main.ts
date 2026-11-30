@@ -1,15 +1,19 @@
-import { app, BrowserWindow, dialog, ipcMain, Menu, net, protocol, shell } from "electron";
+import { app, BrowserWindow, dialog, ipcMain, Menu, net, powerSaveBlocker, protocol, shell } from "electron";
 import { createHash } from "node:crypto";
 import { spawn } from "node:child_process";
 import { mkdirSync } from "node:fs";
 import { copyFile, mkdir, readFile, readdir, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { discordPresence, type DiscordPresencePayload } from "./discord";
 
 const TEST_MODE=Boolean(process.env.NODE_TEST_CONTEXT);
 if(TEST_MODE){
   app.disableHardwareAcceleration();
   const testProfile=path.join(app.getPath("temp"),"chess-ultimate-tests",String(process.pid));mkdirSync(testProfile,{recursive:true});app.setPath("userData",testProfile);
+}else{
+  app.setAppUserModelId("com.flopper.chessultimate");
+  if(!app.requestSingleInstanceLock())app.quit();
 }
 
 protocol.registerSchemesAsPrivileged([
@@ -24,6 +28,7 @@ const LEGACY_FILES = new Map([
 const SAVE_NAME = /^[a-z0-9][a-z0-9._-]{0,79}$/i;
 const MAX_SAVE_BYTES = 5 * 1024 * 1024;
 let window: BrowserWindow | null = null;
+let powerSaveId: number | null = null;
 const pendingWrites = new Map<string,Promise<void>>();
 
 function appRoot(): string {
@@ -124,6 +129,12 @@ function createWindow(): void {
   });
   if(TEST_MODE)window.webContents.setAudioMuted(true);
   window.once("ready-to-show", () => {if(TEST_MODE)window?.showInactive();else window?.show();});
+  window.webContents.on("before-input-event", (event, input) => {
+    if (input.type === "keyDown" && (input.key === "F11" || (input.key === "Enter" && input.alt))) {
+      event.preventDefault();
+      if (window && !window.isDestroyed()) window.setFullScreen(!window.isFullScreen());
+    }
+  });
   window.webContents.setWindowOpenHandler(({ url }) => {
     if (/^https:\/\/(phaser\.io|github\.com)\//.test(url)) void shell.openExternal(url);
     return { action: "deny" };
@@ -188,13 +199,44 @@ async function exportLegacy(): Promise<string | null> {
 function registerIpc(): void {
   ipcMain.handle("app:version", () => app.getVersion());
   ipcMain.handle("app:close", () => app.quit());
+  ipcMain.handle("app:fullscreen", (_event, force?: boolean) => {
+    if (!window || window.isDestroyed()) return false;
+    const next = typeof force === "boolean" ? force : !window.isFullScreen();
+    window.setFullScreen(next);
+    return next;
+  });
+  ipcMain.handle("discord:update", (_event, payload: DiscordPresencePayload) => {
+    discordPresence.update(payload);
+  });
+  ipcMain.handle("discord:status", () => discordPresence.status());
   ipcMain.handle("legacy:open", async (_event, id: string) => {
     const file = LEGACY_FILES.get(id);
     if (!file || !window) return false;
+    discordPresence.update({ edition: `Legacy (${id})`, details: `Legacy Experiment — ${id}` });
     await window.loadFile(path.join(appRoot(), file));
     return true;
   });
-  ipcMain.handle("legacy:back", async () => { await loadV2(); return true; });
+  ipcMain.handle("legacy:back", async () => {
+    if (window && !window.isDestroyed()) {
+      try {
+        const snapshot = await window.webContents.executeJavaScript(`(() => {
+          const out = {};
+          for (let i = 0; i < localStorage.length; i++) {
+            const k = localStorage.key(i);
+            if (!k) continue;
+            const raw = localStorage.getItem(k);
+            try { out[k] = JSON.parse(raw); } catch { out[k] = raw; }
+          }
+          return out;
+        })()`);
+        if (snapshot && typeof snapshot === "object") {
+          await atomicJsonWrite(savePath("legacy-sync"), { syncedAt: new Date().toISOString(), values: snapshot });
+        }
+      } catch {}
+    }
+    await loadV2();
+    return true;
+  });
   ipcMain.handle("save:write", async (_event, payload: { name?: unknown; value?: unknown }) => {
     if (!payload || typeof payload.name !== "string") throw new Error("Invalid save request");
     await atomicJsonWrite(savePath(payload.name), payload.value);
@@ -230,6 +272,14 @@ function registerIpc(): void {
   });
 }
 
+if (!TEST_MODE) {
+  app.on("second-instance", () => {
+    if (!window || window.isDestroyed()) return;
+    if (window.isMinimized()) window.restore();
+    window.focus();
+  });
+}
+
 app.whenReady().then(async () => {
   protocol.handle("app", (request) => {
     const url = new URL(request.url);
@@ -242,7 +292,16 @@ app.whenReady().then(async () => {
   });
   Menu.setApplicationMenu(null);
   registerIpc();
+  discordPresence.init(appRoot(), TEST_MODE);
+  if (!TEST_MODE) powerSaveId = powerSaveBlocker.start("prevent-display-sleep");
   createWindow();
+});
+
+app.on("before-quit", () => {
+  discordPresence.shutdown();
+  if (powerSaveId !== null && powerSaveBlocker.isStarted(powerSaveId)) {
+    powerSaveBlocker.stop(powerSaveId);
+  }
 });
 
 app.on("window-all-closed", () => app.quit());

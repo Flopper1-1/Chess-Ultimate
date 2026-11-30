@@ -16,8 +16,9 @@ const HOST = process.env.HOST ?? "127.0.0.1";
 const BATTLE_VARIANTS = new Set([
   "standard", "chess960", "three_check", "atomic", "king_of_the_hill", "fog_of_war",
   "antichess", "crazyhouse", "four_player_teams", "four_player_ffa", "bughouse",
-  "chaturaji", "setup_chess", "petrified", "superchess",
+  "chaturaji", "setup_chess", "petrified", "superchess", "checkers_vs_chess",
 ]);
+const CLASSIC_VARIANTS = new Set(["standard", "chess960", "king_of_the_hill"]);
 const dataDirectory = path.resolve(process.env.CHESS_DATA_DIR ?? "server-data");
 mkdirSync(dataDirectory, { recursive: true });
 
@@ -120,7 +121,7 @@ function handleCreate(socket: WebSocket, state: ClientState, message: any): void
   const spec = message.spec as SessionSpec;
   if (!spec || !["battle", "joker-classic"].includes(spec.mode)) return send(socket, { type: "error", error: "unsupported-mode" });
   const variant = spec.variant ?? "standard";
-  if (!BATTLE_VARIANTS.has(variant) || (spec.mode === "joker-classic" && variant !== "standard")) return send(socket, { type: "error", error: "unsupported-variant" });
+  if (!BATTLE_VARIANTS.has(variant) || (spec.mode === "joker-classic" && !CLASSIC_VARIANTS.has(variant))) return send(socket, { type: "error", error: "unsupported-variant" });
   if (spec.modifiers !== undefined && (!Array.isArray(spec.modifiers) || spec.modifiers.some((item) => typeof item !== "string" || !BATTLE_VARIANTS.has(item)))) return send(socket, { type: "error", error: "unsupported-modifier" });
   if(spec.clock!==undefined&&(!spec.clock||!(spec.clock.initialMs===null||Number.isInteger(spec.clock.initialMs)&&spec.clock.initialMs>0&&spec.clock.initialMs<=86_400_000)||!Number.isInteger(spec.clock.incrementMs)||spec.clock.incrementMs<0||spec.clock.incrementMs>3_600_000))return send(socket,{type:"error",error:"invalid-clock"});
   const actors = actorsFor(spec), code = roomCode(), now = Date.now(),policy=message.policy === "wait" ? "wait" : "bot";

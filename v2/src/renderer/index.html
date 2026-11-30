@@ -32,12 +32,14 @@
         <div id="legacyGrid" class="legacy-grid"></div>
       </details>
       <footer class="launcher-footer">
+        <button id="loadBrowserButton" class="text-button">Saved games</button>
         <button id="importButton" class="text-button">Import v1 data</button>
         <button id="exportButton" class="text-button">Export v1 data</button>
         <button class="text-button help-button">How to play</button>
-        <button id="achievementsButton" class="text-button">Achievements</button>
-        <button class="text-button settings-button">Audio settings</button>
-        <span id="versionLabel"></span>
+        <button id="achievementsButton" class="text-button">Progress</button>
+        <button class="text-button settings-button">Settings</button>
+        <button id="musicToggleLauncher" class="text-button music-toggle-button" aria-label="Toggle music">♪ Music</button>
+        <span class="credits-label">Made by TheHollyCow and Masternazz · <strong id="versionLabel"></strong></span>
       </footer>
     </section>
   </main>
@@ -51,22 +53,44 @@
           <select id="motionSelect"><option value="full">Full</option><option value="fast">Fast</option><option value="low-vfx">Reduced VFX</option><option value="reduced">Reduced motion</option></select>
         </label>
         <label>Promote to<select id="promotionSelect"><option value="q">Queen</option><option value="r">Rook</option><option value="b">Bishop</option><option value="n">Knight</option></select></label>
+        <button id="flipBoardButton" class="icon-button" aria-label="Flip board" title="Flip board">⇅</button>
         <button id="newGameButton">New game</button>
         <button id="surrenderButton" class="text-button">Surrender</button>
+        <button id="gameAchievementsButton" class="icon-button" aria-label="Open Progress and Achievements">Progress</button>
         <button class="icon-button help-button">Help</button>
-        <button class="icon-button settings-button">Audio</button>
+        <button class="icon-button settings-button">Settings</button>
+        <button id="musicToggleGame" class="icon-button music-toggle-button" aria-label="Toggle music">♪</button>
       </div>
     </header>
     <section class="game-layout">
       <div class="stage-shell">
         <div class="stage-background" aria-hidden="true"><span class="moon"></span><span class="arch arch-left"></span><span class="arch arch-right"></span><span class="battle-machinery"></span><span class="battle-embers"></span><span class="classic-chandelier"></span><span class="classic-smoke"></span><span class="crown-ruins"></span><span class="idle-organ"></span></div>
+        <div id="accuracyRail" class="accuracy-rail hidden" aria-label="Accuracy comparison">
+          <div class="acc-side"><small>Black</small><strong id="accBlackPct">--%</strong></div>
+          <div class="acc-bar"><div id="accWhiteFill" class="acc-fill-white"></div></div>
+          <div class="acc-side"><strong id="accWhitePct">--%</strong><small>White</small></div>
+        </div>
         <div id="phaserRoot" class="phaser-root" role="group" aria-label="Interactive chess board"></div>
         <div id="cinematicText" class="cinematic-text" aria-live="polite"></div>
       </div>
       <aside class="game-sidebar">
-        <section class="status-card"><p class="eyebrow">Court record</p><div id="statusText" class="status-text" role="status"></div><div id="turnBadge" class="turn-badge"></div><div id="clockStrip" class="clock-strip hidden" aria-label="Chess clocks"></div></section>
+        <section class="status-card"><p class="eyebrow">Court record</p><div id="statusText" class="status-text" role="status"></div><div id="turnBadge" class="turn-badge"></div><div id="liveNote" class="live-note"></div><div id="clockStrip" class="clock-strip hidden" aria-label="Chess clocks"></div></section>
         <section id="modePanel" class="mode-panel"></section>
-        <section class="moves-card"><div class="panel-heading"><h3>Chronicle</h3><span><button id="analyzeButton" class="text-button">Analyze</button><button id="pgnButton" class="text-button">PGN</button><button id="saveButton" class="text-button">Save</button></span></div><p id="analysisText" class="analysis-text" aria-live="polite"></p><ol id="moveLog" aria-label="Move history"></ol></section>
+        <section class="moves-card">
+          <div class="panel-heading">
+            <h3>Chronicle</h3>
+            <span>
+              <button id="pgnButton" class="text-button">PGN</button>
+              <button id="pgnImportButton" class="text-button">Import PGN</button>
+              <button id="saveButton" class="text-button">Save</button>
+              <button id="saveAsButton" class="text-button">Save As</button>
+              <button id="loadGameButton" class="text-button">Load</button>
+            </span>
+          </div>
+          <div id="reviewBanner" class="review-banner hidden"><span>Reviewing history</span><button id="returnLiveButton" class="text-button">Return to live</button></div>
+          <ol id="moveLog" aria-label="Move history"></ol>
+          <div id="annotationLegend" class="annotation-legend">!! Brilliant · ! Best · !? Idea · ?! Inaccuracy · ? Mistake · ?? Blunder</div>
+        </section>
         <section id="chatCard" class="moves-card hidden"><h3>Room chat</h3><ol id="chatLog" aria-label="Plain-text room chat"></ol><form id="chatForm"><label class="sr-only" for="chatInput">Chat message</label><div class="chat-row"><input id="chatInput" maxlength="300" autocomplete="off"><button>Send</button></div></form></section>
       </aside>
     </section>
@@ -75,11 +99,30 @@
   <dialog id="setupDialog">
     <form method="dialog" id="setupForm">
       <p class="eyebrow">Prepare the court</p><h2 id="setupTitle">New game</h2>
-      <label id="variantLabel">Variant<select id="variantSelect"></select></label>
+      <div id="variantTools" class="variant-tools">
+        <div class="variant-search-row">
+          <input id="variantSearch" placeholder="Search variants..." autocomplete="off">
+          <button type="button" id="variantHelpButton" class="icon-button" title="Variant tutorial">?</button>
+        </div>
+        <div id="variantTabs" class="variant-tabs" role="tablist" aria-label="Variant categories">
+          <button type="button" class="tab-chip active" data-cat="all">All</button>
+          <button type="button" class="tab-chip" data-cat="win">Win</button>
+          <button type="button" class="tab-chip" data-cat="rules">Rules</button>
+          <button type="button" class="tab-chip" data-cat="multi">Multi</button>
+        </div>
+        <label id="variantLabel">Variant<select id="variantSelect"></select></label>
+        <p id="variantNote" class="variant-note"></p>
+      </div>
       <fieldset id="modifierFields" class="hidden"><legend>Compatible modifiers</legend><div id="modifierChoices" class="modifier-choices"></div></fieldset>
-      <label id="opponentLabel">Opponent<select id="opponentSelect"><option value="bot">The Court AI</option><option value="local">Local opponent</option><option value="online">Private online room</option></select></label>
+      <label id="opponentLabel">Opponent<select id="opponentSelect"><option value="bot">The Court AI</option><option value="local">Local opponent</option><option value="online">Private online room</option><option value="p2p">Direct P2P (WebRTC)</option></select></label>
+      <div id="botEloWrap">
+        <label id="colorLabel">Play as<select id="playerColorSelect"><option value="white">White</option><option value="black">Black</option><option value="random">Random</option></select></label>
+        <label id="botEloLabel">Engine strength <small id="botEloValue">1200 ELO</small><input id="botEloSlider" type="range" min="200" max="3000" step="50" value="1200"></label>
+      </div>
+      <label id="autoRotateLabel" class="inline-check hidden"><input id="autoRotateToggle" type="checkbox"> Auto-rotate board between turns</label>
       <label id="clockLabel">Clock<select id="clockSelect"><option value="0:0">Unlimited</option><option value="180000:2000">3 minutes + 2 seconds</option><option value="300000:3000">5 minutes + 3 seconds</option><option value="600000:0">10 minutes</option></select></label>
       <fieldset id="onlineFields" class="hidden"><legend>Private room</legend><label>Server<input id="serverUrl" name="server-url" type="url" value="ws://localhost:8787/v2" autocomplete="off" spellcheck="false"></label><label>Room code <small>leave blank to create</small><input id="roomCode" name="room-code" maxlength="6" autocomplete="off" spellcheck="false"></label><label>Disconnect policy<select id="roomPolicy" name="disconnect-policy"><option value="bot">Bot after 60 seconds</option><option value="wait">Wait for player</option></select></label></fieldset>
+      <fieldset id="p2pFields" class="hidden"><legend>Serverless WebRTC P2P</legend><p class="variant-note">Host creates an Offer code to send; Guest pastes Offer to create Answer; Host pastes Answer to connect directly.</p><div class="p2p-actions"><button type="button" id="p2pHostButton" class="text-button">Create Offer (White)</button><button type="button" id="p2pJoinButton" class="text-button">Join Offer (Black)</button><button type="button" id="p2pCompleteButton" class="text-button hidden">Connect Answer</button></div><label>Signal code<textarea id="p2pSignalInput" rows="3" placeholder="Paste offer or answer code here..."></textarea></label><div id="p2pStatus" class="variant-note"></div></fieldset>
       <label id="houseLabel" class="hidden">House<select id="houseSelect"><option value="iron">House Iron</option><option value="ash">House Ash</option><option value="veils">House Veils</option></select></label>
       <label id="doctrineLabel" class="hidden">Doctrine<select id="doctrineSelect"><option value="positional">Positional</option><option value="aggressive">Aggressive</option><option value="chaotic">Chaotic</option></select></label>
       <menu><button value="cancel" class="text-button">Cancel</button><button value="start" id="startButton">Begin</button></menu>
@@ -88,9 +131,11 @@
 
   <dialog id="legacyDialog"><form method="dialog"><h2>Legacy Experiment</h2><p id="legacyWarning"></p><menu><button value="cancel" class="text-button">Go back</button><button value="launch" id="legacyLaunch">Launch anyway</button></menu></form></dialog>
   <dialog id="migrationDialog"><form method="dialog"><h2>Migration report</h2><p>The source export and every unsupported entry remain untouched. This import is keyed by content hash and will not run twice.</p><div id="migrationReport" class="migration-report"></div><menu><button value="close">Keep archive and close</button></menu></form></dialog>
-  <dialog id="settingsDialog"><form method="dialog"><p class="eyebrow">The sound of the court</p><h2>Audio mixer</h2><label>Master<input data-bus="master" type="range" min="0" max="1" value="0.8" step="0.01"></label><label>Music<input data-bus="music" type="range" min="0" max="1" value="0.7" step="0.01"></label><label>Ambience<input data-bus="ambience" type="range" min="0" max="1" value="0.65" step="0.01"></label><label>Sound effects<input data-bus="sfx" type="range" min="0" max="1" value="0.85" step="0.01"></label><label>Interface<input data-bus="ui" type="range" min="0" max="1" value="0.7" step="0.01"></label><menu><button value="close">Done</button></menu></form></dialog>
-  <dialog id="helpDialog"><form method="dialog"><p class="eyebrow">First audience</p><h2>How to command the court</h2><div id="helpContent"></div><menu><button value="close">Enter the court</button></menu></form></dialog>
-  <dialog id="achievementsDialog"><form method="dialog"><p class="eyebrow">Royal chronicle</p><h2>Achievements</h2><div id="achievementsContent"></div><menu><button value="close">Close</button></menu></form></dialog>
+  <dialog id="settingsDialog"><form method="dialog"><p class="eyebrow">Court configuration</p><h2>Settings &amp; Audio</h2><label>Master<input data-bus="master" type="range" min="0" max="1" value="0.8" step="0.01"></label><label>Music<input data-bus="music" type="range" min="0" max="1" value="0.7" step="0.01"></label><label>Ambience<input data-bus="ambience" type="range" min="0" max="1" value="0.65" step="0.01"></label><label>Sound effects<input data-bus="sfx" type="range" min="0" max="1" value="0.85" step="0.01"></label><label>Interface<input data-bus="ui" type="range" min="0" max="1" value="0.7" step="0.01"></label><div class="settings-grid"><label>Default Bot ELO<input id="prefDefaultElo" type="number" min="200" max="3000" step="50" value="1200"></label><label>Idle Default Speed (1-4)<input id="prefIdleSpeed" type="number" min="1" max="4" value="2"></label><label>Autosave Interval<input id="prefAutosaveInterval" type="number" min="1" max="99" value="1"></label><label>Autosave Slots<input id="prefAutosaveAmount" type="number" min="1" max="20" value="10"></label></div><div class="p2p-actions"><button type="button" id="prefFullscreenButton" class="text-button">Toggle Fullscreen (F11)</button><button type="button" id="prefMusicMuteButton" class="text-button">Mute / Unmute Music</button></div><menu><button value="close">Done</button></menu></form></dialog>
+  <dialog id="helpDialog"><form method="dialog"><p class="eyebrow">First audience</p><h2 id="helpTitle">How to command the court</h2><div id="helpContent"></div><menu><button value="close">Enter the court</button></menu></form></dialog>
+  <dialog id="achievementsDialog" class="wide-dialog"><form method="dialog"><p class="eyebrow">Royal chronicle</p><h2>Progress &amp; Compendium</h2><div id="progressTabs" class="variant-tabs"><button type="button" class="tab-chip active" data-ptab="achievements">Achievements</button><button type="button" class="tab-chip" data-ptab="stats">Stats</button><button type="button" class="tab-chip" data-ptab="jokers">Joker Deck</button></div><div id="achievementsContent"></div><menu><button value="close">Close</button></menu></form></dialog>
+  <dialog id="savesDialog" class="wide-dialog"><form method="dialog"><p class="eyebrow">Archives</p><h2>Saved Chronicles</h2><div id="savesContent" class="achievement-list"></div><menu><button value="close">Close</button></menu></form></dialog>
+  <dialog id="pgnImportDialog"><form method="dialog"><p class="eyebrow">Historical record</p><h2>Import PGN</h2><label>Paste PGN or SAN moves<textarea id="pgnImportText" rows="6" placeholder="1. e4 e5 2. Nf3 Nc6 *"></textarea></label><menu><button value="cancel" class="text-button">Cancel</button><button type="button" id="pgnImportConfirmButton">Import</button></menu></form></dialog>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <script src="app.js"></script>
 </body>

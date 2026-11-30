@@ -3,9 +3,15 @@ import type { SemanticEvent, SessionView } from "../core/session";
 
 const GLYPHS: Record<string, string> = {
   p:"\u265f", n:"\u265e", b:"\u265d", r:"\u265c", q:"\u265b", k:"\u265a",
+  m:"\u26c2", c:"\u26c3", M:"\u26c0", C:"\u26c1",
   X:"\u25c6", x:"\u25c6",
 };
 const BOARD_LEFT = 80, BOARD_TOP = 70, TILE = 80;
+const FILES = "abcdefghijklmn";
+const HILL_SQUARES = new Set(["d4", "e4", "d5", "e5"]);
+
+interface PlanningArrow { from: string; to: string; color: number; }
+interface DragState { from: string; startX: number; startY: number; active: boolean; pieceObj: Phaser.GameObjects.Container | Phaser.GameObjects.Text; }
 
 export class BoardScene extends Phaser.Scene {
   private view: SessionView | null = null;
@@ -13,35 +19,120 @@ export class BoardScene extends Phaser.Scene {
   private squares = new Map<string, Phaser.GameObjects.Rectangle>();
   private pieces = new Map<string, Phaser.GameObjects.Container | Phaser.GameObjects.Text>();
   private boardObjects = new Set<Phaser.GameObjects.GameObject>();
+  private planningObjects: Phaser.GameObjects.GameObject[] = [];
   private moveHandler: ((from: string | null, to: string) => void) | null = null;
+  private riteTargetHandler: ((square: string) => boolean) | null = null;
   private motion: "full" | "fast" | "low-vfx" | "reduced" = "full";
   private keyboardSquare = "a1";
+  private flipped = false;
   private size=8;
   private tile=TILE;
   private left=BOARD_LEFT;
   private top=BOARD_TOP;
   private lastMove: { from:string; to:string } | null = null;
+  private lastAnnotation: { square:string; symbol:string } | null = null;
+  private hintSquares: { from:string; to:string } | null = null;
+  private pieceFilter: string | null = null;
   private checkedSquare: string | null = null;
   private playback: Promise<void> = Promise.resolve();
   private animationsPending = 0;
   private ready=false;
   private frame:Phaser.GameObjects.Graphics|null=null;
   private frameMode="";
+  private dragState: DragState | null = null;
+  private rightDragStart: string | null = null;
+  private plannedHighlights = new Map<string, number>();
+  private plannedArrows: PlanningArrow[] = [];
 
   constructor() { super("board"); }
   preload():void{}
   create(): void {
     this.drawFrame();const canvas=this.game.canvas;canvas.tabIndex=0;canvas.dataset.pieceKit="monumental-edit-v4";canvas.setAttribute("role","application");canvas.setAttribute("aria-label","Chess board. Use arrow keys to choose a square and Enter to select or move.");canvas.addEventListener("pointerdown",()=>canvas.focus());
-    this.input.keyboard?.on("keydown",(event:KeyboardEvent)=>{if(event.key==="ArrowUp")this.moveCursor(0,-1);else if(event.key==="ArrowDown")this.moveCursor(0,1);else if(event.key==="ArrowLeft")this.moveCursor(-1,0);else if(event.key==="ArrowRight")this.moveCursor(1,0);else if(event.key==="Enter"||event.key===" ")this.chooseSquare(this.keyboardSquare);else return;event.preventDefault();});
+    canvas.addEventListener("contextmenu",(event)=>event.preventDefault());
+    this.input.mouse?.disableContextMenu();
+    this.input.keyboard?.on("keydown",(event:KeyboardEvent)=>{const sign=this.flipped&&this.size===8?-1:1;if(event.key==="ArrowUp")this.moveCursor(0,-1*sign);else if(event.key==="ArrowDown")this.moveCursor(0,1*sign);else if(event.key==="ArrowLeft")this.moveCursor(-1*sign,0);else if(event.key==="ArrowRight")this.moveCursor(1*sign,0);else if(event.key==="Enter"||event.key===" ")this.chooseSquare(this.keyboardSquare);else return;event.preventDefault();});
     this.input.gamepad?.on("down",(_pad:Phaser.Input.Gamepad.Gamepad,_button:Phaser.Input.Gamepad.Button,index:number)=>{if(index===0)this.chooseSquare(this.keyboardSquare);else if(index===12)this.moveCursor(0,-1);else if(index===13)this.moveCursor(0,1);else if(index===14)this.moveCursor(-1,0);else if(index===15)this.moveCursor(1,0);});
+    this.input.on("pointermove",(pointer:Phaser.Input.Pointer)=>{
+      if(!this.dragState||!pointer.isDown||pointer.rightButtonDown())return;
+      const dist=Math.hypot(pointer.x-this.dragState.startX,pointer.y-this.dragState.startY);
+      if(!this.dragState.active&&dist>8)this.dragState.active=true;
+      if(this.dragState.active){
+        this.dragState.pieceObj.setDepth(25).setPosition(pointer.x,pointer.y);
+        const shadow=this.dragState.pieceObj.getData("shadow") as (Phaser.GameObjects.GameObject&{x:number;y:number})|undefined;
+        if(shadow){shadow.x=pointer.x;shadow.y=pointer.y+this.tile*.29;}
+      }
+    });
+    this.input.on("pointerup",(pointer:Phaser.Input.Pointer)=>{
+      if(this.rightDragStart){
+        const endSquare=this.squareAtPoint(pointer.x,pointer.y);
+        if(endSquare){
+          const color=this.planColor(pointer.event as MouseEvent|PointerEvent|undefined);
+          if(endSquare===this.rightDragStart){
+            if(this.plannedHighlights.get(endSquare)===color)this.plannedHighlights.delete(endSquare);
+            else this.plannedHighlights.set(endSquare,color);
+          }else{
+            const idx=this.plannedArrows.findIndex(a=>a.from===this.rightDragStart&&a.to===endSquare);
+            if(idx>=0)this.plannedArrows.splice(idx,1);
+            else this.plannedArrows.push({from:this.rightDragStart,to:endSquare,color});
+          }
+          this.renderPlanning();
+        }
+        this.rightDragStart=null;
+        return;
+      }
+      if(!this.dragState)return;
+      const drag=this.dragState;this.dragState=null;
+      if(!drag.active)return;
+      const targetSquare=this.squareAtPoint(pointer.x,pointer.y);
+      const allowed=Boolean(targetSquare&&targetSquare!==drag.from&&this.view?.legalMoves.some(move=>move.from===drag.from&&move.to===targetSquare));
+      if(allowed&&targetSquare){
+        this.selected=null;
+        this.moveHandler?.(drag.from,targetSquare);
+      }else{
+        const home=this.squares.get(drag.from);
+        if(home){
+          drag.pieceObj.setDepth(4).setPosition(home.x,home.y-2);
+          const shadow=drag.pieceObj.getData("shadow") as (Phaser.GameObjects.GameObject&{x:number;y:number})|undefined;
+          if(shadow){shadow.x=home.x;shadow.y=home.y+this.tile*.29;}
+        }
+      }
+    });
     this.ready=true;canvas.dataset.ready="true";if(this.view){this.renderPosition();if(this.animationsPending===0)canvas.dataset.sequence=String(this.view.sequence);}
   }
 
   bind(handler: (from: string | null, to: string) => void): void { this.moveHandler = handler; }
+  setRiteHandler(handler: ((square: string) => boolean) | null): void { this.riteTargetHandler = handler; }
   setMotion(value: "full" | "fast" | "low-vfx" | "reduced"): void { this.motion = value;if(this.game)this.game.canvas.dataset.motion=value;if(this.ready&&this.view)this.renderPosition(); }
+  setFlipped(flipped: boolean): void { const next=this.size===8?flipped:false;if(this.flipped===next)return;this.flipped=next;if(this.ready&&this.view)this.renderPosition(); }
+  setMoveAnnotation(square: string | null, symbol: string): void { this.lastAnnotation = square && symbol ? { square, symbol } : null; if(this.ready&&this.view)this.renderPosition(); }
+  setHint(from: string | null, to: string | null): void { this.hintSquares = from && to ? { from, to } : null; if(this.ready&&this.view)this.renderPosition(); }
+  setPieceFilter(pieceType: string | null): void { this.pieceFilter = pieceType ? pieceType.toLowerCase() : null; if(this.ready&&this.view)this.refreshHighlights(); }
 
   setView(view: SessionView): void {
-    this.view = view;this.size=view.boardSize||8;this.tile=this.size===14?44:TILE;this.left=(800-this.size*this.tile)/2;this.top=70;if(this.size===14)this.keyboardSquare="d1";this.selected = null;if(this.ready)this.renderPosition();
+    const seqChanged = !this.view || this.view.sequence !== view.sequence;
+    this.view = view;this.size=view.boardSize||8;this.tile=this.size===14?44:TILE;this.left=(800-this.size*this.tile)/2;this.top=70;if(this.size===14){this.keyboardSquare="d1";this.flipped=false;}
+    if(seqChanged){this.plannedHighlights.clear();this.plannedArrows=[];}
+    this.selected = null;if(this.ready)this.renderPosition();
+  }
+
+  private planColor(event?: MouseEvent | PointerEvent): number {
+    if(event?.shiftKey)return 0x3b82f6;
+    if(event?.ctrlKey)return 0xef4444;
+    if(event?.altKey)return 0xfacc15;
+    return 0x22c55e;
+  }
+
+  private displayRC(r: number, c: number): [number, number] {
+    if(this.size===8&&this.flipped)return[7-r,7-c];
+    return[r,c];
+  }
+
+  private squareAtPoint(x: number, y: number): string | null {
+    const dc=Math.floor((x-this.left)/this.tile),dr=Math.floor((y-this.top)/this.tile);
+    if(dc<0||dc>=this.size||dr<0||dr>=this.size)return null;
+    const [r,c]=this.displayRC(dr,dc);
+    const square=`${FILES[c]}${this.size-r}`;
+    return this.squares.has(square)?square:null;
   }
 
   private drawFrame(): void {
@@ -65,26 +156,95 @@ export class BoardScene extends Phaser.Scene {
     this.boardObjects.clear(); this.squares.clear(); this.pieces.clear();
     if (!this.view) return;this.drawFrame();
     const legal = new Set(this.view.legalMoves.map((move) => `${move.from ?? "drop"}:${move.to}`)),palette=this.boardPalette(),effects=this.view.mode==="joker-classic"?(this.view.modeState.effects as any):null;
+    const activeRules = new Set([this.view.variant, ...this.view.modifiers]);
+    const isKoth = activeRules.has("king_of_the_hill"), isThreeCheck = activeRules.has("three_check");
     if(effects)this.game.canvas.dataset.classicEffects=`${effects.webs?.length??0}:${effects.flowers?.length??0}:${effects.tentacles?.length??0}`;else delete this.game.canvas.dataset.classicEffects;
-    const files="abcdefghijklmn",blocked=new Set(this.view.blockedSquares);
+    const blocked=new Set(this.view.blockedSquares);
     for (let index = 0; index < this.size*this.size; index++) {
-      const r = Math.floor(index / this.size), c = index % this.size, square = `${files[c]}${this.size-r}`;
+      const r = Math.floor(index / this.size), c = index % this.size, square = `${FILES[c]}${this.size-r}`;
       if(blocked.has(index))continue;
+      const [dr, dc] = this.displayRC(r, c);
       const light = (r + c) % 2 === 0;
-      const tile = this.track(this.add.rectangle(this.left + c*this.tile + this.tile/2, this.top + r*this.tile + this.tile/2, this.tile-1, this.tile-1, light ? palette.light : palette.dark, 1)
+      const cx = this.left + dc*this.tile + this.tile/2, cy = this.top + dr*this.tile + this.tile/2;
+      const tile = this.track(this.add.rectangle(cx, cy, this.tile-1, this.tile-1, light ? palette.light : palette.dark, 1)
         .setStrokeStyle(1, light ? palette.lightEdge : palette.darkEdge, .62).setInteractive({ useHandCursor: true }));
       tile.on("pointerover", () => tile.setFillStyle(light ? palette.lightHover : palette.darkHover));
       tile.on("pointerout", () => this.paintSquare(square, tile, light, legal));
-      tile.on("pointerdown", () => {this.keyboardSquare=square;this.chooseSquare(square);});
+      tile.on("pointerdown", (pointer:Phaser.Input.Pointer) => {
+        if(pointer.rightButtonDown()){this.rightDragStart=square;return;}
+        if(this.plannedHighlights.size||this.plannedArrows.length){this.plannedHighlights.clear();this.plannedArrows=[];this.renderPlanning();}
+        this.keyboardSquare=square;
+        if(this.riteTargetHandler?.(square))return;
+        const alreadySelected = this.selected && this.view?.legalMoves.some(move=>move.from===this.selected&&move.to===square);
+        if(!alreadySelected){
+          const pieceObj=this.pieces.get(square);
+          if(pieceObj&&this.view?.legalMoves.some(move=>move.from===square)){
+            this.dragState={from:square,startX:pointer.x,startY:pointer.y,active:false,pieceObj};
+          }
+        }
+        this.chooseSquare(square);
+      });
       this.squares.set(square, tile);
-      const bevel=this.track(this.add.graphics().setDepth(1));bevel.lineStyle(1,0xffffff,light?.11:.055).lineBetween(this.left+c*this.tile+1,this.top+r*this.tile+1,this.left+(c+1)*this.tile-2,this.top+r*this.tile+1).lineBetween(this.left+c*this.tile+1,this.top+r*this.tile+1,this.left+c*this.tile+1,this.top+(r+1)*this.tile-2);bevel.lineStyle(1,0x000000,.24).lineBetween(this.left+c*this.tile+1,this.top+(r+1)*this.tile-2,this.left+(c+1)*this.tile-2,this.top+(r+1)*this.tile-2).lineBetween(this.left+(c+1)*this.tile-2,this.top+r*this.tile+1,this.left+(c+1)*this.tile-2,this.top+(r+1)*this.tile-2);
-      if ((this.size===8&&c===0)||(this.size===14&&c===3)) this.track(this.add.text(this.left + c*this.tile + 3, this.top + r*this.tile + 2, String(this.size-r), { color: light ? "#1a2429" : "#cbd7d9", fontSize: this.size===14?"9px":"12px" }).setDepth(2));
-      if ((this.size===8&&r===7)||(this.size===14&&r===13&&!blocked.has(index))) this.track(this.add.text(this.left + c*this.tile + this.tile-11, this.top + r*this.tile + this.tile-14, files[c], { color: light ? "#1a2429" : "#cbd7d9", fontSize: this.size===14?"9px":"12px" }).setDepth(2));
+      const bevel=this.track(this.add.graphics().setDepth(1));bevel.lineStyle(1,0xffffff,light?.11:.055).lineBetween(this.left+dc*this.tile+1,this.top+dr*this.tile+1,this.left+(dc+1)*this.tile-2,this.top+dr*this.tile+1).lineBetween(this.left+dc*this.tile+1,this.top+dr*this.tile+1,this.left+dc*this.tile+1,this.top+(dr+1)*this.tile-2);bevel.lineStyle(1,0x000000,.24).lineBetween(this.left+dc*this.tile+1,this.top+(dr+1)*this.tile-2,this.left+(dc+1)*this.tile-2,this.top+(dr+1)*this.tile-2).lineBetween(this.left+(dc+1)*this.tile-2,this.top+dr*this.tile+1,this.left+(dc+1)*this.tile-2,this.top+(dr+1)*this.tile-2);
+      if(isKoth&&HILL_SQUARES.has(square)){
+        const koth=this.track(this.add.graphics().setDepth(2));koth.lineStyle(2,0xfacc15,.65).strokeRect(this.left+dc*this.tile+4,this.top+dr*this.tile+4,this.tile-8,this.tile-8);
+      }
+      if ((this.size===8&&dc===0)||(this.size===14&&c===3)) this.track(this.add.text(this.left + dc*this.tile + 3, this.top + dr*this.tile + 2, String(this.size-r), { color: light ? "#1a2429" : "#cbd7d9", fontSize: this.size===14?"9px":"12px" }).setDepth(2));
+      if ((this.size===8&&dr===7)||(this.size===14&&r===13&&!blocked.has(index))) this.track(this.add.text(this.left + dc*this.tile + this.tile-11, this.top + dr*this.tile + this.tile-14, FILES[c], { color: light ? "#1a2429" : "#cbd7d9", fontSize: this.size===14?"9px":"12px" }).setDepth(2));
       const piece = this.view.board[index];
-      if (piece) this.pieces.set(square, this.makePiece(square, piece));
-      if(effects){const badges=[effects.webs?.some((entry:any)=>entry.square===index)?"WEB":"",effects.flowers?.some((entry:any)=>entry.square===index)?"FLR":"",effects.tentacles?.some((entry:any)=>entry.square===index)?"TNT":""].filter(Boolean);if(badges.length)this.track(this.add.text(this.left+(c+1)*this.tile-4,this.top+r*this.tile+4,badges.join("·"),{fontFamily:"Arial, sans-serif",fontSize:`${Math.max(8,this.tile*.11)}px`,fontStyle:"bold",color:"#f7dfad",backgroundColor:"#160d19",padding:{x:3,y:2},stroke:"#5b2747",strokeThickness:1}).setOrigin(1,0).setDepth(7));}
+      if (piece) {
+        this.pieces.set(square, this.makePiece(square, piece));
+        if(isThreeCheck&&(piece==="K"||piece==="k")){
+          const checks=piece==="K"?this.view.checksGiven.b:this.view.checksGiven.w;
+          if(checks>0)this.track(this.add.text(this.left+dc*this.tile+4,this.top+dr*this.tile+4,`⚡${checks}`,{fontFamily:"Arial, sans-serif",fontSize:"11px",fontStyle:"bold",color:"#fbbf24",backgroundColor:"#3b0d14",padding:{x:3,y:1}}).setDepth(7));
+        }
+      }
+      if(effects){
+        const badges=[
+          effects.webs?.some((entry:any)=>entry.square===index)?"WEB":"",
+          effects.flowers?.some((entry:any)=>entry.square===index)?"FLR":"",
+          effects.tentacles?.some((entry:any)=>entry.square===index)?"TNT":"",
+          effects.protected?.some((entry:any)=>entry.square===index)?"SAFE":"",
+          effects.ghosted?.some((entry:any)=>entry.square===index)?"GHO":"",
+          effects.catapults?.some((entry:any)=>entry.square===index)?"CAT":"",
+        ].filter(Boolean);
+        if(badges.length)this.track(this.add.text(this.left+(dc+1)*this.tile-4,this.top+dr*this.tile+4,badges.join("·"),{fontFamily:"Arial, sans-serif",fontSize:`${Math.max(8,this.tile*.11)}px`,fontStyle:"bold",color:"#f7dfad",backgroundColor:"#160d19",padding:{x:3,y:2},stroke:"#5b2747",strokeThickness:1}).setOrigin(1,0).setDepth(7));
+      }
+      if(this.lastAnnotation&&this.lastAnnotation.square===square){
+        const sym=this.lastAnnotation.symbol,bg=sym==="!!"?"#0d9488":sym==="!"?"#16a34a":sym==="??"?"#dc2626":sym==="?"?"#ea580c":sym==="( # )"||sym==="(#)"?"#ca8a04":"#475569";
+        this.track(this.add.text(this.left+(dc+1)*this.tile-3,this.top+dr*this.tile+3,sym,{fontFamily:"Arial, sans-serif",fontSize:"11px",fontStyle:"bold",color:"#ffffff",backgroundColor:bg,padding:{x:3,y:1}}).setOrigin(1,0).setDepth(8));
+      }
+      if(this.hintSquares&&(this.hintSquares.from===square||this.hintSquares.to===square)){
+        const h=this.track(this.add.graphics().setDepth(6));h.lineStyle(3,0x38bdf8,.9).strokeRect(this.left+dc*this.tile+5,this.top+dr*this.tile+5,this.tile-10,this.tile-10);
+      }
     }
     this.refreshHighlights();
+    this.renderPlanning();
+  }
+
+  private renderPlanning(): void {
+    for(const obj of this.planningObjects)obj.destroy();
+    this.planningObjects=[];
+    if(!this.view)return;
+    for(const [square,color] of this.plannedHighlights){
+      const tile=this.squares.get(square);if(!tile)continue;
+      const box=this.add.rectangle(tile.x,tile.y,this.tile-4,this.tile-4,color,.34).setStrokeStyle(3,color,.85).setDepth(6);
+      this.planningObjects.push(box);
+    }
+    const g=this.add.graphics().setDepth(12);
+    for(const arrow of this.plannedArrows){
+      const fromTile=this.squares.get(arrow.from),toTile=this.squares.get(arrow.to);
+      if(!fromTile||!toTile)continue;
+      const angle=Math.atan2(toTile.y-fromTile.y,toTile.x-fromTile.x),headLen=18;
+      const endX=toTile.x-Math.cos(angle)*10,endY=toTile.y-Math.sin(angle)*10;
+      g.lineStyle(7,arrow.color,.78).lineBetween(fromTile.x,fromTile.y,endX,endY);
+      g.fillStyle(arrow.color,.88).fillTriangle(
+        toTile.x,toTile.y,
+        toTile.x-headLen*Math.cos(angle-Math.PI/6),toTile.y-headLen*Math.sin(angle-Math.PI/6),
+        toTile.x-headLen*Math.cos(angle+Math.PI/6),toTile.y-headLen*Math.sin(angle+Math.PI/6)
+      );
+    }
+    this.planningObjects.push(g);
   }
 
   private track<T extends Phaser.GameObjects.GameObject>(object: T): T { this.boardObjects.add(object); return object; }
@@ -96,6 +256,12 @@ export class BoardScene extends Phaser.Scene {
     else if (this.checkedSquare === square) tile.setFillStyle(0xb52c3f);
     else if (this.lastMove?.to === square) tile.setFillStyle(0x347d8f);
     else if (this.lastMove?.from === square) tile.setFillStyle(0x315461);
+    else if (this.pieceFilter) {
+      const idx=(this.size-Number(square.slice(1)))*this.size+FILES.indexOf(square[0]);
+      const p=this.view?.board[idx];
+      if(p&&p.toLowerCase()===this.pieceFilter&&this.view?.legalMoves.some(m=>m.from===square))tile.setFillStyle(0x526b49);
+      else tile.setFillStyle(light ? palette.light : palette.dark);
+    }
     else tile.setFillStyle(light ? palette.light : palette.dark);
   }
 
@@ -104,11 +270,12 @@ export class BoardScene extends Phaser.Scene {
   }
 
   private makePiece(square: string, piece: string): Phaser.GameObjects.Container | Phaser.GameObjects.Text {
-    const index=(this.size-Number(square.slice(1)))*this.size+"abcdefghijklmn".indexOf(square[0]),r=Math.floor(index/this.size),c=index%this.size,multi=piece.length===2,code=multi?piece[1]:piece,white=!multi&&piece===piece.toUpperCase()&&piece!=="X";
-    const x=this.left+c*this.tile+this.tile/2,y=this.top+r*this.tile+this.tile/2,shadow=this.track(this.add.ellipse(x,y+this.tile*.29,this.tile*.62,this.tile*.16,0x000000,.52).setDepth(3));
+    const index=(this.size-Number(square.slice(1)))*this.size+FILES.indexOf(square[0]),r=Math.floor(index/this.size),c=index%this.size,multi=piece.length===2,code=multi?piece[1]:piece,white=!multi&&piece===piece.toUpperCase()&&piece!=="X";
+    const [dr,dc]=this.displayRC(r,c);
+    const x=this.left+dc*this.tile+this.tile/2,y=this.top+dr*this.tile+this.tile/2,shadow=this.track(this.add.ellipse(x,y+this.tile*.29,this.tile*.62,this.tile*.16,0x000000,.52).setDepth(3));
     if(code.toLowerCase()==="x")return this.track(this.add.text(x,y,GLYPHS[code],{fontFamily:"Georgia, serif",fontSize:`${this.tile*.62}px`,color:"#493d52",stroke:"#c39a61",strokeThickness:2}).setOrigin(.5).setDepth(4).setData("shadow",shadow));
     const mode=document.querySelector<HTMLElement>(".game")?.dataset.mode??"battle",colors=multi?({b:[0x6b8cff,0x21325d],g:[0x69c78b,0x244c35],r:[0xe56b68,0x632a32],y:[0xe1bd58,0x58491f]} as Record<string,[number,number]>)[piece[0]]:this.pieceColors(mode,white);
-    const kind=code.toLowerCase(),classScale=({p:.92,n:1.02,b:.99,r:1,q:1.05,k:1.04} as Record<string,number>)[kind]??1;
+    const kind=code.toLowerCase(),classScale=({p:.92,n:1.02,b:.99,r:1,q:1.05,k:1.04,m:.95,c:1.04} as Record<string,number>)[kind]??1;
     return this.track(this.drawSilhouette(kind,colors).setPosition(x,y-2).setScale(this.tile/80*classScale).setDepth(4).setData("shadow",shadow).setData("kind",kind));
   }
 
@@ -127,11 +294,11 @@ export class BoardScene extends Phaser.Scene {
 
   private drawWeaponMark(graphics:Phaser.GameObjects.Graphics,kind:string,color:number,width:number):void{
     graphics.lineStyle(width,color,1);
-    if(kind==="p"){graphics.lineBetween(14,-8,29,14);graphics.strokeTriangle(25,9,33,20,27,15);}
+    if(kind==="p"||kind==="m"){graphics.lineBetween(14,-8,29,14);graphics.strokeTriangle(25,9,33,20,27,15);}
     else if(kind==="n"){graphics.lineBetween(-28,-23,23,23).lineBetween(25,-22,-22,24);}
     else if(kind==="b"){graphics.lineBetween(-25,25,26,-27);graphics.strokeCircle(24,-25,4);}
     else if(kind==="r"){graphics.lineBetween(-34,-3,-14,-3);graphics.strokeCircle(-10,-3,8);}
-    else if(kind==="q"){graphics.strokeCircle(0,-9,31);for(const [x,y] of [[-27,-22],[0,-40],[27,-22]] as const)graphics.fillStyle(color,1).fillCircle(x,y,3);}
+    else if(kind==="q"||kind==="c"){graphics.strokeCircle(0,-9,31);for(const [x,y] of [[-27,-22],[0,-40],[27,-22]] as const)graphics.fillStyle(color,1).fillCircle(x,y,3);}
     else{graphics.lineBetween(23,-29,-20,25);graphics.strokeTriangle(19,-25,29,-37,23,-20);}
   }
 
@@ -141,15 +308,28 @@ export class BoardScene extends Phaser.Scene {
       const allowed = this.view.legalMoves.some((move) => move.from === this.selected && move.to === square);
       if (allowed) { const from = this.selected; this.selected = null; this.moveHandler?.(from, square); return; }
     }
-    const index = (this.size-Number(square.slice(1)))*this.size + "abcdefghijklmn".indexOf(square[0]);
+    const index = (this.size-Number(square.slice(1)))*this.size + FILES.indexOf(square[0]);
     const piece = this.view.board[index];
     this.selected = piece && this.view.legalMoves.some((move) => move.from === square) ? square : null;
     if(!this.selected&&!piece)this.moveHandler?.(null,square);
     this.refreshHighlights();
   }
 
-  private moveCursor(dc:number,dr:number):void{const files="abcdefghijklmn",file=Math.max(0,files.indexOf(this.keyboardSquare[0])),rankFromTop=this.size-Number(this.keyboardSquare.slice(1)),nextFile=Math.max(0,Math.min(this.size-1,file+dc)),nextRank=Math.max(0,Math.min(this.size-1,rankFromTop+dr)),candidate=`${files[nextFile]}${this.size-nextRank}`;if(this.squares.has(candidate))this.keyboardSquare=candidate;this.refreshHighlights();}
-  private refreshHighlights():void{if(!this.view)return;const files="abcdefghijklmn",legal=new Set(this.view.legalMoves.map((move)=>`${move.from??"drop"}:${move.to}`));this.game.canvas.dataset.cursor=this.keyboardSquare;this.game.canvas.dataset.selected=this.selected??"";for(const [name,tile] of this.squares){const file=files.indexOf(name[0]),rankFromTop=this.size-Number(name.slice(1));this.paintSquare(name,tile,(file+rankFromTop)%2===0,legal);tile.setStrokeStyle(name===this.keyboardSquare?4:1,name===this.keyboardSquare?0xf8dc91:((file+rankFromTop)%2===0?0xd9c9a8:0x6d4d72),name===this.keyboardSquare?1:.5);}}
+  private moveCursor(dc:number,dr:number):void{const file=Math.max(0,FILES.indexOf(this.keyboardSquare[0])),rankFromTop=this.size-Number(this.keyboardSquare.slice(1)),nextFile=Math.max(0,Math.min(this.size-1,file+dc)),nextRank=Math.max(0,Math.min(this.size-1,rankFromTop+dr)),candidate=`${FILES[nextFile]}${this.size-nextRank}`;if(this.squares.has(candidate))this.keyboardSquare=candidate;this.refreshHighlights();}
+  private refreshHighlights():void{
+    if(!this.view)return;
+    const legal=new Set(this.view.legalMoves.map((move)=>`${move.from??"drop"}:${move.to}`));
+    const activeRules=new Set([this.view.variant,...this.view.modifiers]);
+    const isForcedMode=activeRules.has("antichess")||(activeRules.has("checkers_vs_chess")&&this.view.turn==="b");
+    const forcedFrom=isForcedMode?new Set(this.view.legalMoves.filter(m=>m.from&&this.view?.board[(this.size-Number(m.to.slice(1)))*this.size+FILES.indexOf(m.to[0])]).map(m=>m.from!)):new Set<string>();
+    this.game.canvas.dataset.cursor=this.keyboardSquare;this.game.canvas.dataset.selected=this.selected??"";
+    for(const [name,tile] of this.squares){
+      const file=FILES.indexOf(name[0]),rankFromTop=this.size-Number(name.slice(1));
+      this.paintSquare(name,tile,(file+rankFromTop)%2===0,legal);
+      const isCursor=name===this.keyboardSquare,isForced=forcedFrom.has(name);
+      tile.setStrokeStyle(isCursor?4:isForced?3:1,isCursor?0xf8dc91:isForced?0xef4444:((file+rankFromTop)%2===0?0xd9c9a8:0x6d4d72),isCursor||isForced?1:.5);
+    }
+  }
 
   play(events: SemanticEvent[], next: SessionView): Promise<void> {
     this.animationsPending++;
@@ -273,7 +453,7 @@ export class BoardScene extends Phaser.Scene {
   }
 
   private editCut(kind:string,light=0xe8c277):void{
-    const labels:Record<string,string>={p:"ADVANCE",n:"LEAP",b:"SEVER",r:"BREAK",q:"COMMAND",k:"DECREE"},glyph=GLYPHS[kind]??"",color=`#${light.toString(16).padStart(6,"0")}`;
+    const labels:Record<string,string>={p:"ADVANCE",n:"LEAP",b:"SEVER",r:"BREAK",q:"COMMAND",k:"DECREE",m:"JUMP",c:"KINGED"},glyph=GLYPHS[kind]??"",color=`#${light.toString(16).padStart(6,"0")}`;
     const veil=this.add.rectangle(400,400,800,800,0x020306,.58).setDepth(18).setAlpha(0),bar=this.add.rectangle(400,400,800,104,0x020306,.92).setDepth(19).setScale(0,1),mark=this.add.text(82,400,glyph,{fontFamily:'"Segoe UI Symbol", "Cambria Math", serif',fontSize:"128px",color,stroke:"#020306",strokeThickness:9}).setOrigin(.5).setDepth(20).setAlpha(0),weapon=this.add.graphics().setDepth(20).setPosition(690,400).setAlpha(0),word=this.add.text(170,400,labels[kind]??"TAKE",{fontFamily:"Arial Black, Impact, sans-serif",fontSize:"46px",fontStyle:"bold",color:"#f6f0e5",stroke:"#020306",strokeThickness:8,letterSpacing:10}).setOrigin(0,.5).setDepth(20).setAlpha(0);
     this.drawWeaponMark(weapon,kind,0x020306,10);this.drawWeaponMark(weapon,kind,light,3);weapon.setScale(1.45);
     this.tweens.add({targets:veil,alpha:.42,duration:45,yoyo:true,hold:155,onComplete:()=>veil.destroy()});

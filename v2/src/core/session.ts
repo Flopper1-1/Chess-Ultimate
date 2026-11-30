@@ -13,16 +13,18 @@ export type VariantId =
   | "standard" | "chess960" | "three_check" | "atomic" | "king_of_the_hill"
   | "fog_of_war" | "antichess" | "crazyhouse" | "four_player_teams"
   | "four_player_ffa" | "bughouse" | "chaturaji" | "setup_chess"
-  | "petrified" | "superchess";
+  | "petrified" | "superchess" | "checkers_vs_chess";
 export type PieceType = "p" | "n" | "b" | "r" | "q" | "k";
+export type BoardPieceType = PieceType | "m" | "c" | "x";
 
 export interface MoveCommand { type: "move"; from: string; to: string; promotion?: Exclude<PieceType, "p" | "k">; special?:"push"; }
 export interface DropCommand { type: "drop"; piece: Exclude<PieceType, "k">; to: string; }
-export interface IdleUpgradeCommand { type: "idle-upgrade"; tree: "library" | "treasury" | "hourglass" | "parallel"; }
+export interface IdleUpgradeCommand { type: "idle-upgrade"; tree: "library" | "treasury" | "hourglass" | "parallel" | "armory" | "tactics" | "pawnBonus" | "queenBonus" | "prestige"; }
 export interface IdleAscendCommand { type: "idle-ascend"; }
 export interface IdleNextMatchCommand { type: "idle-next-match"; }
 export interface IdleParallelCommand { type:"idle-parallel"; }
 export interface IdleDecreeCommand { type:"idle-decree"; decreeId:string; }
+export interface IdleUseHintCommand { type:"idle-use-hint"; }
 export interface CrownRewardCommand { type: "crown-reward"; choice: number; }
 export interface CrownPurchaseCommand { type: "crown-purchase"; itemId: string; }
 export interface CrownContinueCommand { type: "crown-continue"; }
@@ -30,10 +32,11 @@ export interface CrownTacticCommand { type: "crown-tactic"; tacticId: string; }
 export interface ClassicRewardCommand { type:"classic-reward"; action:"keep"|"discard"; replaceIndex?:number; }
 export interface ClassicJokerCommand { type:"classic-joker"; jokerId:string; cardIndex?:number; target?:string; from?:string; to?:string; piece?:PieceType; }
 export interface ClassicReorderCommand { type:"classic-reorder"; fromIndex:number; toIndex:number; }
+export interface ClassicDiscardJokerCommand { type:"classic-discard-joker"; index:number; }
 export interface ClassicPossessionCommand { type:"classic-possession"; color:Color; }
 export interface SurrenderCommand { type:"surrender"; }
 export interface ClockTickCommand { type:"clock-tick"; elapsedMs:number; }
-export type GameCommand = MoveCommand | DropCommand | IdleUpgradeCommand | IdleAscendCommand | IdleNextMatchCommand | IdleParallelCommand | IdleDecreeCommand | CrownRewardCommand | CrownPurchaseCommand | CrownContinueCommand | CrownTacticCommand | ClassicRewardCommand | ClassicJokerCommand | ClassicReorderCommand | ClassicPossessionCommand | SurrenderCommand | ClockTickCommand;
+export type GameCommand = MoveCommand | DropCommand | IdleUpgradeCommand | IdleAscendCommand | IdleNextMatchCommand | IdleParallelCommand | IdleDecreeCommand | IdleUseHintCommand | CrownRewardCommand | CrownPurchaseCommand | CrownContinueCommand | CrownTacticCommand | ClassicRewardCommand | ClassicJokerCommand | ClassicReorderCommand | ClassicDiscardJokerCommand | ClassicPossessionCommand | SurrenderCommand | ClockTickCommand;
 export interface Clock { now(): number; }
 
 export interface ClockSpec { initialMs: number | null; incrementMs: number; }
@@ -194,7 +197,7 @@ export const VARIANT_MODIFIERS: Readonly<Record<VariantId, readonly VariantId[]>
   king_of_the_hill: ["three_check", "fog_of_war"],
   petrified: ["chess960", "fog_of_war", "three_check"],
   setup_chess: ["fog_of_war", "three_check"],
-  antichess: [], four_player_teams: [], four_player_ffa: [], bughouse: [], chaturaji: [], superchess: [],
+  antichess: [], four_player_teams: [], four_player_ffa: [], bughouse: [], chaturaji: [], superchess: [], checkers_vs_chess: [],
 };
 
 const FILES = "abcdefgh";
@@ -215,7 +218,7 @@ function row(index: number): number { return Math.floor(index / 8); }
 function col(index: number): number { return index % 8; }
 function inside(r: number, c: number): boolean { return r >= 0 && r < 8 && c >= 0 && c < 8; }
 function colorOf(piece: string): Color | null { return piece === "X" || piece === "x" ? null : piece === piece.toUpperCase() ? "w" : "b"; }
-function typeOf(piece: string): PieceType | "x" { return piece.toLowerCase() as PieceType | "x"; }
+function typeOf(piece: string): BoardPieceType { return piece.toLowerCase() as BoardPieceType; }
 function opposite(color: Color): Color { return color === "w" ? "b" : "w"; }
 function actorColor(actor: ActorId): Color | null { return actor === "white" ? "w" : actor === "black" ? "b" : null; }
 function fourActor(color:FourColor):ActorId{return color==="b"?"blue":color==="g"?"green":color==="r"?"red":"yellow";}
@@ -266,21 +269,26 @@ function initialBoard(variant: VariantId, rng: SeededRng): BoardState {
   const random = variant === "chess960" || variant === "setup_chess";
   const black = random ? shuffledBackRank(rng) : ["r","n","b","q","k","b","n","r"];
   const white = black.map((piece) => piece.toUpperCase());
-  for (let file = 0; file < 8; file++) {
-    board[file] = black[file]; board[8 + file] = "p";
-    board[48 + file] = "P"; board[56 + file] = white[file];
+  if (variant === "checkers_vs_chess") {
+    for (let r = 0; r < 3; r++) for (let c = 0; c < 8; c++) if ((r + c) % 2 === 1) board[r * 8 + c] = "m";
+    for (let file = 0; file < 8; file++) { board[48 + file] = "P"; board[56 + file] = white[file]; }
+  } else {
+    for (let file = 0; file < 8; file++) {
+      board[file] = black[file]; board[8 + file] = "p";
+      board[48 + file] = "P"; board[56 + file] = white[file];
+    }
   }
   const wKing = board.indexOf("K"), bKing = board.indexOf("k");
   const wRooks = board.map((piece, index) => piece === "R" ? index : -1).filter((index) => index >= 0);
   const bRooks = board.map((piece, index) => piece === "r" ? index : -1).filter((index) => index >= 0);
   const castleSource: CastleSource = {
     wKing, bKing,
-    wQueenRook: wRooks.find((square) => square < wKing) ?? wRooks[0],
-    wKingRook: wRooks.find((square) => square > wKing) ?? wRooks.at(-1)!,
-    bQueenRook: bRooks.find((square) => square < bKing) ?? bRooks[0],
-    bKingRook: bRooks.find((square) => square > bKing) ?? bRooks.at(-1)!,
+    wQueenRook: wRooks.find((square) => square < wKing) ?? wRooks[0] ?? 56,
+    wKingRook: wRooks.find((square) => square > wKing) ?? wRooks.at(-1) ?? 63,
+    bQueenRook: bRooks.find((square) => square < bKing) ?? bRooks[0] ?? 0,
+    bKingRook: bRooks.find((square) => square > bKing) ?? bRooks.at(-1) ?? 7,
   };
-  const castling = variant === "setup_chess"
+  const castling = variant === "setup_chess" || variant === "checkers_vs_chess"
     ? { wk: false, wq: false, bk: false, bq: false }
     : { wk: true, wq: true, bk: true, bq: true };
   return {
@@ -299,11 +307,12 @@ function boardFromFen(fen: string): BoardState {
     let file = 0;
     for (const token of ranks[rank]) {
       if (/\d/.test(token)) file += Number(token);
-      else { if (!/[prnbqkPRNBQK]/.test(token) || file >= 8) throw new Error("Invalid FEN"); board[rank * 8 + file++] = token; }
+      else { if (!/[prnbqkmcPRNBQKMC]/.test(token) || file >= 8) throw new Error("Invalid FEN"); board[rank * 8 + file++] = token; }
     }
     if (file !== 8) throw new Error("Invalid FEN");
   }
-  if (!board.includes("K") || !board.includes("k")) throw new Error("Invalid FEN kings");
+  const hasCheckers = board.some((piece) => piece && ["m","c","M","C"].includes(piece));
+  if (!board.includes("K") || (!board.includes("k") && !hasCheckers)) throw new Error("Invalid FEN kings");
   const state: BoardState = {
     board, turn: turn === "b" ? "b" : "w",
     castling: { wk: castling.includes("K"), wq: castling.includes("Q"), bk: castling.includes("k"), bq: castling.includes("q") },
@@ -367,7 +376,7 @@ function inCheck(board: BoardState, color: Color): boolean { const square = king
 function pushStep(board: BoardState, moves: Move[], from: number, r: number, c: number, nonRoyal=false): void {
   if (!inside(r, c)) return;
   const piece = board.board[from]!, target = board.board[r * 8 + c];
-  if (!target || (colorOf(target) !== colorOf(piece) && (nonRoyal || typeOf(target) !== "k"))) moves.push({ from, to: r * 8 + c, piece, captured: target ?? undefined });
+  if (!target || (colorOf(target) !== colorOf(piece) && typeOf(target) !== "x" && (nonRoyal || typeOf(target) !== "k"))) moves.push({ from, to: r * 8 + c, piece, captured: target ?? undefined });
 }
 
 function pushRays(board: BoardState, moves: Move[], from: number, directions: readonly (readonly [number, number])[], nonRoyal=false): void {
@@ -400,6 +409,27 @@ function pushWanda(state:SessionState,moves:Move[],from:number):void{
   const board=state.board,piece=board.board[from]!,color=board.turn;if(typeOf(piece)!=="k"||Number(state.modeState.effects?.wanda?.[color]??0)<=Number(state.modeState.ply??0))return;for(const [dr,dc] of [...BISHOP,...ROOK]){let nr=row(from)+dr,nc=col(from)+dc;while(inside(nr,nc)){const to=nr*8+nc;if(board.board[to]||classicTokenAt(state,to))break;moves.push({from,to,piece,wanda:true});nr+=dr;nc+=dc;}}
 }
 
+function pushCheckers(board: BoardState, moves: Move[], from: number): void {
+  const piece = board.board[from]!, color = colorOf(piece)!, r = row(from), c = col(from), kind = typeOf(piece);
+  const dirs = kind === "c" ? BISHOP : color === "w" ? ([[-1,-1],[-1,1]] as const) : ([[1,-1],[1,1]] as const);
+  const crownRank = color === "w" ? 0 : 7, crowned = color === "w" ? "C" : "c";
+  for (const [dr, dc] of dirs) {
+    const r1 = r + dr, c1 = c + dc;
+    if (!inside(r1, c1)) continue;
+    const sq1 = r1 * 8 + c1, mid = board.board[sq1];
+    if (!mid) {
+      moves.push({ from, to: sq1, piece, promotion: kind === "m" && r1 === crownRank ? crowned : undefined });
+      continue;
+    }
+    if (colorOf(mid) === color || typeOf(mid) === "x") continue;
+    const r2 = r + dr * 2, c2 = c + dc * 2;
+    if (!inside(r2, c2)) continue;
+    const landing = r2 * 8 + c2;
+    if (board.board[landing]) continue;
+    moves.push({ from, to: landing, piece, captured: mid, capturedSquare: sq1, promotion: kind === "m" && r2 === crownRank ? crowned : undefined });
+  }
+}
+
 function castleMoves(board: BoardState, moves: Move[], from: number, color: Color): void {
   if (inCheck(board, color)) return;
   const rank = color === "w" ? 7 : 0;
@@ -425,7 +455,7 @@ function castleMoves(board: BoardState, moves: Move[], from: number, color: Colo
 }
 
 function pseudoMoves(state: SessionState): Move[] {
-  const board = state.board, result: Move[] = [], activeRules = rules(state),nonRoyal=activeRules.has("antichess")||activeRules.has("superchess");
+  const board = state.board, result: Move[] = [], activeRules = rules(state), nonRoyal = activeRules.has("antichess") || activeRules.has("superchess") || activeRules.has("checkers_vs_chess");
   if (activeRules.has("crazyhouse") || hasClassicJoker(state,board.turn,"crazyhouse")) {
     for (const piece of PIECES) {
       if (!board.reserves[board.turn][piece]) continue;
@@ -440,6 +470,10 @@ function pseudoMoves(state: SessionState): Move[] {
     if (!piece || colorOf(piece) !== board.turn) continue;
     const r = row(from), c = col(from), color = board.turn;
     switch (typeOf(piece)) {
+      case "m":
+      case "c":
+        pushCheckers(board, result, from);
+        break;
       case "p": {
         const direction = color === "w" ? -1 : 1, start = color === "w" ? 6 : 1, promotion = color === "w" ? 0 : 7;
         const oneR = r + direction;
@@ -471,7 +505,7 @@ function pseudoMoves(state: SessionState): Move[] {
       case "k": {
         for (const [dr, dc] of KING) pushStep(board, result, from, r + dr, c + dc,nonRoyal);
         if(state.mode==="joker-classic")pushWanda(state,result,from);
-        if (!activeRules.has("antichess") && !activeRules.has("superchess")) castleMoves(board, result, from, color);
+        if (!activeRules.has("antichess") && !activeRules.has("superchess") && !activeRules.has("checkers_vs_chess")) castleMoves(board, result, from, color);
         break;
       }
     }
@@ -508,7 +542,7 @@ function executeMove(state: SessionState, move: Move, events: SemanticEvent[] = 
     const castleRook=move.castle&&move.rookFrom!==undefined?board.board[move.rookFrom]:null;
     board.board[move.from] = null;
     if(move.castle&&move.rookFrom!==undefined)board.board[move.rookFrom]=null;
-    if (move.enPassant) board.board[capturedSquare] = null;
+    if (move.enPassant || (move.capturedSquare !== undefined && move.capturedSquare !== move.to)) board.board[capturedSquare] = null;
     if(move.heavyPush&&move.pushTo!==undefined)board.board[move.pushTo]=pushed;
     board.board[move.to] = move.promotion ?? move.piece;
     events.push({ type: "move", from: squareOf(move.from), to: squareOf(move.to), piece: move.piece });
@@ -521,7 +555,13 @@ function executeMove(state: SessionState, move: Move, events: SemanticEvent[] = 
     }
     if(move.capturedToken&&state.mode==="joker-classic"){const list=state.modeState.effects[move.capturedToken==="web"?"webs":move.capturedToken==="tentacle"?"tentacles":"catapults"],index=list.findIndex((entry:any)=>entry.square===move.to);if(index>=0)list.splice(index,1);}
   }
-  if ((activeRules.has("crazyhouse") || hasClassicJoker(state,mover,"crazyhouse")) && captured && typeOf(captured) !== "x" && typeOf(captured) !== "k") board.reserves[mover][typeOf(captured) as Exclude<PieceType, "k">]++;
+  if ((activeRules.has("crazyhouse") || hasClassicJoker(state,mover,"crazyhouse")) && captured) {
+    const rawType = typeOf(captured);
+    if (rawType !== "x") {
+      const reserveType: Exclude<PieceType, "k"> = rawType === "k" || rawType === "c" ? "q" : rawType === "m" ? "p" : rawType;
+      board.reserves[mover][reserveType]++;
+    }
+  }
   if ((activeRules.has("atomic") || hasClassicJoker(state,mover,"atomic")) && captured) {
     const blast = [capturedSquare, ...adjacent(capturedSquare)];
     for (const square of blast) {
@@ -530,7 +570,11 @@ function executeMove(state: SessionState, move: Move, events: SemanticEvent[] = 
     }
     events.push({ type: "explosion", squares: blast.map(squareOf) });
   }
-  if (activeRules.has("petrified") && captured) board.board[move.to] = mover === "w" ? "X" : "x";
+  if (activeRules.has("petrified") && captured) {
+    const stoneSquare = move.enPassant && move.capturedSquare !== undefined ? move.capturedSquare : move.to;
+    if (stoneSquare !== move.to) board.board[move.to] = move.promotion ?? move.piece;
+    board.board[stoneSquare] = mover === "w" ? "X" : "x";
+  }
   if(move.ghostQueen){const index=state.modeState.jokers[mover].indexOf("ghost_queen");if(index>=0)state.modeState.jokers[mover].splice(index,1);}
 
   const source = board.castleSource;
@@ -541,10 +585,10 @@ function executeMove(state: SessionState, move: Move, events: SemanticEvent[] = 
   if (move.from === source.bKingRook || move.to === source.bKingRook) board.castling.bk = false;
   if (move.from === source.bQueenRook || move.to === source.bQueenRook) board.castling.bq = false;
   board.enPassant = !move.dropPiece && typeOf(move.piece) === "p" && Math.abs(move.to - move.from) === 16 ? (move.from + move.to) / 2 : null;
-  board.halfmove = typeOf(move.piece) === "p" || captured || move.capturedToken ? 0 : board.halfmove + 1;
+  board.halfmove = ["p","m","c"].includes(typeOf(move.piece)) || captured || move.capturedToken ? 0 : board.halfmove + 1;
   if (mover === "b") board.fullmove++;
   board.turn = opposite(mover);
-  if (inCheck(board, board.turn)) {
+  if (!activeRules.has("checkers_vs_chess") && inCheck(board, board.turn)) {
     board.checksGiven[mover]++;
     events.push({ type: "check", color: board.turn, count: board.checksGiven[mover] });
   }
@@ -564,6 +608,13 @@ function legalMoves(state: SessionState): Move[] {
   if (activeRules.has("antichess")) {
     const captures = pseudo.filter((move) => move.captured);
     return captures.length ? captures : pseudo;
+  }
+  if (activeRules.has("checkers_vs_chess")) {
+    if (state.board.turn === "b") {
+      const captures = pseudo.filter((move) => move.captured && ["m","c"].includes(typeOf(move.piece)));
+      if (captures.length) return captures;
+    }
+    return pseudo;
   }
   if (activeRules.has("superchess")) return pseudo;
   return pseudo.filter((move) => {
@@ -585,6 +636,16 @@ function finishState(state: SessionState, events: SemanticEvent[]): void {
   }
   if (activeRules.has("king_of_the_hill") && [27,28,35,36].includes(kingSquare(board, mover))) return finish(`${mover === "w" ? "White" : "Black"} claims the hill.`, mover);
   if ((activeRules.has("three_check") && board.checksGiven[mover] >= 3) || (hasClassicJoker(state,mover,"three_check")&&Number(state.modeState.checkStreak?.[mover]??0)>=3)) return finish(`${mover === "w" ? "White" : "Black"} wins by three checks.`, mover);
+  if (activeRules.has("checkers_vs_chess")) {
+    const whitePieces = board.board.filter((piece) => piece && colorOf(piece) === "w");
+    const blackPieces = board.board.filter((piece) => piece && colorOf(piece) === "b");
+    if (kingSquare(board, "w") < 0 || !whitePieces.length) return finish("Black wins Checkers vs Chess.", "b");
+    if (!blackPieces.length) return finish("White wins Checkers vs Chess.", "w");
+    if (!legalMoves(state).length) return finish(`${mover === "w" ? "White" : "Black"} wins Checkers vs Chess.`, mover);
+    if (board.halfmove >= 100) return finish("Draw by the fifty-move rule.", null);
+    if (Object.values(board.repetition).some((count) => count >= 3)) return finish("Draw by repetition.", null);
+    return;
+  }
   if (activeRules.has("superchess")) {
     const enemies = board.board.filter((piece) => piece && colorOf(piece) === board.turn);
     if (!enemies.length) return finish(`${mover === "w" ? "White" : "Black"} captured every enemy piece.`, mover);
@@ -610,7 +671,7 @@ function defaultModeState(mode: ModeId, rng: SeededRng, options: Record<string, 
     return { hands: { w: Array.from({ length: 5 }, draw), b: Array.from({ length: 5 }, draw) }, jokers: { w: [], b: [] }, luck: { w: [], b: [] }, pendingRewards:{w:null,b:null},openingFree:{w:0,b:0},checklistStacks:{w:0,b:0},checkStreak:{w:0,b:0},oddsBonus:{w:0,b:0},lastPlayed:{w:null,b:null},ply:0,effects:{protected:[],webs:[],flowers:[],tentacles:[],catapults:[],ghosted:[],activeMode:null,wx78:null,maxwell:null,wanda:{w:0,b:0}} };
   }
   if (mode === "crown-run") return { house: options.house ?? "iron", court: 1, encounter: 1, phase: "battle", favor: 0, crowns: 0, tactics: [], relics: [], rewardOffers: [], shopOffers: [], decree: null, seed: rng.state };
-  if (mode === "regicide-eternal") {const doctrine=["aggressive","positional","chaotic"].includes(String(options.doctrine))?options.doctrine:"positional";return { doctrine,season:1,seasonMatch:1,phase:"match",souls:0,crowns:0,upgrades:{library:0,treasury:0,hourglass:0,parallel:0},seasonRecord:{wins:0,draws:0,losses:0,league:0,rival:0,throne:0},careerRecord:{wins:0,draws:0,losses:0},parallelSummary:{completed:0,wins:0,draws:0,losses:0,lastResult:null,lastMoves:0},decreeOffers:[],selectedDecree:null,lastDecree:null,unlocks:[],ascensions:0,lastOfflineClaim:now,offlineAward:0 };}
+  if (mode === "regicide-eternal") {const doctrine=["aggressive","positional","chaotic"].includes(String(options.doctrine))?options.doctrine:"positional";return { doctrine,season:1,seasonMatch:1,phase:"match",souls:0,crowns:0,upgrades:{library:0,treasury:0,hourglass:0,parallel:0},reliquary:{armory:0,tactics:0,pawnBonus:0,queenBonus:0,prestige:0},bloodLedger:{p:0,n:0,b:0,r:0,q:0,k:0},milestones:{longestSiege:0,quickestSlaughter:null,firstToFall:{},currentMoves:0,matchFirstCapture:false},courtElo:{w:1200,b:1200},balatroHints:0,seasonRecord:{wins:0,draws:0,losses:0,league:0,rival:0,throne:0},careerRecord:{wins:0,draws:0,losses:0},parallelSummary:{completed:0,wins:0,draws:0,losses:0,lastResult:null,lastMoves:0},decreeOffers:[],selectedDecree:null,lastDecree:null,unlocks:[],ascensions:0,lastOfflineClaim:now,offlineAward:0 };}
   return {};
 }
 
@@ -684,7 +745,7 @@ class Session implements GameSession {
     return {
       mode: this.state.mode, variant: this.state.variant, modifiers: [...this.state.modifiers], sequence: this.state.sequence,
       board: visibleBoard(this.state, viewer), boardSize:8,blockedSquares:[],turn: this.state.board.turn, status: this.state.status, result: this.state.result, winner: this.state.winner,
-      legalMoves: moves.map((move) => move.dropPiece ? { to: squareOf(move.to), drop: move.dropPiece } : { from: squareOf(move.from), to: squareOf(move.to), promotion: move.promotion?.toLowerCase(),special:move.heavyPush?"push" as const:undefined }),
+      legalMoves: moves.map((move) => move.dropPiece ? { to: squareOf(move.to), drop: move.dropPiece } : { from: squareOf(move.from), to: squareOf(move.to), promotion: move.promotion && move.promotion.toLowerCase() !== "c" ? move.promotion.toLowerCase() : undefined, special:move.heavyPush?"push" as const:undefined }),
       checksGiven: { ...this.state.board.checksGiven }, reserves: clone(this.state.board.reserves), clocks: { ...this.state.clocks },
       modeState: sanitizeModeState(this.state, viewer),
     };
@@ -699,16 +760,16 @@ class Session implements GameSession {
     if(this.state.multi)return this.submitFour(actor,commandId,command);
     if(this.state.bughouse)return this.submitBughouse(actor,commandId,command);
     const color = actorColor(actor);
-    if(command.type==="classic-reward"||command.type==="classic-joker"||command.type==="classic-reorder")return this.submitClassic(actor,commandId,command);
+    if(command.type==="classic-reward"||command.type==="classic-joker"||command.type==="classic-reorder"||command.type==="classic-discard-joker")return this.submitClassic(actor,commandId,command);
     if(command.type==="classic-possession")return this.submitClassicPossession(actor,commandId,command);
-    if (command.type === "idle-upgrade" || command.type === "idle-ascend" || command.type === "idle-next-match" || command.type==="idle-parallel"||command.type==="idle-decree") return this.submitIdle(actor, commandId, command);
+    if (command.type === "idle-upgrade" || command.type === "idle-ascend" || command.type === "idle-next-match" || command.type==="idle-parallel"||command.type==="idle-decree"||command.type==="idle-use-hint") return this.submitIdle(actor, commandId, command);
     if (command.type === "crown-reward" || command.type === "crown-purchase" || command.type === "crown-continue" || command.type === "crown-tactic") return this.submitCrown(actor, commandId, command);
     if(this.state.mode==="joker-classic"&&(this.state.modeState.pendingRewards.w||this.state.modeState.pendingRewards.b))return reject("illegal-command");
     if (this.state.status === "complete") return reject("game-over");
     if (!color || color !== this.state.board.turn) return reject("wrong-seat");
     const candidates = legalMoves(this.state);
     const move = command.type === "move"
-      ? candidates.find((candidate) => !candidate.dropPiece && candidate.from === indexOf(command.from) && candidate.to === indexOf(command.to) && (!candidate.promotion || candidate.promotion.toLowerCase() === (command.promotion ?? "q"))&&Boolean(candidate.heavyPush)===(command.special==="push"))
+      ? candidates.find((candidate) => !candidate.dropPiece && candidate.from === indexOf(command.from) && candidate.to === indexOf(command.to) && (!candidate.promotion || candidate.promotion.toLowerCase() === "c" || candidate.promotion.toLowerCase() === (command.promotion ?? "q"))&&Boolean(candidate.heavyPush)===(command.special==="push"))
       : candidates.find((candidate) => candidate.dropPiece === command.piece && candidate.to === indexOf(command.to));
     if (!move) return reject("illegal-command");
     if (!this.consumeClassicCard(color, move)) return reject("illegal-command");
@@ -812,10 +873,29 @@ class Session implements GameSession {
       const decree = ROYAL_DECREES.find(({ id }) => id === this.state.modeState.decree);
       const decreeMultiplier = decree?.id === "decree-debt" ? 2 : decree?.id === "decree-poor" && captured === "p" ? 3 : 1;
       const reward = Math.max(1, Math.round((2 + (captured === "q" ? 5 : 0) + relicBonus) * relicMultiplier * decreeMultiplier)); this.state.modeState.favor += reward; events.push({ type: "reward", favor: reward });
-    } else if (this.state.mode === "regicide-eternal" && move.captured) {
-      const multiplier = 1 + this.state.modeState.upgrades.treasury * 0.25;
-      const reward = Math.max(1, Math.round(({ p: 1, n: 3, b: 3, r: 5, q: 9, k: 0, x: 0 } as any)[typeOf(move.captured)] * multiplier));
-      this.state.modeState.souls += reward; events.push({ type: "reward", souls: reward });
+    } else if (this.state.mode === "regicide-eternal") {
+      const dynasty = this.state.modeState;
+      const milestones = dynasty.milestones ?? (dynasty.milestones = { longestSiege: 0, quickestSlaughter: null, firstToFall: {}, currentMoves: 0, matchFirstCapture: false });
+      milestones.currentMoves = Number(milestones.currentMoves ?? 0) + 1;
+      const armory = Number(dynasty.reliquary?.armory ?? 0);
+      if (armory > 0 && milestones.currentMoves % 3 === 0) {
+        dynasty.souls += armory;
+        events.push({ type: "reward", souls: armory });
+      }
+      if (move.captured) {
+        const capturedType = typeOf(move.captured);
+        const ledger = dynasty.bloodLedger ?? (dynasty.bloodLedger = { p: 0, n: 0, b: 0, r: 0, q: 0, k: 0 });
+        if (capturedType in ledger) ledger[capturedType]++;
+        if (!milestones.matchFirstCapture) {
+          milestones.matchFirstCapture = true;
+          milestones.firstToFall[capturedType] = Number(milestones.firstToFall[capturedType] ?? 0) + 1;
+        }
+        const reliquary = dynasty.reliquary ?? { armory: 0, tactics: 0, pawnBonus: 0, queenBonus: 0, prestige: 0 };
+        const multiplier = (1 + dynasty.upgrades.treasury * 0.25) * (1 + Number(reliquary.prestige ?? 0) * 0.5);
+        const bonus = (capturedType === "p" ? Number(reliquary.pawnBonus ?? 0) * 2 : 0) + (capturedType === "q" ? Number(reliquary.queenBonus ?? 0) * 15 : 0);
+        const reward = Math.max(1, Math.round((({ p: 1, n: 3, b: 3, r: 5, q: 9, k: 0, x: 0 } as any)[capturedType] + bonus) * multiplier));
+        this.state.modeState.souls += reward; events.push({ type: "reward", souls: reward });
+      }
     }
     this.state.rngState = rng.state;
   }
@@ -829,7 +909,7 @@ class Session implements GameSession {
     events.push({type:"card-reward",actor:color==="w"?"white":"black",kind:"joker",id:reward.id,rarity:reward.rarity});
   }
 
-  private submitClassic(actor:ActorId,commandId:string,command:ClassicRewardCommand|ClassicJokerCommand|ClassicReorderCommand):StepResult{
+  private submitClassic(actor:ActorId,commandId:string,command:ClassicRewardCommand|ClassicJokerCommand|ClassicReorderCommand|ClassicDiscardJokerCommand):StepResult{
     const reject=(error:StepResult["error"]):StepResult=>({accepted:false,sequence:this.state.sequence,stateHash:stableHash(this.state),error,events:[]}),color=actorColor(actor);
     if(this.state.mode!=="joker-classic"||!color)return reject("wrong-seat");const events:SemanticEvent[]=[];
     if(command.type==="classic-reorder"){
@@ -837,6 +917,11 @@ class Session implements GameSession {
       if(this.state.status==="complete")return reject("game-over");
       if(this.state.board.turn!==color||blocked||!Number.isInteger(command.fromIndex)||!Number.isInteger(command.toIndex)||command.fromIndex<0||command.fromIndex>=owned.length||command.toIndex<0||command.toIndex>=owned.length||command.fromIndex===command.toIndex)return reject("illegal-command");
       const [moved]=owned.splice(command.fromIndex,1);owned.splice(command.toIndex,0,moved!);
+    }else if(command.type==="classic-discard-joker"){
+      const owned:string[]=this.state.modeState.jokers[color],blocked=this.state.modeState.pendingRewards.w||this.state.modeState.pendingRewards.b;
+      if(this.state.status==="complete")return reject("game-over");
+      if(this.state.board.turn!==color||blocked||!Number.isInteger(command.index)||command.index<0||command.index>=owned.length)return reject("illegal-command");
+      const [removed]=owned.splice(command.index,1);events.push({type:"card-choice",actor,id:removed!,action:"discard"});
     }else if(command.type==="classic-reward"){
       const reward=this.state.modeState.pendingRewards[color];if(!reward)return reject("illegal-command");
       if(command.action==="keep"){
@@ -905,9 +990,21 @@ class Session implements GameSession {
       return;
     }
     if (this.state.mode !== "regicide-eternal") return;
-    const dynasty = this.state.modeState, multiplier = 1 + dynasty.upgrades.treasury * .25;
+    const dynasty = this.state.modeState, reliquary = dynasty.reliquary ?? { prestige: 0 };
+    const multiplier = (1 + dynasty.upgrades.treasury * .25) * (1 + Number(reliquary.prestige ?? 0) * 0.5);
     const reward = Math.round((this.state.winner === "w" ? 80 : this.state.winner === "b" ? 35 : 50) * multiplier);
     dynasty.souls += reward;const outcome=this.state.winner==="w"?"wins":this.state.winner==="b"?"losses":"draws",kind=idleMatchKind(dynasty.seasonMatch);dynasty.seasonRecord[outcome]++;dynasty.careerRecord[outcome]++;if(kind==="League Match")dynasty.seasonRecord.league++;else if(kind==="Rival House")dynasty.seasonRecord.rival++;else dynasty.seasonRecord.throne++;dynasty.seasonMatch++;
+    const milestones = dynasty.milestones ?? (dynasty.milestones = { longestSiege: 0, quickestSlaughter: null, firstToFall: {}, currentMoves: 0, matchFirstCapture: false });
+    const matchMoves = Number(milestones.currentMoves ?? 0);
+    if (matchMoves > Number(milestones.longestSiege ?? 0)) milestones.longestSiege = matchMoves;
+    if (this.state.winner && matchMoves > 0 && (milestones.quickestSlaughter === null || matchMoves < milestones.quickestSlaughter)) milestones.quickestSlaughter = matchMoves;
+    const courtElo = dynasty.courtElo ?? (dynasty.courtElo = { w: 1200, b: 1200 });
+    const expectedW = 1 / (1 + Math.pow(10, (courtElo.b - courtElo.w) / 400));
+    const scoreW = this.state.winner === "w" ? 1 : this.state.winner === "b" ? 0 : 0.5;
+    courtElo.w = Math.round(courtElo.w + 24 * (scoreW - expectedW));
+    courtElo.b = Math.round(courtElo.b + 24 * ((1 - scoreW) - (1 - expectedW)));
+    const totalMatches = Number(dynasty.careerRecord.wins ?? 0) + Number(dynasty.careerRecord.draws ?? 0) + Number(dynasty.careerRecord.losses ?? 0);
+    if (totalMatches > 0 && totalMatches % 5 === 0) dynasty.balatroHints = Number(dynasty.balatroHints ?? 0) + 1;
     if(dynasty.seasonMatch>10){dynasty.phase="decree";dynasty.decreeOffers=IDLE_DECREES.map(({id})=>id);}
     events.push({ type: "reward", souls: reward }, { type: "season", match: dynasty.seasonMatch });
   }
@@ -971,7 +1068,7 @@ class Session implements GameSession {
     this.accept(commandId); return { accepted:true,sequence:this.state.sequence,stateHash:stableHash(this.state),events };
   }
 
-  private submitIdle(actor: ActorId, commandId: string, command: IdleUpgradeCommand | IdleAscendCommand | IdleNextMatchCommand | IdleParallelCommand | IdleDecreeCommand): StepResult {
+  private submitIdle(actor: ActorId, commandId: string, command: IdleUpgradeCommand | IdleAscendCommand | IdleNextMatchCommand | IdleParallelCommand | IdleDecreeCommand | IdleUseHintCommand): StepResult {
     const reject = (error: StepResult["error"]): StepResult => ({ accepted: false, sequence: this.state.sequence, stateHash: stableHash(this.state), error, events: [] });
     if (actor !== "system" && actor !== "white") return reject("wrong-seat");
     if (this.state.mode !== "regicide-eternal") return reject("illegal-command");
@@ -979,15 +1076,38 @@ class Session implements GameSession {
     if (command.type === "idle-next-match") {
       if (this.state.status !== "complete" || this.state.modeState.seasonMatch > 10||this.state.modeState.phase!=="match") return reject("illegal-command");
       const dynasty=this.state.modeState;this.state.board=boardFromFen(idleOpening(dynasty.doctrine,this.state.seed+dynasty.seasonMatch,dynasty.season,dynasty.upgrades.library));
+      if(dynasty.milestones){dynasty.milestones.currentMoves=0;dynasty.milestones.matchFirstCapture=false;}
       this.state.status = "active"; this.state.result = null; this.state.winner = null;
       events.push({ type: "season", match: this.state.modeState.seasonMatch });
+    } else if (command.type === "idle-use-hint") {
+      const dynasty = this.state.modeState;
+      if (Number(dynasty.balatroHints ?? 0) < 1) return reject("insufficient-currency");
+      dynasty.balatroHints = Number(dynasty.balatroHints ?? 0) - 1;
     } else if(command.type==="idle-parallel"){
       const count=Math.min(3,this.state.modeState.upgrades.parallel);if(count<1)return reject("illegal-command");const rng=new SeededRng(this.state.rngState),summary=this.state.modeState.parallelSummary;let souls=0,moves=0,last="";for(let court=0;court<count;court++){const result=simulateParallelCourt(Math.floor(rng.next()*0xffffffff),this.state.modeState.doctrine);souls+=Math.round((result.winner==="w"?32:result.winner==="b"?14:22)*(1+this.state.modeState.upgrades.treasury*.25));moves+=result.moves;summary.completed++;summary[result.winner==="w"?"wins":result.winner==="b"?"losses":"draws"]++;last=result.result;}this.state.rngState=rng.state;this.state.modeState.souls+=souls;summary.lastResult=last;summary.lastMoves=moves;events.push({type:"parallel",result:last,moves,souls});
     } else if (command.type === "idle-upgrade") {
-      const levels = this.state.modeState.upgrades, level = levels[command.tree], max = command.tree === "parallel" ? 3 : 20;
-      const cost = 50 * (level + 1) * (level + 1);
-      if (level >= max || this.state.modeState.souls < cost) return reject("insufficient-currency");
-      this.state.modeState.souls -= cost; levels[command.tree]++;events.push({type:"upgrade",tree:command.tree,level:levels[command.tree]});
+      if (["library","treasury","hourglass","parallel"].includes(command.tree)) {
+        const levels = this.state.modeState.upgrades, level = levels[command.tree], max = command.tree === "parallel" ? 3 : 20;
+        const cost = 50 * (level + 1) * (level + 1);
+        if (level >= max || this.state.modeState.souls < cost) return reject("insufficient-currency");
+        this.state.modeState.souls -= cost; levels[command.tree]++;events.push({type:"upgrade",tree:command.tree,level:levels[command.tree]});
+      } else {
+        const reliquary = this.state.modeState.reliquary ?? (this.state.modeState.reliquary = { armory: 0, tactics: 0, pawnBonus: 0, queenBonus: 0, prestige: 0 });
+        const specs: Record<string, { max: number; base: number; growth: number }> = {
+          armory: { max: 20, base: 15, growth: 1.55 },
+          tactics: { max: 20, base: 35, growth: 1.65 },
+          pawnBonus: { max: 15, base: 25, growth: 1.6 },
+          queenBonus: { max: 10, base: 80, growth: 1.85 },
+          prestige: { max: 10, base: 500, growth: 2.5 },
+        };
+        const spec = specs[command.tree];
+        if (!spec) return reject("illegal-command");
+        const level = Number(reliquary[command.tree] ?? 0);
+        const cost = Math.round(spec.base * Math.pow(spec.growth, level));
+        if (level >= spec.max || this.state.modeState.souls < cost) return reject("insufficient-currency");
+        this.state.modeState.souls -= cost; reliquary[command.tree] = level + 1;
+        events.push({ type: "upgrade", tree: command.tree, level: reliquary[command.tree] });
+      }
     } else if(command.type==="idle-decree"){
       const dynasty=this.state.modeState,decree=IDLE_DECREES.find(({id})=>id===command.decreeId);if(dynasty.phase!=="decree"||!dynasty.decreeOffers.includes(command.decreeId)||!decree)return reject("illegal-command");dynasty.selectedDecree=decree.id;dynasty.phase="ascension";events.push({type:"idle-decree",id:decree.id,name:decree.name});
     } else {
@@ -995,6 +1115,7 @@ class Session implements GameSession {
       const crowns = Math.max(1, Math.floor(this.state.modeState.souls / 1000));
       const dynasty=this.state.modeState,decree=IDLE_DECREES.find(({id})=>id===dynasty.selectedDecree)!;dynasty.crowns += crowns;const totalCrowns=dynasty.crowns,library=decree.effect==="retain-library"?Math.min(decree.value,dynasty.upgrades.library):0,hourglass=decree.effect==="retain-hourglass"?Math.min(decree.value,dynasty.upgrades.hourglass):0;
       dynasty.souls = idleStartingSouls(totalCrowns)+(decree.effect==="starting-souls"?decree.value:0);dynasty.upgrades={library,treasury:0,hourglass,parallel:0};
+      if(dynasty.milestones){dynasty.milestones.currentMoves=0;dynasty.milestones.matchFirstCapture=false;}
       dynasty.ascensions++;dynasty.season++;dynasty.seasonMatch=1;dynasty.phase="match";dynasty.seasonRecord={wins:0,draws:0,losses:0,league:0,rival:0,throne:0};dynasty.lastDecree=decree.id;dynasty.selectedDecree=null;dynasty.decreeOffers=[];dynasty.unlocks=idleUnlocks(totalCrowns);
       this.state.board=boardFromFen(idleOpening(dynasty.doctrine,this.state.seed,dynasty.season,library));
       this.state.status = "active"; this.state.result = null; this.state.winner = null;
@@ -1040,7 +1161,7 @@ function applyOfflineProgress(state: SessionState, now: number): void {
 function normalizeLoadedState(state:SessionState):void{
   const allowed=VARIANT_MODIFIERS[state.variant];if(!allowed||!Array.isArray(state.modifiers)||state.modifiers.some((modifier)=>!allowed.includes(modifier)))throw new Error("Invalid saved rules");
   const stored=state.clocks as Record<string,number|null|undefined>,clocks:Partial<Record<PlayerActor,number|null>>={};for(const actor of state.seats)if(playerActor(actor)){const value=stored?.[actor]??(actor==="white"?stored?.w:actor==="black"?stored?.b:undefined);clocks[actor]=typeof value==="number"&&Number.isFinite(value)?Math.max(0,value):null;}state.clocks=clocks;state.incrementMs=Math.max(0,Number(state.incrementMs??0));
-  const mode=state.modeState;if(state.mode==="regicide-eternal"){mode.doctrine=["aggressive","positional","chaotic"].includes(mode.doctrine)?mode.doctrine:"positional";mode.season=Math.max(1,Number(mode.season??1));mode.selectedDecree=mode.selectedDecree??null;mode.phase=mode.seasonMatch>10&&(!mode.phase||mode.phase==="match")?(mode.selectedDecree?"ascension":"decree"):mode.phase??"match";mode.seasonRecord=mode.seasonRecord??{wins:0,draws:0,losses:0,league:0,rival:0,throne:0};mode.careerRecord=mode.careerRecord??{wins:0,draws:0,losses:0};mode.decreeOffers=Array.isArray(mode.decreeOffers)&&mode.decreeOffers.length?mode.decreeOffers:mode.phase==="decree"?IDLE_DECREES.map(({id})=>id):[];mode.lastDecree=mode.lastDecree??null;mode.unlocks=Array.isArray(mode.unlocks)?mode.unlocks:idleUnlocks(Number(mode.crowns??0));mode.parallelSummary={completed:Number(mode.parallelSummary?.completed??0),wins:Number(mode.parallelSummary?.wins??0),draws:Number(mode.parallelSummary?.draws??0),losses:Number(mode.parallelSummary?.losses??0),lastResult:mode.parallelSummary?.lastResult??null,lastMoves:Number(mode.parallelSummary?.lastMoves??0)};return;}if(state.mode!=="joker-classic")return;
+  const mode=state.modeState;if(state.mode==="regicide-eternal"){mode.doctrine=["aggressive","positional","chaotic"].includes(mode.doctrine)?mode.doctrine:"positional";mode.season=Math.max(1,Number(mode.season??1));mode.selectedDecree=mode.selectedDecree??null;mode.phase=mode.seasonMatch>10&&(!mode.phase||mode.phase==="match")?(mode.selectedDecree?"ascension":"decree"):mode.phase??"match";mode.reliquary={armory:Number(mode.reliquary?.armory??0),tactics:Number(mode.reliquary?.tactics??0),pawnBonus:Number(mode.reliquary?.pawnBonus??0),queenBonus:Number(mode.reliquary?.queenBonus??0),prestige:Number(mode.reliquary?.prestige??0)};mode.bloodLedger={p:Number(mode.bloodLedger?.p??0),n:Number(mode.bloodLedger?.n??0),b:Number(mode.bloodLedger?.b??0),r:Number(mode.bloodLedger?.r??0),q:Number(mode.bloodLedger?.q??0),k:Number(mode.bloodLedger?.k??0)};mode.milestones={longestSiege:Number(mode.milestones?.longestSiege??0),quickestSlaughter:mode.milestones?.quickestSlaughter??null,firstToFall:mode.milestones?.firstToFall&&typeof mode.milestones.firstToFall==="object"?{...mode.milestones.firstToFall}:{},currentMoves:Number(mode.milestones?.currentMoves??0),matchFirstCapture:Boolean(mode.milestones?.matchFirstCapture)};mode.courtElo={w:Number(mode.courtElo?.w??1200),b:Number(mode.courtElo?.b??1200)};mode.balatroHints=Number(mode.balatroHints??0);mode.seasonRecord=mode.seasonRecord??{wins:0,draws:0,losses:0,league:0,rival:0,throne:0};mode.careerRecord=mode.careerRecord??{wins:0,draws:0,losses:0};mode.decreeOffers=Array.isArray(mode.decreeOffers)&&mode.decreeOffers.length?mode.decreeOffers:mode.phase==="decree"?IDLE_DECREES.map(({id})=>id):[];mode.lastDecree=mode.lastDecree??null;mode.unlocks=Array.isArray(mode.unlocks)?mode.unlocks:idleUnlocks(Number(mode.crowns??0));mode.parallelSummary={completed:Number(mode.parallelSummary?.completed??0),wins:Number(mode.parallelSummary?.wins??0),draws:Number(mode.parallelSummary?.draws??0),losses:Number(mode.parallelSummary?.losses??0),lastResult:mode.parallelSummary?.lastResult??null,lastMoves:Number(mode.parallelSummary?.lastMoves??0)};return;}if(state.mode!=="joker-classic")return;
   mode.hands={w:Array.isArray(mode.hands?.w)?mode.hands.w:[],b:Array.isArray(mode.hands?.b)?mode.hands.b:[]};mode.jokers={w:Array.isArray(mode.jokers?.w)?mode.jokers.w:[],b:Array.isArray(mode.jokers?.b)?mode.jokers.b:[]};mode.luck={w:Array.isArray(mode.luck?.w)?mode.luck.w:[],b:Array.isArray(mode.luck?.b)?mode.luck.b:[]};
   mode.pendingRewards={w:mode.pendingRewards?.w??null,b:mode.pendingRewards?.b??null};mode.openingFree={w:Number(mode.openingFree?.w??0),b:Number(mode.openingFree?.b??0)};mode.checklistStacks={w:Number(mode.checklistStacks?.w??0),b:Number(mode.checklistStacks?.b??0)};mode.checkStreak={w:Number(mode.checkStreak?.w??0),b:Number(mode.checkStreak?.b??0)};mode.oddsBonus={w:Number(mode.oddsBonus?.w??0),b:Number(mode.oddsBonus?.b??0)};mode.lastPlayed={w:mode.lastPlayed?.w??null,b:mode.lastPlayed?.b??null};
   mode.ply=Number(mode.ply??0);const effects=mode.effects??{},active=effects.activeMode;mode.effects={protected:Array.isArray(effects.protected)?effects.protected:[],webs:Array.isArray(effects.webs)?effects.webs:[],flowers:Array.isArray(effects.flowers)?effects.flowers:[],tentacles:Array.isArray(effects.tentacles)?effects.tentacles:[],catapults:Array.isArray(effects.catapults)?effects.catapults:[],ghosted:Array.isArray(effects.ghosted)?effects.ghosted:[],activeMode:active&&["woodie","wortox"].includes(active.id)&&(active.color==="w"||active.color==="b")?active:null,wx78:effects.wx78??null,maxwell:effects.maxwell??null,wanda:{w:Number(effects.wanda?.w??0),b:Number(effects.wanda?.b??0)}};
@@ -1055,13 +1176,14 @@ export function openSession(source: SessionSpec | SaveV2, dependencies: { clock?
   return new Session(createState(source, now));
 }
 
-export function chooseBotMove(session: GameSession, color: Color): MoveCommand | DropCommand | null {
-  return chooseBotCommand(session,color==="w"?"white":"black") as MoveCommand|DropCommand|null;
+export function chooseBotMove(session: GameSession, color: Color, elo?: number): MoveCommand | DropCommand | null {
+  return chooseBotCommand(session,color==="w"?"white":"black", elo) as MoveCommand|DropCommand|null;
 }
 
 export function actorForTurn(turn:TurnColor,fourPlayer=false):ActorId{return fourPlayer?fourActor(turn as FourColor):turn==="w"?"white":"black";}
 export function sessionFen(session:GameSession):string|null{
   const state=session.snapshot().state;if(state.multi||state.bughouse||state.board.board.length!==64)return null;
+  if(state.board.board.some((piece)=>piece&&["m","c","M","C"].includes(piece)))return null;
   const ranks:string[]=[];for(let rank=0;rank<8;rank++){let empty=0,text="";for(let file=0;file<8;file++){const piece=state.board.board[rank*8+file];if(!piece||piece.toLowerCase()==="x")empty++;else{if(empty){text+=empty;empty=0;}text+=piece;}}if(empty)text+=empty;ranks.push(text);}
   let castling="";
   if(rules(state).has("chess960")){
@@ -1083,7 +1205,7 @@ export function activeActors(session:GameSession):ActorId[]{
   const view=session.view("public");return[actorForTurn(view.turn,view.boardSize===14)];
 }
 
-const BOT_VALUES:Readonly<Record<string,number>>={p:100,n:320,b:330,r:500,q:900,k:20_000,x:0};
+const BOT_VALUES:Readonly<Record<string,number>>={p:100,m:180,c:280,n:320,b:330,r:500,q:900,k:20_000,x:0};
 interface BotBudget{nodes:number;limit:number;}
 
 function botCommand(move:SessionView["legalMoves"][number]):GameCommand{
@@ -1099,7 +1221,7 @@ function botScore(session:GameSession,root:ActorId):number{
     const piece=view.board[index];if(!piece||piece.length!==1)continue;
     const sign=colorOf(piece)===rootColor?1:-1,type=typeOf(piece),value=BOT_VALUES[type]??0;
     material+=sign*value;
-    const distance=Math.abs(3.5-col(index))+Math.abs(3.5-row(index));position+=sign*Math.round((7-distance)*(type==="p"?2:type==="n"||type==="b"?4:1));
+    const distance=Math.abs(3.5-col(index))+Math.abs(3.5-row(index));position+=sign*Math.round((7-distance)*(type==="p"||type==="m"?2:type==="n"||type==="b"||type==="c"?4:1));
   }
   const reserve=(color:Color)=>Object.entries(view.reserves[color]).reduce((sum,[piece,count])=>sum+(BOT_VALUES[piece]??0)*count,0);
   material+=(reserve(rootColor)-reserve(opposite(rootColor)))*.8;
@@ -1125,19 +1247,78 @@ function botSearch(session:GameSession,root:ActorId,depth:number,alpha:number,be
   return Number.isFinite(best)?best:botScore(session,root);
 }
 
-export function chooseBotCommand(session:GameSession,actor:ActorId):GameCommand|null{
+export interface MoveAnnotation {
+  symbol: "!!" | "!" | "!?" | "?!" | "?" | "??" | "(#)" | "(-)" | "";
+  label: string;
+  cpLoss: number;
+  accuracy: number;
+}
+
+export function evaluateMoveQuality(before: GameSession, actor: ActorId, command: GameCommand): MoveAnnotation {
+  const view = before.view(actor);
+  if (view.boardSize !== 8 || command.type !== "move" && command.type !== "drop") {
+    return { symbol: "", label: "Played", cpLoss: 0, accuracy: 92 };
+  }
+  const legal = view.legalMoves;
+  if (legal.length <= 1) return { symbol: "(-)", label: "Forced / Only move", cpLoss: 0, accuracy: 100 };
+  const beforeScore = botScore(before, actor);
+  const playedChild = openSession(before.snapshot());
+  const step = playedChild.submit(actor, `eval-played-${view.sequence}`, view.sequence, command);
+  if (!step.accepted) return { symbol: "", label: "Played", cpLoss: 0, accuracy: 90 };
+  if (playedChild.view("public").status === "complete" && playedChild.view("public").winner === actorColor(actor)) {
+    return { symbol: "(#)", label: "Winning blow!", cpLoss: 0, accuracy: 100 };
+  }
+  const budget: BotBudget = { nodes: 0, limit: 160 };
+  const playedScore = botSearch(playedChild, actor, 1, -Infinity, Infinity, budget, "eval-p");
+  let bestScore = playedScore;
+  const candidates = orderedBotMoves(view).slice(0, 12);
+  for (let i = 0; i < candidates.length; i++) {
+    const child = openSession(before.snapshot());
+    if (!child.submit(actor, `eval-c-${i}`, view.sequence, botCommand(candidates[i]!)).accepted) continue;
+    const sc = botScore(child, actor);
+    if (sc > bestScore) bestScore = sc;
+  }
+  const cpLoss = Math.max(0, bestScore - playedScore);
+  const accuracy = Math.max(10, Math.min(100, Math.round(100 * Math.exp(-cpLoss / 260))));
+  if (cpLoss <= 15 && playedScore - beforeScore >= 180) return { symbol: "!!", label: "Brilliant tactical surge!", cpLoss, accuracy: 100 };
+  if (cpLoss <= 20) return { symbol: "!", label: "Best / Strong move", cpLoss, accuracy: Math.max(95, accuracy) };
+  if (cpLoss <= 65) return { symbol: "!?", label: "Interesting idea", cpLoss, accuracy: Math.max(84, accuracy) };
+  if (cpLoss <= 140) return { symbol: "?!", label: "Inaccuracy", cpLoss, accuracy };
+  if (cpLoss <= 280) return { symbol: "?", label: "Mistake", cpLoss, accuracy };
+  return { symbol: "??", label: "Blunder", cpLoss, accuracy };
+}
+
+export function chooseBotCommand(session:GameSession,actor:ActorId,elo?:number):GameCommand|null{
   const view=session.view(actor),color=actorColor(actor);if(view.mode==="joker-classic"&&color){const state=view.modeState as any,reward=state.pendingRewards?.[color];if(reward){if(reward.kind==="luck")return{type:"classic-reward",action:"keep"};const definition=JOKERS.find(({id})=>id===reward.id),owned:string[]=state.jokers[color];if(!definition||(!definition.stackable&&owned.includes(reward.id)))return{type:"classic-reward",action:"discard"};if(owned.length<5)return{type:"classic-reward",action:"keep"};const rank=(rarity:CardRarity)=>["common","uncommon","rare","ultra","legendary"].indexOf(rarity),replaceIndex=owned.findIndex((id)=>JOKERS.find((joker)=>joker.id===id)?.rarity==="common");return replaceIndex>=0&&rank(reward.rarity)>0?{type:"classic-reward",action:"keep",replaceIndex}:{type:"classic-reward",action:"discard"};}}
   let moves=orderedBotMoves(view);if(view.mode==="regicide-eternal"){const doctrine=String(view.modeState.doctrine);if(doctrine==="aggressive")moves=[...moves].sort((a,b)=>Number(Boolean(view.board[indexOf(b.to)]))-Number(Boolean(view.board[indexOf(a.to)])));else if(doctrine==="chaotic"&&moves.length){const offset=view.sequence%moves.length;moves=[...moves.slice(offset),...moves.slice(0,offset)];}}if(!moves.length)return null;
   if(view.boardSize!==8||actorColor(actor)===null)return botCommand(moves[0]!);
-  let selected=moves[0]!,best=-Infinity;const idle=view.modeState as {upgrades?:{library?:number}},library=view.mode==="regicide-eternal"?Number(idle.upgrades?.library??0):0,maxDepth=Math.min(5,3+Math.floor(library/5)),budget:BotBudget={nodes:0,limit:900+library*150};
+  let selected=moves[0]!,best=-Infinity;const idle=view.modeState as {upgrades?:{library?:number};reliquary?:{tactics?:number}},library=view.mode==="regicide-eternal"?Number(idle.upgrades?.library??0)+Number(idle.reliquary?.tactics??0):0;
+  const eloDepth = elo !== undefined ? (elo < 900 ? 1 : elo < 1700 ? 2 : 3) : Math.min(5, 3 + Math.floor(library / 5));
+  const maxDepth = view.mode === "regicide-eternal" ? Math.min(5, 3 + Math.floor(library / 5)) : eloDepth;
+  const budget:BotBudget={nodes:0,limit:elo!==undefined&&elo<1200?320:900+library*150};
+  const scored: Array<{ move: SessionView["legalMoves"][number]; score: number }> = [];
   for(let depth=1;depth<=maxDepth&&budget.nodes<budget.limit;depth++){
     let depthBest=selected,depthScore=-Infinity;
+    scored.length = 0;
     for(let index=0;index<moves.length&&budget.nodes<budget.limit;index++){
       const child=openSession(session.snapshot()),result=child.submit(actor,`bot-root-${depth}-${index}`,view.sequence,botCommand(moves[index]!));if(!result.accepted)continue;
       budget.nodes++;const score=botSearch(child,actor,depth-1,-Infinity,Infinity,budget,`${depth}-${index}`);
+      scored.push({ move: moves[index]!, score });
       if(score>depthScore){depthScore=score;depthBest=moves[index]!;}
     }
     if(Number.isFinite(depthScore)){best=depthScore;selected=depthBest;}if(Math.abs(best)>=99_000)break;
+  }
+  if (elo !== undefined && elo < 2400 && scored.length > 1) {
+    const noise = Math.max(0, (2400 - elo) * 0.14);
+    const rng = new SeededRng((view.sequence + 1) * 2654435761 ^ (elo >>> 0));
+    let bestNoisy = -Infinity;
+    for (const entry of scored) {
+      const adjusted = entry.score + (rng.next() - 0.5) * 2 * noise;
+      if (adjusted > bestNoisy) {
+        bestNoisy = adjusted;
+        selected = entry.move;
+      }
+    }
   }
   return botCommand(selected);
 }

@@ -120,9 +120,9 @@ test("Battle castling receives a dedicated board signature",{timeout:30_000},asy
   finally{await application.close();}
 });
 
-test("Battle Chronicle uses SAN and compatible positions expose analysis",{timeout:30_000},async()=>{
+test("Battle Chronicle uses SAN and removes Analyze from Battle mode",{timeout:30_000},async()=>{
   const environment=Object.fromEntries(Object.entries(process.env).filter(([name])=>name!=="ELECTRON_RUN_AS_NODE")),application=await electron.launch({args:[root],env:environment});
-  try{const page=await application.firstWindow();await page.locator('[data-id="battle"] button').first().click();await page.locator("#opponentSelect").selectOption("local");await page.getByRole("button",{name:"Begin"}).click();await page.waitForSelector('#game[data-mode="battle"] canvas[data-sequence="0"]');await keyboardMoves(page)("e2","e4");assert.equal(await page.locator("#moveLog li").innerText(),"e4");await page.getByRole("button",{name:"Analyze"}).click();await page.waitForFunction(()=>document.querySelector("#analysisText")?.textContent?.includes("recommends"));assert.match(await page.locator("#analysisText").innerText(),/Stockfish recommends [a-h][1-8] → [a-h][1-8]/);assert.equal(await page.getByRole("button",{name:"PGN"}).isVisible(),true);}
+  try{const page=await application.firstWindow();await page.locator('[data-id="battle"] button').first().click();await page.locator("#opponentSelect").selectOption("local");await page.getByRole("button",{name:"Begin"}).click();await page.waitForSelector('#game[data-mode="battle"] canvas[data-sequence="0"]');await keyboardMoves(page)("e2","e4");assert.equal(await page.locator("#moveLog li").innerText(),"e4");assert.equal(await page.locator("#analyzeButton").count(),0);assert.equal(await page.getByRole("button",{name:"Analyze"}).count(),0);assert.equal(await page.getByRole("button",{name:"PGN",exact:true}).isVisible(),true);}
   finally{await application.close();}
 });
 
